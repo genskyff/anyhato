@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">SimHato</string>
+    <string name="forwarding_inactive">短信转发未启用</string>
+    <string name="show_details">查看说明</string>
+    <string name="hide_details">收起说明</string>
+    <string name="forwarding_details">当前版本不会接收或转发短信。</string>
+</resources>

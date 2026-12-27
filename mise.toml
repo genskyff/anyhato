@@ -1,0 +1,25 @@
+[settings]
+auto_install = false
+disable_tools = ["java"]
+
+[vars]
+gradlew = '{% if os() == "windows" %}.\gradlew.bat{% else %}sh ./gradlew{% endif %}'
+
+[env]
+JAVA_HOME = '{% if os() == "windows" %}{{env.ProgramFiles}}\Android\Android Studio\jbr{% else %}{{env.JAVA_HOME}}{% endif %}'
+ANDROID_HOME = '{% if os() == "windows" %}{{env.LOCALAPPDATA}}\Android\Sdk{% else %}{{env.ANDROID_HOME}}{% endif %}'
+GRADLE_USER_HOME = '{{config_root}}/.gradle/user-home'
+_.path = [
+    '{{env.JAVA_HOME}}/bin',
+    '{{env.ANDROID_HOME}}/platform-tools',
+    '{{env.ANDROID_HOME}}/cmdline-tools/{% if os() == "windows" %}24.0{% else %}latest{% endif %}/bin',
+    '{{env.ANDROID_HOME}}/emulator',
+]
+
+[tasks]
+fmt = '{{vars.gradlew}} spotlessApply'
+lint = '{{vars.gradlew}} spotlessCheck :app:lintDebug'
+test = '{{vars.gradlew}} :app:testDebugUnitTest'
+test-device = '{{vars.gradlew}} :app:connectedDebugAndroidTest'
+build = '{{vars.gradlew}} :app:assembleDebug'
+check = '{{vars.gradlew}} check :app:assembleDebug'

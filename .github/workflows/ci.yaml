@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - "**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: jetbrains
+          java-version: "25"
+          cache: gradle
+
+      - name: Prepare Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
+
+      - name: Check formatting, lint, test and build
+        run: sh ./gradlew check :app:assembleDebug :app:assembleRelease
+
+      - name: Allow the runner to use KVM
+        run: sudo chown "$USER" /dev/kvm
+
+      - name: Run Compose tests on the minimum Android version
+        id: device_tests
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader
+          # A Bluetooth crash dialog on a cold API 35 emulator can steal Espresso's window focus.
+          script: |
+            adb shell cmd bluetooth_manager disable
+            adb shell am force-stop com.google.android.bluetooth
+            sh ./gradlew :app:connectedDebugAndroidTest
+
+      - name: Verify device test results
+        if: ${{ !cancelled() && steps.device_tests.outcome != 'skipped' }}
+        shell: pwsh
+        run: |
+          $reports = 'app/build/outputs/androidTest-results/connected/debug/TEST-*.xml'
+          $executed = 0
+          foreach ($file in Get-ChildItem -Path $reports) {
+            $suite = ([xml](Get-Content -LiteralPath $file.FullName -Raw)).DocumentElement
+            $executed += [int]$suite.tests - [int]$suite.skipped
+            foreach ($failure in $suite.SelectNodes('//testcase/failure | //testcase/error')) {
+              Write-Output "$($failure.ParentNode.classname).$($failure.ParentNode.name)"
+              Write-Output $failure.InnerText
+            }
+          }
+          if ($executed -lt 1) { throw 'No device tests ran.' }
+          Write-Output "Device tests executed: $executed"
