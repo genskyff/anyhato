@@ -39,7 +39,7 @@ internal class DeliveryHistory(
         try {
             action()
         } catch (_: SQLiteException) {
-            // 日志存储故障不能取消其他目标的投递。
+            // 日志存储故障不能取消其他目标的投递
             onError()
             null
         }
@@ -82,7 +82,7 @@ internal class DeliveryHistory(
     }
 
     fun deleteLogs() {
-        // 保留发送中的记录，供投递任务写回结果。
+        // 保留发送中的记录，供投递任务写回结果
         if (writableDatabase.delete("delivery", "finished IS NOT NULL", null) > 0)
             revision.update { it + 1 }
     }
@@ -98,7 +98,7 @@ internal class DeliveryHistory(
                 .use { rows ->
                     val entries = buildList {
                         while (rows.moveToNext()) {
-                            // 未知来源的旧记录留在原表中，不能阻断其余来源的日志。
+                            // 未知来源的旧记录留在原表中，不能阻断其余来源的日志
                             val entry =
                                 try {
                                     rows.entry()
@@ -145,7 +145,7 @@ internal class DeliveryHistory(
     }
 
     override fun onOpen(db: SQLiteDatabase) {
-        // 上个进程的消息内容已丢失，未完成的投递只能记为超时。
+        // 上个进程的消息内容已丢失，未完成的投递只能记为超时
         db.execSQL(
             "UPDATE delivery SET finished = MIN(received + ?, ?), reason = ? WHERE finished IS NULL",
             arrayOf<Any>(

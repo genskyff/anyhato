@@ -65,7 +65,7 @@ internal class AppStore(
         val saved = read()
         val current = saved.stopIfUnavailable()
         if (current !== saved) {
-            // 自动停用先在内存生效，写入失败时下次读写再试，避免恢复权限后自行重启。
+            // 自动停用先在内存生效，写入失败时下次读写再试，避免恢复权限后自行重启
             cached = current
             pendingStop = true
             refresh()
@@ -87,21 +87,21 @@ internal class AppStore(
         return try {
             decodeSettings(content, registry, ::write).also { cached = it }
         } catch (_: IllegalArgumentException) {
-            // 解析异常可能包含凭据，不能把原文带出存储层。
+            // 解析异常可能包含凭据，不能把原文带出存储层
             throw SettingsFailure(R.string.settings_corrupt)
         }
     }
 
     @Synchronized
     fun update(transform: (Settings) -> Settings) {
-        // 读取失败时禁止用默认值覆盖现有配置。
+        // 读取失败时禁止用默认值覆盖现有配置
         val changed = transform(currentSettings()).stopIfUnavailable()
         write(changed)
         cached = changed
         refresh()
     }
 
-    // 撤权可能结束进程。首次读取和配置变更都要关掉失效的总开关，恢复条件不能重新开启。
+    // 撤权可能结束进程。首次读取和配置变更都要关掉失效的总开关，恢复条件不能重新开启
     private fun Settings.stopIfUnavailable(): Settings =
         if (enabled && !summary(app, registry, listenerFailures.value).running)
             copy(enabled = false)

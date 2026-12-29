@@ -18,7 +18,7 @@ internal fun upgradeLegacyHistory(
         db.execSQL("ALTER TABLE delivery ADD COLUMN started INTEGER")
         db.execSQL("ALTER TABLE delivery DROP COLUMN detail")
         db.execSQL("ALTER TABLE delivery DROP COLUMN fix")
-        // 将旧版中文错误转为可本地化的错误码。
+        // 将旧版中文错误转为可本地化的错误码
         db.execSQL(
             """UPDATE delivery SET reason = CASE reason
             WHEN '网络连接超时' THEN 'timeout'

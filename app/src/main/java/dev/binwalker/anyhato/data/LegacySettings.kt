@@ -33,7 +33,7 @@ internal fun decodeSettings(
                 )
                 .any { it in root }
     if (previous) {
-        // 升级前的同意只涵盖短信，不能授权后续新增的来源。
+        // 升级前的同意只涵盖短信，不能授权后续新增的来源
         current =
             current.copy(
                 profiles = listOf(json.decodeFromJsonElement<SmsProfile>(root)),
@@ -66,7 +66,7 @@ internal fun decodeSettings(
     return current.moveSlotsToRules(ranges).also(migrate)
 }
 
-// 旧版只发布过 Telegram 渠道，未绑定目标的模板也归入同一类型。
+// 旧版只发布过 Telegram 渠道，未绑定目标的模板也归入同一类型
 private fun JsonObject.bindTemplateChannels(): JsonObject {
     val templates = get("templates")?.jsonArray ?: return this
     if (templates.all { "channelType" in it.jsonObject }) return this
@@ -78,7 +78,7 @@ private fun JsonObject.bindTemplateChannels(): JsonObject {
     return JsonObject(this + ("templates" to JsonArray(migrated)))
 }
 
-// 空集合表示不限卡槽，不能用来表示无交集。
+// 空集合表示不限卡槽，不能用来表示无交集
 private fun Settings.moveSlotsToRules(ranges: Map<String, Set<Int>>): Settings {
     val sms = rules.filterIsInstance<Rule>()
     val names = sms.mapTo(mutableSetOf()) { it.name }
@@ -116,7 +116,7 @@ private fun Settings.moveSlotsToRules(ranges: Map<String, Set<Int>>): Settings {
             }
     }
     if (sms.none { it.enabled }) {
-        // 旧版即使未启用规则，也受目标的卡槽限制。
+        // 旧版即使未启用规则，也受目标的卡槽限制
         for ((slots, group) in channels.groupBy { ranges[it.id].orEmpty() }) {
             converted +=
                 Rule(
@@ -127,7 +127,7 @@ private fun Settings.moveSlotsToRules(ranges: Map<String, Set<Int>>): Settings {
                 )
         }
     }
-    // 迁移后若所有启用规则失效，暂停转发以免误发到全部目标。
+    // 迁移后若所有启用规则失效，暂停转发以免误发到全部目标
     val updated = copy(rules = converted + rules.filterNot { it is Rule })
     return if (sms.any { it.enabled } && converted.none { it.enabled })
         updated.accept(SmsSource.id, false)

@@ -24,7 +24,7 @@ sealed interface Condition {
 
     fun matches(sms: IncomingSms): Boolean = evaluate(sms) == true
 
-    // 保留未知状态，避免取反时误匹配缺失的运营商。
+    // 保留未知状态，避免取反时误匹配缺失的运营商
     fun evaluate(sms: IncomingSms): Boolean?
 }
 
@@ -64,7 +64,7 @@ data class TextCondition(
     override val count
         get() = 1
 
-    // RE2/J 避免正则回溯耗尽广播处理时间。
+    // RE2/J 避免正则回溯耗尽广播处理时间
     private val pattern by lazy { if (regex) Pattern.compile(value) else null }
     private val keywords by lazy { value.lines().map(String::trim).filter(String::isNotEmpty) }
 

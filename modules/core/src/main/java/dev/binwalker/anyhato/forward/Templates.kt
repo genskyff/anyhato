@@ -74,7 +74,7 @@ fun TemplateFormat.renderTemplate(
         populated = false
     }
 
-    // 只解析模板，变量中的分隔符和换行按原文保留。
+    // 只解析模板，变量中的分隔符和换行按原文保留
     var start = 0
     for (match in fragment.findAll(pattern)) {
         val pos = match.range.first

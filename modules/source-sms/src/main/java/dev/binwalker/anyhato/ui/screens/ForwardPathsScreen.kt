@@ -35,7 +35,7 @@ import dev.binwalker.anyhato.viewmodel.SmsUi
 
 private fun SmsUi.pathGroups(cards: List<Sim>) =
     routing.paths(cards).flatMap { path ->
-        // 分组显示，避免接收卡与目标相距过远。
+        // 分组显示，避免接收卡与目标相距过远
         if (path.rules.size <= 5) listOf(path)
         else path.rules.chunked(5).map { path.copy(rules = it) }
     }

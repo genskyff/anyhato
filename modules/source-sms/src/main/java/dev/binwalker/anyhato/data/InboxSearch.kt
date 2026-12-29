@@ -28,7 +28,7 @@ internal class InboxIndex(logs: List<LogEntry>) {
         val key = sender.addressKey()
         if (key.isEmpty()) return emptyList()
         val entries = senders[key] ?: return emptyList()
-        // 缺少短信中心时间时，才用到达时间近似匹配。
+        // 缺少短信中心时间时，才用到达时间近似匹配
         val matches =
             entries[sent]
                 ?: run {
@@ -40,7 +40,7 @@ internal class InboxIndex(logs: List<LogEntry>) {
                         .toList()
                 }
         val first = matches.firstOrNull()?.receipt ?: return emptyList()
-        // 同一短信可对应多个目标，无法区分的多条短信不匹配。
+        // 同一短信可对应多个目标，无法区分的多条短信不匹配
         if (
             matches.any {
                 it.receipt.receivedAt != first.receivedAt ||
@@ -65,7 +65,7 @@ suspend fun Context.searchInbox(logs: List<LogEntry>, term: String): Set<Long> =
         }
         val last = logs.maxOf { it.receipt.receivedAt }
         val literal = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-        // 由系统匹配正文，应用只读取关联日志所需的字段。
+        // 由系统匹配正文，应用只读取关联日志所需的字段
         val cursor =
             contentResolver.query(
                 Sms.Inbox.CONTENT_URI,

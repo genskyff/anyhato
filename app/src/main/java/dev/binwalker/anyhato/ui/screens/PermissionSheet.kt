@@ -59,7 +59,7 @@ internal fun permissionGroups(registry: Registry): List<Pair<Int, List<Disclosur
                     PermissionKind.AUTOMATIC,
                 ),
             )
-    // 同一权限对不同功能的重要性可能不同，合并用途，不赋予全局的必需级别。
+    // 同一权限对不同功能的重要性可能不同，合并用途，不赋予全局的必需级别
     return uses
         .groupBy { it.name }
         .values

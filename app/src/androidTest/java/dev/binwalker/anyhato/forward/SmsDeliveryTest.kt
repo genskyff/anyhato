@@ -121,7 +121,7 @@ class SmsDeliveryTest {
         )
     }
 
-    // 测试头使用虚构的发件人号码和 UCS-2 编码。
+    // 测试头使用虚构的发件人号码和 UCS-2 编码
     private fun segment(text: String): ByteArray {
         val body = text.toByteArray(Charsets.UTF_16BE)
         val header =

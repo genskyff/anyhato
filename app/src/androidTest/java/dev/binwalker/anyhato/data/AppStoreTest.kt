@@ -102,7 +102,7 @@ class AppStoreTest {
             val running = store.settings()
             assertTrue(running.enabled)
             val stopped = running.copy(enabled = false)
-            // 阻止 AtomicFile 创建临时文件，保留原配置可读。
+            // 阻止 AtomicFile 创建临时文件，保留原配置可读
             val blocked = File(root, "channel.json.new")
             assertTrue(blocked.mkdir())
             granted = false

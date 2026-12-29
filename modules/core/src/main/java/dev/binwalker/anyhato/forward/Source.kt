@@ -39,7 +39,7 @@ interface Source {
 }
 
 fun interface SourceListener {
-    // 仅在进程存活且来源启用时监听。取消协程时由模块释放系统回调。
+    // 仅在进程存活且来源启用时监听。取消协程时由模块释放系统回调
     suspend fun listen(context: Context, host: EventHost, profile: SourceProfile)
 }
 
@@ -74,7 +74,7 @@ interface EventHost {
     )
 }
 
-// 只有 details 可以进入日志，渲染所需的内容仅保留在本次投递中。
+// 只有 details 可以进入日志，渲染所需的内容仅保留在本次投递中
 class PreparedEvent(
     val details: LogDetails,
     val receivedAt: Long,

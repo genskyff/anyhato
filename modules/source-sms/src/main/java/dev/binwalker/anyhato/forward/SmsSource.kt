@@ -68,7 +68,7 @@ object SmsSource : Source {
         builder.polymorphic(LogDetails::class) { subclass(SmsDetails::class) }
         builder.polymorphic(SourceRule::class) {
             subclass(Rule::class)
-            // 首版规则没有类型标识，只接受明确缺省的旧记录。
+            // 首版规则没有类型标识，只接受明确缺省的旧记录
             defaultDeserializer { if (it == null) Rule.serializer() else null }
         }
     }
@@ -154,7 +154,7 @@ data class SmsProfile(
     ): PreparedEvent {
         val sim = sms.sim.copy(subscriptionId = null)
         val senderSim = senderCard?.copy(subscriptionId = null)
-        // 转发与日志对本机号码的授权相互独立。
+        // 转发与日志对本机号码的授权相互独立
         val details =
             SmsDetails(
                 sms.sender,

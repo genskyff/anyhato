@@ -46,7 +46,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader
-          # Bluetooth crashes on API 35 can steal Espresso's focus.
+          # Bluetooth crashes on API 35 can steal Espresso's focus
           script: |
             adb shell cmd bluetooth_manager disable
             adb shell am force-stop com.google.android.bluetooth

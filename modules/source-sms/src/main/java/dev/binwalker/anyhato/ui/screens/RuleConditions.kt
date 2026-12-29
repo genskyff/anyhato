@@ -33,7 +33,7 @@ private val emptyGroup = FilterGroup()
 
 @Composable
 internal fun RuleConditions(filter: FilterGroup?, change: (FilterGroup?) -> Unit) {
-    // 保留完整路径，删除同级前项时只需调整这一层的下标。
+    // 保留完整路径，删除同级前项时只需调整这一层的下标
     var path by rememberSaveable { mutableStateOf(emptyList<Int>()) }
     ConditionGroup(filter ?: emptyGroup, path, { path = it }, depth = 0, onlyBranch = true) {
         change(it.takeIf { group -> group.children.isNotEmpty() })

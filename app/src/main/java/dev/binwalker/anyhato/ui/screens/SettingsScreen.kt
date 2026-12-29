@@ -282,7 +282,7 @@ private fun NoticeModeRow(state: HomeState, change: (NoticeMode) -> Unit) {
 @Composable
 private fun LanguageSetting() {
     val manager = checkNotNull(LocalContext.current.getSystemService(LocaleManager::class.java))
-    // 从自动切到相同语言时，系统可能不分发配置变化。
+    // 从自动切到相同语言时，系统可能不分发配置变化
     var locales by
         remember(LocalConfiguration.current.locales) { mutableStateOf(manager.applicationLocales) }
     val locale = locales.takeUnless { it.isEmpty }?.get(0)

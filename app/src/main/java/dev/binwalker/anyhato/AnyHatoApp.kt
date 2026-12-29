@@ -130,7 +130,7 @@ private fun AppNavigation(
             snack = null
         }
     }
-    // 清空后 SQLite 可能复用日志编号，旧的正文搜索结果随之失效。
+    // 清空后 SQLite 可能复用日志编号，旧的正文搜索结果随之失效
     var logGeneration by rememberSaveable { mutableIntStateOf(0) }
     var saving by remember { mutableStateOf(false) }
     var choosing by rememberSaveable { mutableStateOf(false) }

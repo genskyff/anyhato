@@ -57,7 +57,7 @@ class Delivery(
         } catch (_: IOException) {
             failure = if (target.requiresNetwork) Failure.Timeout else Failure.Unavailable
         } catch (_: Exception) {
-            // 隔离渠道故障，异常原文可能包含凭据。
+            // 隔离渠道故障，异常原文可能包含凭据
             failure = Failure.Unavailable
         } finally {
             val finishedAt = System.currentTimeMillis()
