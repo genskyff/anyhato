@@ -10,28 +10,23 @@ import dev.binwalker.anyhato.R
 import dev.binwalker.anyhato.data.NoticeMode
 import dev.binwalker.anyhato.forward.ForwardingSummary
 
-private const val LEGACY_STATUS_CHANNEL = "status"
-private const val LEGACY_SHADE_CHANNEL = "status_shade"
 private const val STATUS_CHANNEL = "status_icon"
 private const val SHADE_CHANNEL = "status_quiet"
 private const val STATUS_ID = 2
 
-internal val statusChannelIds =
-    setOf(STATUS_CHANNEL, SHADE_CHANNEL, LEGACY_STATUS_CHANNEL, LEGACY_SHADE_CHANNEL)
+internal val statusChannelIds = setOf(STATUS_CHANNEL, SHADE_CHANNEL)
 
-private fun NotificationManager.savedStatusChannel(showIcon: Boolean): NotificationChannel? =
-    if (showIcon)
-        getNotificationChannel(STATUS_CHANNEL) ?: getNotificationChannel(LEGACY_STATUS_CHANNEL)
-    else getNotificationChannel(SHADE_CHANNEL) ?: getNotificationChannel(LEGACY_SHADE_CHANNEL)
+private fun statusChannelId(showIcon: Boolean) = if (showIcon) STATUS_CHANNEL else SHADE_CHANNEL
 
 internal fun Context.statusChannel(showIcon: Boolean): NotificationChannel {
     val manager = checkNotNull(getSystemService(NotificationManager::class.java))
+    val id = statusChannelId(showIcon)
     val label = getString(if (showIcon) R.string.notice_channel else R.string.notice_shade_channel)
-    manager.savedStatusChannel(showIcon)?.let {
+    manager.getNotificationChannel(id)?.let {
         return it.apply { name = label }
     }
     return NotificationChannel(
-            if (showIcon) STATUS_CHANNEL else SHADE_CHANNEL,
+            id,
             label,
             if (showIcon) NotificationManager.IMPORTANCE_DEFAULT
             else NotificationManager.IMPORTANCE_MIN,
@@ -57,7 +52,7 @@ internal fun Context.noticeAccess(mode: NoticeMode): NoticeAccess {
             NoticeAccess.PERMISSION
         !manager.areNotificationsEnabled() -> NoticeAccess.APP_BLOCKED
         mode != NoticeMode.OFF &&
-            manager.savedStatusChannel(mode.showIcon)?.importance ==
+            manager.getNotificationChannel(statusChannelId(mode.showIcon))?.importance ==
                 NotificationManager.IMPORTANCE_NONE -> NoticeAccess.CHANNEL_BLOCKED
         else -> NoticeAccess.ALLOWED
     }
