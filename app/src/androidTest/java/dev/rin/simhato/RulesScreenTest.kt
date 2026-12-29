@@ -97,15 +97,10 @@ class RulesScreenTest {
         val guide =
             compose.onNodeWithText(resource(R.string.background_setup), useUnmergedTree = true)
         val background = compose.onNodeWithText(resource(R.string.background))
-        check(
-            background.fetchSemanticsNode().boundsInRoot.top <
-                guide.fetchSemanticsNode().boundsInRoot.top,
-        )
         val permissions = compose.onNodeWithText(resource(R.string.permissions))
-        check(
-            guide.fetchSemanticsNode().boundsInRoot.top <
-                permissions.fetchSemanticsNode().boundsInRoot.top,
-        )
+        val guideTop = guide.getUnclippedBoundsInRoot().top
+        check(background.getUnclippedBoundsInRoot().top < guideTop)
+        check(guideTop < permissions.getUnclippedBoundsInRoot().top)
         fun row(title: Int, value: Int) =
             compose.onNode(hasText(resource(title)) and hasText(resource(value)))
         row(R.string.notice_option, R.string.notice_with_icon).performScrollTo().performClick()
