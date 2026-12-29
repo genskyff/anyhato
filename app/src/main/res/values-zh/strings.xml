@@ -68,11 +68,11 @@
     <string name="background">后台运行</string>
     <string name="data_management">数据管理</string>
     <string name="delete_logs">删除所有日志</string>
-    <string name="delete_logs_hint">永久删除所有已结束的转发记录，包括筛选隐藏的记录。保留系统短信、规则、转发目标和设置。进行中的转发结束后仍会记录</string>
+    <string name="delete_logs_hint">永久删除所有已结束的转发记录，包括筛选隐藏的记录。保留原始内容、规则、转发目标和设置。进行中的转发结束后仍会记录</string>
     <string name="logs_deleted">已删除所有转发日志</string>
     <string name="delete_logs_failed">删除日志失败，请重试</string>
     <string name="clear_data">清除所有数据</string>
-    <string name="clear_data_hint">将停止转发并退出，永久删除日志、规则、转发目标、消息模板、凭据和设置。下次打开需重新配置和授权。系统短信和已转发的消息会保留</string>
+    <string name="clear_data_hint">将停止转发并退出，永久删除日志、规则、转发目标、消息模板、凭据和设置。下次打开需重新配置和授权。原始内容和已转发的消息会保留</string>
     <string name="clear_and_exit">清除并退出</string>
     <string name="clear_data_failed">无法清除数据，请在系统的应用信息中重试</string>
     <string name="notice_shade_channel">转发状态（隐藏图标）</string>

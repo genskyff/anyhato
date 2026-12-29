@@ -68,11 +68,11 @@
     <string name="background">バックグラウンド動作</string>
     <string name="data_management">データ管理</string>
     <string name="delete_logs">すべての履歴を削除</string>
-    <string name="delete_logs_hint">非表示の履歴を含む完了済みの転送履歴を完全に削除します。端末の SMS、ルール、転送先、設定は残ります。転送中の分は完了後に記録します</string>
+    <string name="delete_logs_hint">絞り込みで非表示の履歴を含め、完了した転送の履歴をすべて削除します。元の内容、ルール、転送先、設定は残ります。転送中の分は完了後に記録します</string>
     <string name="logs_deleted">転送履歴を削除しました</string>
     <string name="delete_logs_failed">履歴を削除できませんでした。もう一度お試しください</string>
     <string name="clear_data">すべてのデータを消去</string>
-    <string name="clear_data_hint">転送を停止してアプリを終了し、履歴、ルール、転送先、テンプレート、認証情報、設定を完全に消去します。次回は再設定と権限の許可が必要です。端末の SMS と転送済みのメッセージは残ります</string>
+    <string name="clear_data_hint">転送を停止してアプリを終了し、履歴、ルール、転送先、テンプレート、認証情報、設定を完全に消去します。次回は再設定と権限の許可が必要です。元の内容と転送済みのメッセージは残ります</string>
     <string name="clear_and_exit">消去して終了</string>
     <string name="clear_data_failed">データを消去できませんでした。端末のアプリ情報からもう一度お試しください</string>
     <string name="notice_shade_channel">転送状況（アイコンなし）</string>

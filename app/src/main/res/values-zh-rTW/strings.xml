@@ -68,11 +68,11 @@
     <string name="background">背景執行</string>
     <string name="data_management">資料管理</string>
     <string name="delete_logs">刪除所有紀錄</string>
-    <string name="delete_logs_hint">永久刪除所有已結束的轉傳紀錄，包含篩選後隱藏的紀錄。保留手機簡訊、規則、轉傳目標和設定。進行中的轉傳結束後仍會記錄</string>
+    <string name="delete_logs_hint">永久刪除所有已結束的轉傳紀錄，包含篩選後隱藏的紀錄。保留原始內容、規則、轉傳目標和設定。進行中的轉傳結束後仍會記錄</string>
     <string name="logs_deleted">已刪除所有轉傳紀錄</string>
     <string name="delete_logs_failed">無法刪除紀錄，請再試一次</string>
     <string name="clear_data">清除所有資料</string>
-    <string name="clear_data_hint">將停止轉傳並關閉應用程式，永久刪除紀錄、規則、轉傳目標、訊息範本、憑證和設定。下次開啟需重新設定及授權。手機簡訊和已轉傳的訊息會保留</string>
+    <string name="clear_data_hint">將停止轉傳並關閉應用程式，永久刪除紀錄、規則、轉傳目標、訊息範本、憑證和設定。下次開啟需重新設定及授權。原始內容和已轉傳的訊息會保留</string>
     <string name="clear_and_exit">清除並關閉</string>
     <string name="clear_data_failed">無法清除資料，請在系統的應用程式資訊中再試一次</string>
     <string name="notice_shade_channel">轉傳狀態（隱藏圖示）</string>

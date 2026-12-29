@@ -68,11 +68,11 @@
     <string name="background">Background activity</string>
     <string name="data_management">Data management</string>
     <string name="delete_logs">Clear forwarding history</string>
-    <string name="delete_logs_hint">Permanently delete completed entries, even those hidden by filters. SMS, rules, destinations and settings stay. Pending entries appear when forwarding ends</string>
+    <string name="delete_logs_hint">Permanently delete completed entries, including those hidden by filters. Original content, rules, destinations and settings stay. Pending entries appear when forwarding ends</string>
     <string name="logs_deleted">Forwarding history cleared</string>
     <string name="delete_logs_failed">Could not clear history. Try again</string>
     <string name="clear_data">Clear all app data</string>
-    <string name="clear_data_hint">SimHato will stop forwarding, close and permanently erase history, rules, destinations, templates, credentials and settings. Setup and permissions will be required again. SMS on this phone and forwarded messages stay</string>
+    <string name="clear_data_hint">SimHato will stop forwarding, close and permanently erase history, rules, destinations, templates, credentials and settings. Setup and permissions will be required again. Original content and forwarded messages stay</string>
     <string name="clear_and_exit">Clear and exit</string>
     <string name="clear_data_failed">Could not clear data. Try again from App info</string>
     <string name="notice_shade_channel">Forwarding status (without icon)</string>
