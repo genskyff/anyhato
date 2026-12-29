@@ -5,6 +5,8 @@ import dev.rin.simhato.forward.Failure
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.Receipt
 import dev.rin.simhato.forward.Sim
+import dev.rin.simhato.forward.SmsDetails
+import dev.rin.simhato.forward.sms
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.ObjectInputStream
@@ -21,22 +23,18 @@ class LogQueryTest {
     private val day = LocalDate.of(2026, 12, 28)
     private val receipt =
         Receipt(
-            "+1 (555) 0101",
-            Sim(2, "Nagi", true),
+            SmsDetails("+1 (555) 0101", Sim(2, "Nagi", true), receiver = "+81 555-0123"),
             midnight,
             Destination("个人", "••••1234"),
             zone = ZoneId.of("Asia/Tokyo"),
-            receiver = "+81 555-0123",
         )
     private val history =
         listOf(
             LogEntry(
                 3,
                 receipt.copy(
-                    sender = "商店",
-                    sim = Sim(null, ""),
+                    details = SmsDetails("商店", Sim(null, "")),
                     receivedAt = midnight + 86_400_000L,
-                    receiver = null,
                 ),
                 midnight + 86_401_000L,
                 null,
@@ -45,9 +43,8 @@ class LogQueryTest {
             LogEntry(
                 1,
                 receipt.copy(
-                    sim = Sim(1, "A"),
+                    details = SmsDetails(receipt.sms.sender, Sim(1, "A")),
                     zone = ZoneId.of("America/New_York"),
-                    receiver = null,
                 ),
                 midnight + 4,
                 null,

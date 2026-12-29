@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "SimHato"
 
-include(":app")
+include(":app", ":core", ":source:sms", ":channel:telegram")

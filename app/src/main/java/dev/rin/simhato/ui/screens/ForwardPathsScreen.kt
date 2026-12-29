@@ -21,9 +21,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ForwardPath
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.Status
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Choice
 import dev.rin.simhato.ui.Hint
@@ -75,7 +77,7 @@ internal fun HomePaths(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(stringResource(R.string.open_paths), style = Type.label, color = c.primary)
-            Symbol(R.drawable.ic_chevron_right, 18, c.primary)
+            Symbol(CoreR.drawable.ic_chevron_right, 18, c.primary)
         }
     }
     if (paths.isEmpty()) {
@@ -88,7 +90,7 @@ internal fun HomePaths(
                         R.string.unlinked_rules,
                         state.routing.activeRules.filterNot { it.waiting(cards) }.map { it.name },
                     )
-                } else PathNote(R.string.rules, state.routing.activeRules.map { it.name })
+                } else PathNote(SmsR.string.rules, state.routing.activeRules.map { it.name })
                 PathNote(
                     R.string.disabled_rules,
                     state.rules.filterNot { it.enabled }.map { it.name },
@@ -173,7 +175,7 @@ internal fun ForwardPathsScreen(
                             )
                             if (state.rules.isNotEmpty())
                                 PathLinks(
-                                    R.string.rules,
+                                    SmsR.string.rules,
                                     state.rules
                                         .filterNot {
                                             state.access.phone &&
@@ -190,14 +192,14 @@ internal fun ForwardPathsScreen(
                 item {
                     val message =
                         when {
-                            state.routes.none { it.enabled } -> R.string.no_targets_on
+                            state.routes.none { it.enabled } -> SmsR.string.no_targets_on
                             state.routing.activeRules.isNotEmpty() &&
                                 state.routing.activeRules.all { it.waiting(cards) } ->
-                                R.string.waiting_card
-                            paths.isEmpty() -> R.string.no_routes
+                                SmsR.string.waiting_card
+                            paths.isEmpty() -> SmsR.string.no_routes
                             !running -> R.string.paths_paused
-                            state.routing.activeRules.isEmpty() -> R.string.rules_default
-                            else -> R.string.rules_active
+                            state.routing.activeRules.isEmpty() -> SmsR.string.rules_default
+                            else -> SmsR.string.rules_active
                         }
                     Hint(stringResource(message))
                     Spacer(Modifier.height(12.dp))
@@ -225,7 +227,9 @@ private fun PathFilter(cards: List<Sim>, slot: Int?, vertical: Boolean, choose: 
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Choice(stringResource(R.string.all_sims), slot == null, first = true) { choose(null) }
+            Choice(stringResource(SmsR.string.all_sims), slot == null, first = true) {
+                choose(null)
+            }
             cards.forEach { sim ->
                 val n = sim.number ?: return@forEach
                 Choice(
@@ -323,7 +327,7 @@ private fun WaitingRules(state: HomeState, openRule: (String?) -> Unit) {
                 Text(rule.name, style = Type.label)
                 Text(cards, style = Type.body, color = c.onSurfaceVariant)
             }
-            Symbol(R.drawable.ic_chevron_right, 18, c.onSurfaceVariant)
+            Symbol(CoreR.drawable.ic_chevron_right, 18, c.onSurfaceVariant)
         }
     }
 }
@@ -363,7 +367,7 @@ private fun PathLinks(title: Int, links: List<Pair<String, String>>, edit: ((Str
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(name, Modifier.weight(1f), style = Type.label)
-            Symbol(R.drawable.ic_chevron_right, 18, MaterialTheme.colorScheme.onSurfaceVariant)
+            Symbol(CoreR.drawable.ic_chevron_right, 18, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

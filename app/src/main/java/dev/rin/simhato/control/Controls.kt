@@ -35,7 +35,7 @@ internal class Controls(private val app: SimHato) {
     suspend fun settings() = withContext(serial) { app.store.settings() }
 
     private fun summary(settings: Settings) =
-        Routing(settings.channels.map { it.route }, settings.rules)
+        Routing(settings.channels.map { it.route }, settings.smsRules)
             .summary(
                 app.access(),
                 settings.agreed,

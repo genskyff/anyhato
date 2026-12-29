@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.rin.simhato.R
 import dev.rin.simhato.control.NoticeAccess
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.onWarnContainer
@@ -152,7 +153,7 @@ private fun PermissionAction(granted: Boolean, request: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             val color = MaterialTheme.colorScheme.success
-            Symbol(R.drawable.ic_check, 16, color)
+            Symbol(CoreR.drawable.ic_check, 16, color)
             Text(stringResource(R.string.granted), style = Type.shortText, color = color)
         }
     } else {

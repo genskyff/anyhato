@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
@@ -71,7 +72,7 @@ internal fun InfoSheet(title: Int, intro: Int, close: () -> Unit, content: @Comp
             )
             content()
             Action(
-                stringResource(R.string.got_it),
+                stringResource(CoreR.string.got_it),
                 close,
                 Modifier.align(Alignment.End).padding(top = 24.dp),
             )

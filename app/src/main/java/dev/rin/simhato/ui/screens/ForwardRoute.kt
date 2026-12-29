@@ -27,8 +27,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.Status
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
@@ -90,7 +92,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
         val width = minOf(maxWidth * .4f, preferredWidth)
         val labelWidth = (maxWidth - width - gap * 2 - 32.dp).coerceAtLeast(0.dp)
         val carriers = cards.map { it.carrierLabel() }
-        val unknown = stringResource(R.string.unknown_sim)
+        val unknown = stringResource(SmsR.string.unknown_sim)
         val stacked =
             remember(cards, carriers, unknown, measure, density, labelWidth) {
                 cards.indices.any { i ->
@@ -106,7 +108,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(R.string.sim),
+                    stringResource(SmsR.string.sim),
                     Modifier.weight(1f),
                     style = Type.caption,
                     color = c.onSurfaceVariant,
@@ -133,7 +135,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                             Symbol(R.drawable.ic_sim_card, 20, c.onSurfaceVariant)
                             Text(
                                 if (state.access.phone) stringResource(R.string.no_sim)
-                                else stringResource(R.string.sim_pending),
+                                else stringResource(SmsR.string.sim_pending),
                                 style = Type.body,
                                 color = c.onSurfaceVariant,
                             )
@@ -160,7 +162,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                         val note =
                             when {
                                 route == null -> stringResource(R.string.not_configured)
-                                !route.enabled -> stringResource(R.string.disabled)
+                                !route.enabled -> stringResource(CoreR.string.disabled)
                                 connected.none { index in it } ->
                                     stringResource(R.string.disconnected)
                                 else -> null
@@ -208,12 +210,6 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-internal fun Sim.carrierLabel(): String {
-    val name = carrier.ifEmpty { stringResource(R.string.unknown_carrier) }
-    return if (embedded) stringResource(R.string.carrier_esim, name) else name
 }
 
 @Composable
@@ -362,7 +358,7 @@ internal fun RouteLines(
         }
         if (interrupted) {
             Box(Modifier.background(c.surface, RoundedCornerShape(10.dp))) {
-                Symbol(R.drawable.ic_cancel_fill, 20, c.warn)
+                Symbol(CoreR.drawable.ic_cancel_fill, 20, c.warn)
             }
         }
     }

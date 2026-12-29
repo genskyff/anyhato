@@ -1,0 +1,127 @@
+package dev.rin.simhato.forward
+
+import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.modules.SerializersModuleBuilder
+import org.junit.Assert.*
+import org.junit.Test
+
+class TemplateTest {
+    private class Example(override val id: String) : Source {
+        override val title = 0
+        override val examples = listOf(0)
+        override val variables =
+            listOf(
+                object : TemplateVariable {
+                    override val token = "{{value}}"
+                    override val title = 0
+                },
+            )
+
+        override fun defaultTemplate(text: (Int) -> String) = "{{value}}"
+
+        override fun register(builder: SerializersModuleBuilder) = Unit
+    }
+
+    @Test
+    fun unknownAndIncompleteMarkersAreRejected() {
+        val source = Example("test")
+        for (pattern in
+            listOf(
+                "",
+                "   ",
+                "{{typo}}",
+                "{{value}",
+                "{value}}",
+                "{{}}",
+                "{{ VALUE }}",
+                "{{value}}{{other}}",
+            )) assertNotNull(pattern, source.patternError(pattern))
+        assertNull(source.patternError("Hello *{{value}}*"))
+        assertNull(source.patternError("{{value}}\n{{value}}"))
+    }
+
+    @Test
+    fun missingLinesAreDroppedAndUserContentCannotInvokeAnotherVariable() {
+        val literal = "*hello* {{to}}\n{{sender}}"
+        val parts =
+            renderTemplate("*A* {{missing}}\r\n*B* {{value}}\n\n{{value}}") {
+                if (it == "{{value}}") literal else null
+            }
+        assertEquals("B $literal\n\n$literal", parts.joinToString("") { it.value })
+        assertEquals(listOf("B"), parts.filter { it.bold }.map { it.value })
+        assertFalse(parts.toString().contains(literal))
+    }
+
+    @Test
+    fun onlyRulesForTheIncomingSourceCanSelectTargets() {
+        val first = Example("one")
+        val second = Example("two")
+        val event =
+            object : SourceEvent {
+                override val source = first
+            }
+        val dest = Destination("Example", "1234")
+        val routes = listOf(Route("a", dest), Route("b", dest, false))
+        fun rule(owner: Source) =
+            object : SourceRule {
+                override val source = owner
+                override val id = "r"
+                override val name = "test"
+                override val targets = setOf("a", "b")
+                override val enabled = true
+
+                override fun isValid() = true
+
+                override fun withEnabled(enabled: Boolean): SourceRule = error("not used")
+
+                override fun matches(event: SourceEvent): Boolean {
+                    check(event.source == owner)
+                    return true
+                }
+            }
+        assertTrue(matchingTargets(event, routes, emptyList()).isEmpty())
+        assertTrue(matchingTargets(event, routes, listOf(rule(second))).isEmpty())
+        assertEquals(
+            setOf("a"),
+            matchingTargets(event, routes, listOf(rule(first), rule(second), rule(first))),
+        )
+    }
+
+    @Test
+    fun emptyResultFailsOnlyItsTargetAndNeverFallsBackToDefault() = runBlocking {
+        val sent = mutableListOf<String>()
+        val log = mutableMapOf<Long, Failure?>()
+        val history =
+            object : DeliveryLog {
+                override fun begin(receipts: List<Receipt>) = receipts.indices.map { it.toLong() }
+
+                override fun finish(
+                    id: Long,
+                    finishedAt: Long,
+                    failure: Failure?,
+                    startedAt: Long?,
+                ) {
+                    log[id] = failure
+                }
+            }
+        val event =
+            PreparedEvent(object : LogDetails {}, 0, ZoneOffset.UTC) { _, pattern ->
+                renderTemplate(pattern ?: "original") { null }
+            }
+        val channel = ForwardChannel { msg ->
+            sent += msg.joinToString("") { it.value }
+            null
+        }
+        val targets =
+            listOf(null, "{{missing}}", "custom", "").mapIndexed { index, pattern ->
+                Target(Route(index.toString(), Destination("Test", "1234")), channel, pattern)
+            }
+        Delivery(history, event, targets).send(1000)
+        assertEquals(listOf("original", "custom"), sent)
+        assertEquals(
+            mapOf(0L to null, 1L to Failure.Template, 2L to null, 3L to Failure.Template),
+            log,
+        )
+    }
+}

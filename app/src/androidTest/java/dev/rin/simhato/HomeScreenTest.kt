@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Access
 import dev.rin.simhato.forward.Destination
 import dev.rin.simhato.forward.Failure
@@ -21,6 +22,9 @@ import dev.rin.simhato.forward.ReceiverDisplay
 import dev.rin.simhato.forward.Route
 import dev.rin.simhato.forward.Rule as SendRule
 import dev.rin.simhato.forward.Sim
+import dev.rin.simhato.forward.SmsDetails
+import dev.rin.simhato.forward.sms
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.screens.ForwardPathsScreen
 import dev.rin.simhato.ui.screens.HomeScreen
 import dev.rin.simhato.ui.theme.AppTheme
@@ -101,7 +105,8 @@ class HomeScreenTest {
                 agreed = true,
                 enabled = true,
                 rules = listOf(SendRule("r", "订单提醒", setOf("a"))),
-                logs = listOf(LogEntry(1, Receipt("物流中心", sim, 10L, target), 20L, null)),
+                logs =
+                    listOf(LogEntry(1, Receipt(SmsDetails("物流中心", sim), 10L, target), 20L, null)),
             )
         var launch by mutableStateOf(0)
         compose.setContent {
@@ -160,7 +165,7 @@ class HomeScreenTest {
             assertEquals("two", rule)
             assertEquals("b", destination)
         }
-        compose.onNodeWithText(resource(R.string.all_sims)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(SmsR.string.all_sims)).performScrollTo().performClick()
         compose.onNodeWithText("取件").assertExists()
     }
 
@@ -199,7 +204,7 @@ class HomeScreenTest {
                 }
             }
         }
-        val toggle = compose.onNodeWithContentDescription(resource(R.string.forwarding))
+        val toggle = compose.onNodeWithContentDescription(resource(CoreR.string.forwarding))
         toggle.performClick()
         compose
             .onNodeWithText(
@@ -218,19 +223,16 @@ class HomeScreenTest {
     fun listMasksBothNumbersAndDetailsShowTheOriginalNumbersAndSlots() {
         val saved =
             Receipt(
-                "13812345678",
-                sim,
+                SmsDetails("13812345678", sim, receiver = "13989995678", senderSlot = 1),
                 111L,
                 target,
-                receiver = "13989995678",
-                senderSlot = 1,
             )
         val state =
             ready.copy(
                 agreed = true,
                 enabled = true,
                 logs = listOf(LogEntry(1, saved, 122L, null, startedAt = 117L)),
-                currentSenderCards = mapOf(saved.sender to Sim(2, "换卡后的运营商")),
+                currentSenderCards = mapOf(saved.sms.sender to Sim(2, "换卡后的运营商")),
                 showFullSender = true,
                 receiverDisplay = ReceiverDisplay.FULL,
             )
@@ -239,13 +241,15 @@ class HomeScreenTest {
                 Surface { HomeScreen(state, {}, {}, {}, {}, {}) }
             }
         }
-        compose.onNodeWithText(saved.sender, substring = true).assertDoesNotExist()
-        compose.onNodeWithText(checkNotNull(saved.receiver), substring = true).assertDoesNotExist()
-        val sent = resource(R.string.log_from)
-        val received = resource(R.string.log_to)
+        compose.onNodeWithText(saved.sms.sender, substring = true).assertDoesNotExist()
+        compose
+            .onNodeWithText(checkNotNull(saved.sms.receiver), substring = true)
+            .assertDoesNotExist()
+        val sent = resource(SmsR.string.log_from)
+        val received = resource(SmsR.string.log_to)
         val row =
-            hasText(resource(R.string.sender)) and
-                hasText(resource(R.string.sim)) and
+            hasText(resource(SmsR.string.sender)) and
+                hasText(resource(SmsR.string.sim)) and
                 hasText("138••••5678") and
                 hasText("139••••5678", substring = true) and
                 hasText(sent) and
@@ -272,17 +276,19 @@ class HomeScreenTest {
         assertEquals(to.center.y, bounds("SIM 2").center.y, 1f)
         check(from.top < sender.top && sender.top < to.top && to.top < receiver.top)
         compose.onNode(row).performClick()
-        compose.onNode(hasText(saved.sender) and hasText("SIM 1")).assertExists()
-        compose.onNode(hasText(checkNotNull(saved.receiver)) and hasText("SIM 2")).assertExists()
+        compose.onNode(hasText(saved.sms.sender) and hasText("SIM 1")).assertExists()
+        compose
+            .onNode(hasText(checkNotNull(saved.sms.receiver)) and hasText("SIM 2"))
+            .assertExists()
         compose.onNodeWithText(resource(R.string.finish_time)).assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.forward_time)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.forward_time)).assertExists()
         compose.onNodeWithText(resource(R.string.sender_current_slot)).assertDoesNotExist()
     }
 
     @Test
     fun missingSenderSnapshotShowsOnlyTheCurrentMatch() {
-        val local = Receipt("8613812345678", sim, 111L, target)
-        val other = local.copy(sender = "8613999995678")
+        val local = Receipt(SmsDetails("8613812345678", sim), 111L, target)
+        val other = local.copy(details = local.sms.copy(sender = "8613999995678"))
         val state =
             ready.copy(
                 agreed = true,
@@ -291,10 +297,17 @@ class HomeScreenTest {
                     listOf(
                         LogEntry(1, local, 112L, null),
                         LogEntry(2, other, 113L, Failure.Timeout),
-                        LogEntry(3, other.copy(sender = "12306", sim = Sim(null, "")), 114L, null),
+                        LogEntry(
+                            3,
+                            other.copy(
+                                details = other.sms.copy(sender = "12306", sim = Sim(null, "")),
+                            ),
+                            114L,
+                            null,
+                        ),
                     ),
                 numberAccess = true,
-                currentSenderCards = mapOf(local.sender to Sim(1, "发件运营商")),
+                currentSenderCards = mapOf(local.sms.sender to Sim(1, "发件运营商")),
             )
         compose.setContent {
             AppTheme {
@@ -303,12 +316,13 @@ class HomeScreenTest {
         }
         val localRow = hasText("861••••5678") and hasText(resource(R.string.success))
         val otherRow = hasText("861••••5678") and hasText(resource(R.string.failed))
-        val directions = hasText(resource(R.string.log_from)) and hasText(resource(R.string.log_to))
+        val directions =
+            hasText(resource(SmsR.string.log_from)) and hasText(resource(SmsR.string.log_to))
         compose
             .onNode(otherRow and directions and hasText("SIM 2") and !hasText("SIM 1"))
             .performScrollTo()
         compose
-            .onNode(hasText("12306") and directions and hasText(resource(R.string.unknown_sim)))
+            .onNode(hasText("12306") and directions and hasText(resource(SmsR.string.unknown_sim)))
             .performScrollTo()
         compose
             .onNode(
@@ -325,7 +339,7 @@ class HomeScreenTest {
                 hasText(resource(R.string.sender_current_slot)) and
                     hasText("SIM 1") and
                     hasText("发件运营商") and
-                    hasText(local.sender),
+                    hasText(local.sms.sender),
             )
             .assertExists()
     }
@@ -338,17 +352,26 @@ class HomeScreenTest {
     }
 
     private fun backFromFilters() {
-        compose.onNodeWithContentDescription(resource(R.string.back)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
     }
 
     @Test
     fun filterAndDetailShowTheSnapshotFromDeliveryTime() {
         val saved =
-            Receipt("甲", sim.copy(carrier = "原运营商"), 111L, Destination("原渠道", "会话 ••••4321"))
+            Receipt(
+                SmsDetails("甲", sim.copy(carrier = "原运营商")),
+                111L,
+                Destination("原渠道", "会话 ••••4321"),
+            )
         val logs =
             listOf(
                 LogEntry(1, saved, 222L, null),
-                LogEntry(2, saved.copy(sender = "乙"), 333L, Failure.Timeout),
+                LogEntry(
+                    2,
+                    saved.copy(details = saved.sms.copy(sender = "乙")),
+                    333L,
+                    Failure.Timeout,
+                ),
             )
         compose.setContent {
             AppTheme {
@@ -383,8 +406,8 @@ class HomeScreenTest {
         compose
             .onNode(
                 !hasClickAction() and
-                    hasText(resource(R.string.sim)) and
-                    hasText(resource(R.string.carrier_esim, "原运营商")),
+                    hasText(resource(SmsR.string.sim)) and
+                    hasText(resource(SmsR.string.carrier_esim, "原运营商")),
             )
             .assertExists()
         compose.onNodeWithText(resource(R.string.check_destination)).assertDoesNotExist()
@@ -396,13 +419,16 @@ class HomeScreenTest {
     @Test
     fun quickDatesAndSimChipsComposeAndPersistAfterReopening() {
         val now = System.currentTimeMillis()
-        val first = Receipt("10086", sim, now, target)
+        val first = Receipt(SmsDetails("10086", sim), now, target)
         val logs =
             listOf(
                 LogEntry(1, first, now, null),
                 LogEntry(
                     2,
-                    first.copy(sender = "10010", sim = Sim(1, "A"), receivedAt = now - 86_400_000L),
+                    first.copy(
+                        details = SmsDetails("10010", Sim(1, "A")),
+                        receivedAt = now - 86_400_000L,
+                    ),
                     now,
                     null,
                 ),
@@ -456,11 +482,21 @@ class HomeScreenTest {
     @Test
     fun filtersCanCombineWithStatusAndResetWithoutChangingStoredHistory() {
         val now = System.currentTimeMillis()
-        val first = Receipt("10086", sim, now, Destination("工作", "••••4580"), receiver = "5550123")
+        val first =
+            Receipt(
+                SmsDetails("10086", sim, receiver = "5550123"),
+                now,
+                Destination("工作", "••••4580"),
+            )
         val entries =
             listOf(
                 LogEntry(1, first, now + 1, Failure.Timeout),
-                LogEntry(2, first.copy(sender = "10010", receiver = null), now + 1, null),
+                LogEntry(
+                    2,
+                    first.copy(details = first.sms.copy(sender = "10010", receiver = null)),
+                    now + 1,
+                    null,
+                ),
             )
         compose.setContent {
             AppTheme {
@@ -480,9 +516,9 @@ class HomeScreenTest {
         fun field(id: Int) =
             compose.onNode(hasSetTextAction() and hasText(resource(id))).performScrollTo()
         openFilters()
-        field(R.string.keyword).performTextReplacement("工作")
-        field(R.string.sender_number).performTextReplacement("100")
-        field(R.string.receiving_number).performTextReplacement("0123")
+        field(SmsR.string.keyword).performTextReplacement("工作")
+        field(SmsR.string.sender_number).performTextReplacement("100")
+        field(SmsR.string.receiving_number).performTextReplacement("0123")
         backFromFilters()
         compose.onNodeWithText("0123").assertDoesNotExist()
         compose.onNodeWithText("10010").assertDoesNotExist()
@@ -490,14 +526,14 @@ class HomeScreenTest {
         compose
             .onNode(
                 !hasClickAction() and
-                    hasText(resource(R.string.sim)) and
+                    hasText(resource(SmsR.string.sim)) and
                     hasText("5550123") and
                     hasText("SIM 2"),
             )
             .assertExists()
         compose.onNodeWithContentDescription(resource(R.string.close_detail)).performClick()
         openFilters()
-        field(R.string.receiving_number).assertTextContains("0123")
+        field(SmsR.string.receiving_number).assertTextContains("0123")
         compose
             .onNode(
                 hasText(resource(R.string.success)) and

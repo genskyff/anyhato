@@ -6,7 +6,7 @@ import androidx.annotation.StringRes
 import androidx.core.util.readText
 import androidx.core.util.writeText
 import dev.rin.simhato.R
-import dev.rin.simhato.channel.settingsJson
+import dev.rin.simhato.forward.settingsJson
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.channels.Channel

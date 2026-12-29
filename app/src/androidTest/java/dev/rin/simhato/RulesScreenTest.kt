@@ -5,8 +5,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.*
 import dev.rin.simhato.forward.Rule as ForwardRule
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.screens.RuleEditor
 import dev.rin.simhato.ui.screens.RulesScreen
 import dev.rin.simhato.ui.screens.SettingsScreen
@@ -32,7 +34,7 @@ class RulesScreenTest {
             emptyList(),
         )
 
-    private fun chooseOption(value: Int, confirm: Int = R.string.ok) {
+    private fun chooseOption(value: Int, confirm: Int = CoreR.string.ok) {
         compose.onNode(hasText(resource(value)) and isSelectable()).performScrollTo().performClick()
         compose.onNodeWithText(resource(confirm)).performScrollTo().performClick()
     }
@@ -114,7 +116,7 @@ class RulesScreenTest {
         compose
             .onNode(hasText(resource(R.string.notice_with_icon)) and isSelectable())
             .assertIsSelected()
-        chooseOption(R.string.notice_off, R.string.cancel)
+        chooseOption(R.string.notice_off, CoreR.string.cancel)
         row(R.string.notice_option, R.string.notice_with_icon).performScrollTo().performClick()
         chooseOption(R.string.notice_shade_only)
         row(R.string.notice_option, R.string.notice_shade_only).performScrollTo().performClick()
@@ -123,25 +125,25 @@ class RulesScreenTest {
         compose.onNodeWithText(resource(R.string.notice_off_hint)).assertExists()
         chooseOption(R.string.notice_with_icon)
         row(R.string.notice_option, R.string.notice_with_icon).assertExists()
-        row(R.string.sender_number, R.string.number_masked).performScrollTo().performClick()
+        row(SmsR.string.sender_number, R.string.number_masked).performScrollTo().performClick()
         chooseOption(R.string.number_full)
-        row(R.string.receiving_number, R.string.number_masked).performScrollTo().performClick()
+        row(SmsR.string.receiving_number, R.string.number_masked).performScrollTo().performClick()
         chooseOption(R.string.number_full)
-        row(R.string.sender_number, R.string.number_full).performScrollTo().performClick()
+        row(SmsR.string.sender_number, R.string.number_full).performScrollTo().performClick()
         chooseOption(R.string.number_masked)
-        row(R.string.receiving_number, R.string.number_full).performScrollTo().performClick()
-        chooseOption(R.string.number_hidden, R.string.cancel)
-        row(R.string.receiving_number, R.string.number_full).performScrollTo().performClick()
+        row(SmsR.string.receiving_number, R.string.number_full).performScrollTo().performClick()
+        chooseOption(R.string.number_hidden, CoreR.string.cancel)
+        row(SmsR.string.receiving_number, R.string.number_full).performScrollTo().performClick()
         chooseOption(R.string.number_hidden)
-        row(R.string.receiving_number, R.string.number_hidden).assertExists()
-        row(R.string.sender_number, R.string.number_masked).assertExists()
+        row(SmsR.string.receiving_number, R.string.number_hidden).assertExists()
+        row(SmsR.string.sender_number, R.string.number_masked).assertExists()
         toggle(resource(R.string.record_receiver)).assertIsOn().performClick().assertIsOff()
-        row(R.string.receiving_number, R.string.number_hidden).assertExists()
+        row(SmsR.string.receiving_number, R.string.number_hidden).assertExists()
         compose.onNodeWithText(resource(R.string.guide_title)).assertDoesNotExist()
         compose.onNodeWithText(resource(R.string.help_link)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.guide_background_hint)).assertExists()
         compose.onNodeWithText(resource(R.string.guide_protection)).assertExists()
-        compose.onNodeWithText(resource(R.string.got_it)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.got_it)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.guide_title)).assertDoesNotExist()
     }
 
@@ -181,7 +183,7 @@ class RulesScreenTest {
             val label = resource(value)
             val subtitle = if (inactive) resource(R.string.inactive_option, label) else label
             return compose.onNode(
-                hasText(resource(R.string.receiving_number)) and hasText(subtitle),
+                hasText(resource(SmsR.string.receiving_number)) and hasText(subtitle),
             )
         }
         receiver(R.string.number_hidden).performScrollTo().performClick()
@@ -241,7 +243,7 @@ class RulesScreenTest {
 
     @Test
     fun cleanupOnlyRunsTheConfirmedAction() {
-        val receipt = Receipt("10010", state.cards.first(), 10L, personal.destination)
+        val receipt = Receipt(SmsDetails("10010", state.cards.first()), 10L, personal.destination)
         var model by mutableStateOf(state.copy(logs = listOf(LogEntry(1, receipt, 20L, null))))
         var resets = 0
         compose.setContent {
@@ -269,13 +271,13 @@ class RulesScreenTest {
         fun button(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo()
         button(R.string.delete_logs).performClick()
         compose.onNodeWithText(resource(R.string.delete_logs_hint)).assertExists()
-        button(R.string.cancel).performClick()
+        button(CoreR.string.cancel).performClick()
         button(R.string.delete_logs).assertIsEnabled().performClick()
-        button(R.string.delete).performClick()
+        button(CoreR.string.delete).performClick()
         button(R.string.delete_logs).assertIsNotEnabled()
         button(R.string.clear_data).performClick()
         compose.onNodeWithText(resource(R.string.clear_data_hint)).assertExists()
-        button(R.string.cancel).performClick()
+        button(CoreR.string.cancel).performClick()
         compose.runOnIdle { assertEquals(0, resets) }
         button(R.string.clear_data).performClick()
         button(R.string.clear_and_exit).performClick()
@@ -328,28 +330,30 @@ class RulesScreenTest {
                 }
             }
         }
-        compose.onNodeWithText(resource(R.string.rules_last)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.rules_last)).assertExists()
         val search = compose.onNode(hasSetTextAction())
         search.performTextReplacement("nothing")
-        compose.onNodeWithText(resource(R.string.no_rules_found)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.no_rules_found)).assertExists()
         search.performTextReplacement("parcel")
         compose.onNodeWithText("物流").performClick()
         compose.runOnIdle { assertEquals("delivery", opened) }
         compose.onNodeWithText("自用 1").assertDoesNotExist()
         search.performTextReplacement("工作")
         compose
-            .onNodeWithContentDescription(resource(R.string.rule_switch, "物流"))
+            .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "物流"))
             .assertIsOn()
             .performClick()
             .assertIsOff()
-        compose.onNodeWithText(resource(R.string.rules_default)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.rules_default)).assertExists()
         search.performTextReplacement("自用 22")
-        compose.onNodeWithContentDescription(resource(R.string.rule_switch, "自用 22")).assertIsOff()
-        compose.onNodeWithContentDescription(resource(R.string.clear_search)).performClick()
+        compose
+            .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "自用 22"))
+            .assertIsOff()
+        compose.onNodeWithContentDescription(resource(SmsR.string.clear_search)).performClick()
         compose.onNodeWithText("自用 0").assertExists()
-        compose.onNodeWithText(resource(R.string.waiting_card), substring = true).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.waiting_card), substring = true).assertExists()
         search.performTextReplacement("parcel")
-        compose.onNodeWithText(resource(R.string.add_rule)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.add_rule)).performClick()
         compose.onNodeWithText("新规则").assertIsDisplayed()
     }
 
@@ -363,7 +367,7 @@ class RulesScreenTest {
         restore.setContent {
             AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } }
         }
-        compose.onNodeWithText(resource(R.string.add_condition)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
         field.performTextReplacement("编辑中")
         restore.emulateSavedInstanceStateRestore()
@@ -372,8 +376,8 @@ class RulesScreenTest {
         restore.emulateSavedInstanceStateRestore()
         compose.onNode(isDialog()).assertDoesNotExist()
         compose.onNodeWithText("取件").assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.add_condition)).performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.cancel)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
         compose.runOnIdle { assertEquals(saved, draft.value) }
     }
 
@@ -406,22 +410,22 @@ class RulesScreenTest {
         }
         compose.onNodeWithText("免打扰").assertDoesNotExist()
         compose
-            .onNodeWithContentDescription(resource(R.string.expand))
+            .onNodeWithContentDescription(resource(CoreR.string.expand))
             .performScrollTo()
             .performClick()
         compose.onNodeWithText("免打扰").assertExists()
-        compose.onNodeWithText(resource(R.string.save)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(old, saved) }
         compose
-            .onAllNodesWithContentDescription(resource(R.string.remove_condition, 1))
+            .onAllNodesWithContentDescription(resource(SmsR.string.remove_condition, 1))
             .onFirst()
             .performScrollTo()
             .performClick()
         compose.onNodeWithText("免打扰").assertExists()
-        compose.onNodeWithContentDescription(resource(R.string.back)).performClick()
-        compose.onNodeWithText(resource(R.string.discard_rule_title)).assertExists()
-        compose.onNodeWithText(resource(R.string.cancel)).performClick()
-        compose.onNodeWithText(resource(R.string.save)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.discard_title)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.runOnIdle {
             check(!closed)
             assertEquals(listOf(group), saved!!.filter!!.children)
@@ -438,25 +442,25 @@ class RulesScreenTest {
         }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
-        click(R.string.add_group)
-        compose.onNodeWithText(resource(R.string.first_condition)).assertExists()
-        click(R.string.cancel)
+        click(SmsR.string.add_group)
+        compose.onNodeWithText(resource(SmsR.string.first_condition)).assertExists()
+        click(CoreR.string.cancel)
         compose.runOnIdle { check(!draft.changed) }
 
-        click(R.string.add_group)
-        compose.onNodeWithText(resource(R.string.message_body)).performClick()
+        click(SmsR.string.add_group)
+        compose.onNodeWithText(resource(SmsR.string.message_body)).performClick()
         input.performTextReplacement("取件")
         restore.emulateSavedInstanceStateRestore()
         input.assertTextContains("取件")
-        click(R.string.create_group)
+        click(SmsR.string.create_group)
         compose.onAllNodesWithText("取件", substring = true).assertCountEquals(1)
-        compose.onAllNodesWithText(resource(R.string.add_condition)).assertCountEquals(1)
-        compose.onNodeWithText(resource(R.string.add_group)).assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.add_subgroup)).assertExists()
+        compose.onAllNodesWithText(resource(SmsR.string.add_condition)).assertCountEquals(1)
+        compose.onNodeWithText(resource(SmsR.string.add_group)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.add_subgroup)).assertExists()
 
-        click(R.string.add_condition)
+        click(SmsR.string.add_condition)
         input.performTextReplacement("物流")
-        click(R.string.ok)
+        click(CoreR.string.ok)
         fun select(current: Int, next: Int, logic: Logic, negate: Boolean) {
             click(current)
             compose.onNodeWithText(resource(next)).performClick()
@@ -466,15 +470,15 @@ class RulesScreenTest {
                 assertEquals(negate, inner.negated)
             }
         }
-        select(R.string.match_all, R.string.exclude_all, Logic.ALL, true)
-        select(R.string.exclude_all, R.string.exclude_any, Logic.ANY, true)
-        select(R.string.exclude_any, R.string.match_all, Logic.ALL, false)
-        select(R.string.match_all, R.string.match_any, Logic.ANY, false)
-        click(R.string.collapse)
-        click(R.string.add_condition)
+        select(SmsR.string.match_all, SmsR.string.exclude_all, Logic.ALL, true)
+        select(SmsR.string.exclude_all, SmsR.string.exclude_any, Logic.ANY, true)
+        select(SmsR.string.exclude_any, SmsR.string.match_all, Logic.ALL, false)
+        select(SmsR.string.match_all, SmsR.string.match_any, Logic.ANY, false)
+        click(CoreR.string.collapse)
+        click(SmsR.string.add_condition)
         input.performTextReplacement("商店")
-        click(R.string.ok)
-        click(R.string.save)
+        click(CoreR.string.ok)
+        click(CoreR.string.save)
         compose.runOnIdle {
             val inner =
                 FilterGroup(
@@ -508,22 +512,22 @@ class RulesScreenTest {
         restore.setContent { AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } } }
         repeat(2) {
             compose
-                .onNodeWithContentDescription(resource(R.string.expand))
+                .onNodeWithContentDescription(resource(CoreR.string.expand))
                 .performScrollTo()
                 .performClick()
         }
         compose
-            .onAllNodesWithContentDescription(resource(R.string.remove_condition, 1))
+            .onAllNodesWithContentDescription(resource(SmsR.string.remove_condition, 1))
             .onFirst()
             .performScrollTo()
             .performClick()
         restore.emulateSavedInstanceStateRestore()
-        compose.onAllNodesWithText(resource(R.string.collapse)).assertCountEquals(2)
-        compose.onNodeWithText(resource(R.string.add_condition)).performScrollTo().performClick()
+        compose.onAllNodesWithText(resource(CoreR.string.collapse)).assertCountEquals(2)
+        compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         compose
             .onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
             .performTextReplacement("快递")
-        compose.onNodeWithText(resource(R.string.ok)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.ok)).performScrollTo().performClick()
         compose.runOnIdle {
             val edited =
                 inner.copy(children = listOf(first, TextCondition(MatchField.SENDER, "快递")))
@@ -546,30 +550,30 @@ class RulesScreenTest {
         compose.setContent { AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } } }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
         val removeFirst =
-            compose.onAllNodesWithContentDescription(resource(R.string.remove_condition, 1))
+            compose.onAllNodesWithContentDescription(resource(SmsR.string.remove_condition, 1))
 
         compose
-            .onNodeWithContentDescription(resource(R.string.remove_group, 2))
+            .onNodeWithContentDescription(resource(SmsR.string.remove_group, 2))
             .performScrollTo()
             .performClick()
-        compose.onNodeWithText(resource(R.string.remove_group_hint)).assertExists()
-        click(R.string.cancel)
+        compose.onNodeWithText(resource(SmsR.string.remove_group_hint)).assertExists()
+        click(CoreR.string.cancel)
         compose.runOnIdle { assertEquals(filter, draft.value.filter) }
         compose
-            .onNodeWithContentDescription(resource(R.string.expand))
+            .onNodeWithContentDescription(resource(CoreR.string.expand))
             .performScrollTo()
             .performClick()
         removeFirst.onLast().performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.last_item_hint)).assertExists()
-        click(R.string.remove)
+        compose.onNodeWithText(resource(SmsR.string.last_item_hint)).assertExists()
+        click(SmsR.string.remove)
         compose.runOnIdle { assertEquals(FilterGroup(listOf(keep)), draft.value.filter) }
         removeFirst.onFirst().performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.clear_filter_hint)).assertExists()
-        click(R.string.cancel)
+        compose.onNodeWithText(resource(SmsR.string.clear_filter_hint)).assertExists()
+        click(CoreR.string.cancel)
         compose.runOnIdle { assertEquals(FilterGroup(listOf(keep)), draft.value.filter) }
         removeFirst.onFirst().performScrollTo().performClick()
-        click(R.string.remove)
-        compose.onNodeWithText(resource(R.string.no_filter)).assertExists()
+        click(SmsR.string.remove)
+        compose.onNodeWithText(resource(SmsR.string.no_filter)).assertExists()
         compose.runOnIdle { assertNull(draft.value.filter) }
     }
 
@@ -581,13 +585,13 @@ class RulesScreenTest {
             AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } }
         }
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
-        click(resource(R.string.by_subscription))
+        click(resource(SmsR.string.by_subscription))
         compose.onNodeWithText("旧卡").assertIsOn().performClick()
-        click(resource(R.string.ok))
-        compose.onNodeWithText(resource(R.string.pick_subscription)).assertExists()
+        click(resource(CoreR.string.ok))
+        compose.onNodeWithText(resource(SmsR.string.pick_subscription)).assertExists()
         click("SIM 2 · #22")
         click("SIM 1 · #11")
-        click(resource(R.string.ok))
+        click(resource(CoreR.string.ok))
         compose.runOnIdle {
             assertEquals(setOf(11, 22), draft.value.subscriptions.keys)
             assertEquals(emptySet<Int>(), draft.value.slots)
@@ -607,41 +611,41 @@ class RulesScreenTest {
             AppTheme { Surface { RuleEditor(draft, state, {}, { saved = it }, {}) } }
         }
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.match_all)).assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.add_group)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.match_all)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.add_group)).assertExists()
         click("SIM 1")
-        compose.onNodeWithText(resource(R.string.selected_sims_hint)).assertExists()
-        click(resource(R.string.all_sims))
+        compose.onNodeWithText(resource(SmsR.string.selected_sims_hint)).assertExists()
+        click(resource(SmsR.string.all_sims))
         click("SIM 2")
-        click(resource(R.string.add_condition))
-        compose.onNodeWithText(resource(R.string.message_body)).performClick()
-        compose.onNodeWithText(resource(R.string.contains)).performClick()
-        compose.onNodeWithText(resource(R.string.regex_exclude)).performClick()
+        click(resource(SmsR.string.add_condition))
+        compose.onNodeWithText(resource(SmsR.string.message_body)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.contains)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.regex_exclude)).performClick()
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
         input.performTextReplacement("[")
-        compose.onNodeWithText(resource(R.string.ok)).performClick()
-        compose.onNodeWithText(resource(R.string.bad_pattern)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.bad_pattern)).assertExists()
         input.performTextReplacement("物流|配送\n")
-        compose.onNodeWithText(resource(R.string.ok)).performClick()
-        compose.onNodeWithText(resource(R.string.regex_line_break)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.regex_line_break)).assertExists()
         input.performTextReplacement("物流|配送")
-        compose.onNodeWithText(resource(R.string.ok)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
         compose
             .onNode(
-                hasText(resource(R.string.message_body)) and
-                    hasText(resource(R.string.regex_exclude)) and
+                hasText(resource(SmsR.string.message_body)) and
+                    hasText(resource(SmsR.string.regex_exclude)) and
                     hasText("物流|配送"),
             )
             .assertExists()
-        compose.onNodeWithText(resource(R.string.match_any)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.match_any)).assertDoesNotExist()
         compose.onNodeWithText("个人").assertIsOn()
         click("个人")
         click("工作")
-        click(resource(R.string.save))
-        compose.onNodeWithText(resource(R.string.target_required)).assertExists()
+        click(resource(CoreR.string.save))
+        compose.onNodeWithText(resource(SmsR.string.target_required)).assertExists()
         assertNull(saved)
         click("工作")
-        click(resource(R.string.save))
+        click(resource(CoreR.string.save))
         compose.runOnIdle {
             val rule = checkNotNull(saved)
             assertEquals(setOf(2), rule.slots)

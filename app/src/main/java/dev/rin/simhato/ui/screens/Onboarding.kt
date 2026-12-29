@@ -12,7 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ReceiverDisplay
+import dev.rin.simhato.forward.availableChannels
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.AppDialog
 import dev.rin.simhato.ui.Symbol
@@ -91,7 +93,7 @@ private fun SetupStep(
                     else -> Modifier.border(1.dp, c.outline, CircleShape)
                 }
             Box(Modifier.size(28.dp).then(dot), contentAlignment = Alignment.Center) {
-                if (done) Symbol(R.drawable.ic_check, 20, c.onPrimaryContainer)
+                if (done) Symbol(CoreR.drawable.ic_check, 20, c.onPrimaryContainer)
                 else
                     Text(
                         number.toString(),
@@ -161,7 +163,7 @@ internal fun ConsentDialog(state: HomeState, cancel: () -> Unit, confirm: () -> 
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Symbol(R.drawable.ic_smart_toy, 24, c.onSecondaryContainer)
+                    Symbol(availableChannels.first().icon, 24, c.onSecondaryContainer)
                     Column {
                         Text(
                             destination.name,
@@ -170,7 +172,7 @@ internal fun ConsentDialog(state: HomeState, cancel: () -> Unit, confirm: () -> 
                         )
                         Text(
                             destination.maskedTarget +
-                                if (!route.enabled) " · " + stringResource(R.string.disabled)
+                                if (!route.enabled) " · " + stringResource(CoreR.string.disabled)
                                 else "",
                             style = Type.note.digits,
                             color = c.onSecondaryContainer,

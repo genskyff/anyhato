@@ -87,13 +87,13 @@ class SystemControlsTest {
                 .summary(Access(true, true), true, true, listOf(sim))
         val cases =
             listOf(
-                listOf("zh", "Sim 鳩", "运行中", "发件人"),
-                listOf("zh-TW", "Sim 鳩", "轉傳中", "寄件者"),
-                listOf("zh-Hant", "Sim 鳩", "轉傳中", "寄件者"),
-                listOf("ja", "Sim 鳩", "転送中", "送信者"),
-                listOf("en", "SimHato", "Running", "Sender"),
+                listOf("zh", "Sim 鳩", "运行中", "发", "收"),
+                listOf("zh-TW", "Sim 鳩", "轉傳中", "發", "收"),
+                listOf("zh-Hant", "Sim 鳩", "轉傳中", "發", "收"),
+                listOf("ja", "Sim 鳩", "転送中", "送信", "受信"),
+                listOf("en", "SimHato", "Running", "From", "To"),
             )
-        cases.forEach { (tag, name, running, sender) ->
+        cases.forEach { (tag, name, running, from, to) ->
             val ctx =
                 app.createConfigurationContext(
                     Configuration(app.resources.configuration).apply {
@@ -102,8 +102,8 @@ class SystemControlsTest {
                 )
             assertEquals(name, ctx.getString(R.string.app_name))
             assertEquals(running, ctx.getString(status.title))
-            val forwarded = TelegramFormatter.parts(message, ctx::getString).single()
-            assertTrue(forwarded.startsWith("*$sender*  \\+1 234••••7890\n"))
+            val forwarded = TelegramFormatter.parts(formatSms(message, ctx::getString)).single()
+            assertTrue(forwarded.startsWith("*$from*  \\+1 234••••7890\n*$to*  SIM 1 · Test\n\n"))
             assertTrue(forwarded.endsWith("\n\n原文 SMS"))
         }
     }

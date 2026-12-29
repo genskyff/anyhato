@@ -2,13 +2,16 @@ package dev.rin.simhato.data
 
 import dev.rin.simhato.R
 import dev.rin.simhato.channel.SavedChannel
-import dev.rin.simhato.channel.originalChannel
-import dev.rin.simhato.channel.settingsJson
-import dev.rin.simhato.forward.IncomingSms
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.forward.ForwardChannel
 import dev.rin.simhato.forward.ReceiverDisplay
-import dev.rin.simhato.forward.Routing
 import dev.rin.simhato.forward.Rule
-import dev.rin.simhato.forward.isValid
+import dev.rin.simhato.forward.SourceEvent
+import dev.rin.simhato.forward.SourceRule
+import dev.rin.simhato.forward.Target
+import dev.rin.simhato.forward.matchingTargets
+import dev.rin.simhato.forward.originalChannel
+import dev.rin.simhato.forward.settingsJson
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
@@ -29,7 +32,7 @@ internal enum class NoticeMode {
 @Serializable
 internal data class Settings(
     val channels: List<SavedChannel> = emptyList(),
-    val rules: List<Rule> = emptyList(),
+    val rules: List<@kotlinx.serialization.Polymorphic SourceRule> = emptyList(),
     val showFullSender: Boolean = false,
     val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
     val showStatus: Boolean = true,
@@ -41,6 +44,9 @@ internal data class Settings(
     val askedSms: Boolean = false,
     val askedPhone: Boolean = false,
 ) {
+    val smsRules
+        get() = rules.filterIsInstance<Rule>()
+
     val noticeMode: NoticeMode
         get() =
             when {
@@ -53,11 +59,17 @@ internal data class Settings(
         if (mode == NoticeMode.OFF) copy(showStatus = false)
         else copy(showStatus = true, showStatusIcon = mode.showIcon)
 
-    fun targetsFor(sms: IncomingSms): List<SavedChannel> {
+    fun targetsFor(event: SourceEvent): List<SavedChannel> {
         if (!enabled || !agreed) return emptyList()
-        val ids = Routing(channels.map { it.route }, rules).matches(sms)
+        val ids = matchingTargets(event, channels.map { it.route }, rules)
         return channels.filter { it.id in ids }
     }
+
+    fun deliveryTargets(event: SourceEvent): List<Target> =
+        targetsFor(event).map { saved ->
+            val channel = ForwardChannel { parts -> saved.config.open().send(parts) }
+            Target(saved.route, channel)
+        }
 
     fun nameProblem(id: String, name: String): Int? =
         when {
@@ -68,7 +80,7 @@ internal data class Settings(
 
     fun channelProblem(channel: SavedChannel): Int? =
         nameProblem(channel.id, channel.name)
-            ?: R.string.target_duplicate.takeIf {
+            ?: CoreR.string.target_duplicate.takeIf {
                 channels.any { it.id != channel.id && it.config.sameTarget(channel.config) }
             }
 
@@ -85,12 +97,12 @@ internal data class Settings(
         else copy(channels = kept)
     }
 
-    fun save(rule: Rule): Settings {
+    fun save(rule: SourceRule): Settings {
         require(rule.name.isNotBlank() && rule.name.length <= 24)
         require(
             rule.targets.isNotEmpty() && rule.targets.all { id -> channels.any { it.id == id } },
         )
-        require(rule.filter?.isValid() != false)
+        require(rule.isValid())
         return copy(rules = rules.replacing(rule) { it.id })
     }
 
@@ -107,7 +119,7 @@ internal fun decodeSettings(data: String, migrate: (Settings) -> Unit): Settings
     if ("channels" !in root && old != null && old !is JsonNull) {
         return current.copy(channels = listOf(originalChannel(old))).also(migrate)
     }
-    require(current.rules.all { it.filter?.isValid() != false })
+    require(current.rules.all { it.isValid() })
     val ranges =
         root["channels"]
             ?.jsonArray
@@ -138,7 +150,7 @@ private fun Settings.moveSlotsToRules(ranges: Map<String, Set<Int>>): Settings {
         return candidate
     }
     val converted = mutableListOf<Rule>()
-    for (rule in rules) {
+    for (rule in smsRules) {
         val grouped =
             rule.targets.groupBy { id ->
                 val range = ranges[id].orEmpty()

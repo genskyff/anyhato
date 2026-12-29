@@ -26,8 +26,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.control.NoticeAccess
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.NoticeMode
 import dev.rin.simhato.forward.ReceiverDisplay
+import dev.rin.simhato.forward.availableChannels
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
@@ -77,7 +80,7 @@ internal fun SettingsScreen(
                 SettingRow(
                     channelName,
                     stringResource(R.string.not_configured),
-                    icon = R.drawable.ic_smart_toy,
+                    icon = availableChannels.first().icon,
                     click = { configure(null) },
                 ) {
                     Text(stringResource(R.string.open_setup), style = Type.body, color = c.primary)
@@ -90,7 +93,7 @@ internal fun SettingsScreen(
                     target.destination.maskedTarget,
                     i,
                     state.routes.size,
-                    R.drawable.ic_smart_toy,
+                    target.icon ?: availableChannels.first().icon,
                     { configure(target.id) },
                 ) {
                     ForwardSwitch(
@@ -104,7 +107,7 @@ internal fun SettingsScreen(
             }
             SectionLabel(stringResource(R.string.preferences))
             SettingRow(
-                stringResource(R.string.rules),
+                stringResource(SmsR.string.rules),
                 when {
                     state.routes.isEmpty() -> stringResource(R.string.rules_setup)
                     state.rules.isEmpty() -> stringResource(R.string.rules_none)
@@ -142,7 +145,7 @@ internal fun SettingsScreen(
             CleanupButton(
                 R.string.delete_logs,
                 R.string.delete_logs_hint,
-                R.string.delete,
+                CoreR.string.delete,
                 c.primary,
                 enabled = state.logs.isNotEmpty(),
                 onConfirm = deleteLogs,
@@ -197,7 +200,7 @@ private fun CleanupButton(
 }
 
 @Composable
-private fun ChoiceOption(label: Int, selected: Boolean, choose: () -> Unit) {
+internal fun ChoiceOption(label: String, selected: Boolean, choose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)
@@ -206,7 +209,7 @@ private fun ChoiceOption(label: Int, selected: Boolean, choose: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         RadioButton(selected, onClick = null)
-        Text(stringResource(label), style = Type.body)
+        Text(label, style = Type.body)
     }
 }
 
@@ -235,7 +238,7 @@ private fun NoticeModeRow(state: HomeState, change: (NoticeMode) -> Unit) {
     prompt?.let { next ->
         AppDialog(
             title,
-            stringResource(R.string.ok),
+            stringResource(CoreR.string.ok),
             { prompt = null },
             {
                 prompt = null
@@ -244,7 +247,7 @@ private fun NoticeModeRow(state: HomeState, change: (NoticeMode) -> Unit) {
         ) {
             Column(Modifier.selectableGroup()) {
                 NoticeMode.entries.forEach { option ->
-                    ChoiceOption(option.label, option == next) { prompt = option }
+                    ChoiceOption(stringResource(option.label), option == next) { prompt = option }
                 }
             }
             val hint =
@@ -267,20 +270,20 @@ private fun NoticeModeRow(state: HomeState, change: (NoticeMode) -> Unit) {
 
 @Composable
 private fun SenderDisplayRow(full: Boolean, toggle: () -> Unit) {
-    val title = stringResource(R.string.sender_number)
+    val title = stringResource(SmsR.string.sender_number)
     var selection by rememberSaveable { mutableStateOf<Boolean?>(null) }
     SettingRow(
         title,
         stringResource(if (full) R.string.number_full else R.string.number_masked),
         index = 1,
         size = 3,
-        icon = R.drawable.ic_lock,
+        icon = CoreR.drawable.ic_lock,
         click = { selection = full },
     )
     selection?.let { next ->
         AppDialog(
             title,
-            stringResource(R.string.ok),
+            stringResource(CoreR.string.ok),
             { selection = null },
             {
                 selection = null
@@ -288,8 +291,8 @@ private fun SenderDisplayRow(full: Boolean, toggle: () -> Unit) {
             },
         ) {
             Column(Modifier.selectableGroup()) {
-                ChoiceOption(R.string.number_masked, !next) { selection = false }
-                ChoiceOption(R.string.number_full, next) { selection = true }
+                ChoiceOption(stringResource(R.string.number_masked), !next) { selection = false }
+                ChoiceOption(stringResource(R.string.number_full), next) { selection = true }
             }
             Hint(stringResource(if (next) R.string.consent_full else R.string.consent_mask))
         }
@@ -311,7 +314,7 @@ private val HomeState.hasNumberPermissions
 internal fun HomeState.receiverNumberHint(display: ReceiverDisplay): String {
     val description =
         when (display) {
-            ReceiverDisplay.HIDDEN -> return stringResource(R.string.receiver_hidden_hint)
+            ReceiverDisplay.HIDDEN -> return stringResource(SmsR.string.receiver_hidden_hint)
             ReceiverDisplay.MASKED -> stringResource(R.string.receiver_consent_mask)
             ReceiverDisplay.FULL -> stringResource(R.string.receiver_consent_full)
         }
@@ -324,7 +327,7 @@ private fun ReceiverDisplayRow(state: HomeState, change: (ReceiverDisplay) -> Un
     val display = state.receiverDisplay
     val inactive = display != ReceiverDisplay.HIDDEN && !state.hasNumberPermissions
     var prompt by rememberSaveable { mutableStateOf<ReceiverDisplay?>(null) }
-    val title = stringResource(R.string.receiving_number)
+    val title = stringResource(SmsR.string.receiving_number)
     val label = stringResource(display.label)
     SettingRow(
         title,
@@ -337,7 +340,7 @@ private fun ReceiverDisplayRow(state: HomeState, change: (ReceiverDisplay) -> Un
     prompt?.let { next ->
         AppDialog(
             title,
-            stringResource(R.string.ok),
+            stringResource(CoreR.string.ok),
             { prompt = null },
             {
                 prompt = null
@@ -346,7 +349,7 @@ private fun ReceiverDisplayRow(state: HomeState, change: (ReceiverDisplay) -> Un
         ) {
             Column(Modifier.selectableGroup()) {
                 ReceiverDisplay.entries.forEach { option ->
-                    ChoiceOption(option.label, option == next) { prompt = option }
+                    ChoiceOption(stringResource(option.label), option == next) { prompt = option }
                 }
             }
             Hint(state.receiverNumberHint(next))
@@ -473,7 +476,7 @@ internal fun SettingRow(
                     color = c.onSurfaceVariant,
                 )
             }
-            if (click != null) Symbol(R.drawable.ic_chevron_right, 20, c.onSurfaceVariant)
+            if (click != null) Symbol(CoreR.drawable.ic_chevron_right, 20, c.onSurfaceVariant)
         }
         end?.invoke()
     }

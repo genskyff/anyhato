@@ -21,6 +21,7 @@ import dev.rin.simhato.forward.Route
 import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.Status
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
@@ -39,7 +40,7 @@ internal fun PathHeadings(details: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.sim),
+            stringResource(SmsR.string.sim),
             Modifier.weight(if (details == null) SIM_WEIGHT else HOME_SIM_WEIGHT)
                 .then(
                     if (details == null) Modifier
@@ -51,7 +52,7 @@ internal fun PathHeadings(details: (() -> Unit)? = null) {
         )
         Spacer(Modifier.weight(ARROW_WEIGHT))
         Text(
-            stringResource(R.string.rules),
+            stringResource(SmsR.string.rules),
             Modifier.weight(RULE_WEIGHT),
             style = Type.caption,
             color = c.onSurfaceVariant,
@@ -119,7 +120,7 @@ internal fun PathDiagram(
                             role = Role.Button,
                             onClickLabel =
                                 stringResource(
-                                    if (rule == null) R.string.rules else R.string.edit_rule,
+                                    if (rule == null) SmsR.string.rules else SmsR.string.edit_rule,
                                 ),
                         ) {
                             openRule(rule?.id)

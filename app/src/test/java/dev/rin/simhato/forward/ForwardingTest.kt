@@ -1,6 +1,7 @@
 package dev.rin.simhato.forward
 
-import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.source.sms.R as SmsR
 import java.io.IOException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -68,7 +69,22 @@ class ForwardingTest {
         }
     }
 
-    private fun target(id: String = "a", send: suspend (ForwardMessage) -> Failure?) =
+    private fun label(id: Int) =
+        when (id) {
+            SmsR.string.log_from -> "发"
+            SmsR.string.log_to -> "收"
+            SmsR.string.carrier_esim -> "%1\$s（eSIM）"
+            SmsR.string.unknown_sender -> "未知发件人"
+            SmsR.string.unknown_sim -> "未知 SIM"
+            SmsR.string.sms_time -> "短信时间"
+            SmsR.string.received_time -> "接收时间"
+            SmsR.string.forward_time -> "转发时间"
+            else -> error("unexpected label")
+        }
+
+    private val event = SmsProfile().prepare(sms, ::label)
+
+    private fun target(id: String = "a", send: suspend (List<MessagePart>) -> Failure?) =
         Target(Route(id, destination), ForwardChannel { send(it) })
 
     @Test
@@ -76,17 +92,22 @@ class ForwardingTest {
         for (full in listOf(false, true)) {
             val log = MemoryLog()
             val channel = target { message ->
-                assertEquals(if (full) sms.sender else "+86 135••••5678", message.sender)
-                assertEquals("only-in-memory", message.body)
-                assertFalse(message.toString().contains(message.body))
-                assertEquals(100L, message.receivedAt)
-                assertEquals(80L, message.smsAt)
-                assertTrue(message.forwardedAt > message.receivedAt)
+                val text = message.joinToString("") { it.value }
+                assertTrue(text.contains(if (full) sms.sender else "+86 135••••5678"))
+                assertTrue(text.endsWith(sms.body))
+                assertFalse(message.toString().contains(sms.body))
                 null
             }
-            val job = Delivery(log, sms, listOf(channel), full)
-            assertEquals(sms.sender, log.receipts.single().sender)
+            val job =
+                Delivery(
+                    log,
+                    SmsProfile(showFullSender = full).prepare(sms, ::label),
+                    listOf(channel),
+                )
+            assertEquals(sms.sender, log.receipts.single().sms.sender)
             assertFalse(log.receipts.toString().contains(sms.body))
+            assertEquals(100L, log.receipts.single().receivedAt)
+            assertEquals(80L, log.receipts.single().sms.smsAt)
             assertEquals(0, log.records.size)
             job.send(1000)
             assertEquals(1, log.records.size)
@@ -105,26 +126,27 @@ class ForwardingTest {
                     ReceiverDisplay.FULL to number,
                 )) {
                 val log = MemoryLog()
-                var sent: ForwardMessage? = null
+                var sent = ""
                 val channel = target {
-                    sent = it
+                    sent = it.joinToString("") { part -> part.value }
                     null
                 }
-                Delivery(
-                        log,
-                        sms,
-                        listOf(channel),
-                        receiver = number,
-                        recordReceiver = record,
-                        receiverDisplay = display,
-                        senderSlot = 1,
-                    )
-                    .send(1000)
-                assertEquals(if (record) number else null, log.receipts.single().receiver)
-                assertEquals(1, log.receipts.single().senderSlot)
-                assertEquals(1, checkNotNull(sent).senderSlot)
-                assertEquals(expected, checkNotNull(sent).receiver)
-                assertEquals("+86 135••••5678", checkNotNull(sent).sender)
+                val prepared =
+                    SmsProfile(recordReceiver = record, receiverDisplay = display)
+                        .prepare(sms, ::label, number, cards[0].sim)
+                Delivery(log, prepared, listOf(channel)).send(1000)
+                val details = log.receipts.single().sms
+                assertEquals(if (record) number else null, details.receiver)
+                assertEquals(1, details.senderSlot)
+                assertEquals(Sim(2, "澄湾通信", true), details.sim)
+                assertTrue(
+                    sent.startsWith(
+                        "发  SIM 1 · Nagi Mobile · +86 135••••5678\n收  SIM 2 · 澄湾通信（eSIM）" +
+                            (expected?.let { " · $it" } ?: "") +
+                            "\n",
+                    ),
+                )
+                if (display != ReceiverDisplay.FULL) assertFalse(sent.contains(number))
             }
         }
         assertNull(ReceiverDisplay.FULL.format(null))
@@ -136,9 +158,9 @@ class ForwardingTest {
     @Test
     fun timeoutAndNetworkExceptionsPersistOnlySafeFailures() = runBlocking {
         val log = MemoryLog()
-        Delivery(log, sms, listOf(target { awaitCancellation() })).send(30)
-        Delivery(log, sms, listOf(target { error("past deadline") })).send(0)
-        Delivery(log, sms, listOf(target { throw IOException("private URL") })).send(1000)
+        Delivery(log, event, listOf(target { awaitCancellation() })).send(30)
+        Delivery(log, event, listOf(target { error("past deadline") })).send(0)
+        Delivery(log, event, listOf(target { throw IOException("private URL") })).send(1000)
         assertEquals(List(3) { 42L to Failure.Timeout }, log.records)
     }
 
@@ -149,7 +171,7 @@ class ForwardingTest {
         val job =
             Delivery(
                 log,
-                sms,
+                event,
                 listOf(
                     target("a") {
                         released.await()
@@ -157,7 +179,7 @@ class ForwardingTest {
                     },
                     target("b") {
                         released.complete(Unit)
-                        Failure("test", R.string.send_error, R.string.send_error_hint)
+                        Failure("test", CoreR.string.send_error, CoreR.string.send_error_hint)
                     },
                     target("c") { error("do not store this") },
                     target("d") { awaitCancellation() },
@@ -169,7 +191,7 @@ class ForwardingTest {
         assertEquals(
             mapOf(
                 42L to null,
-                43L to Failure("test", R.string.send_error, R.string.send_error_hint),
+                43L to Failure("test", CoreR.string.send_error, CoreR.string.send_error_hint),
                 44L to Failure.Unavailable,
                 45L to Failure.Timeout,
             ),

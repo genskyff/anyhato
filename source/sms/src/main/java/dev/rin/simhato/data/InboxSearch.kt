@@ -1,0 +1,90 @@
+package dev.rin.simhato.data
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.provider.Telephony.Sms
+import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.sms
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+private const val ARRIVAL_WINDOW_MS = 10_000L
+
+private fun String.addressKey(): String {
+    val phone = filterNot { it.isWhitespace() || it in "+()-." }
+    return if (phone.all(Char::isDigit)) phone else trim().lowercase()
+}
+
+internal class InboxIndex(logs: List<LogEntry>) {
+    private val senders =
+        logs
+            .groupBy { it.receipt.sms.sender.addressKey() }
+            .mapValues { (_, entries) -> entries.groupBy { it.receipt.sms.smsAt } }
+
+    fun find(sender: String, sent: Long, received: Long): List<Long> {
+        val key = sender.addressKey()
+        if (key.isEmpty()) return emptyList()
+        val entries = senders[key] ?: return emptyList()
+        // 缺少短信中心时间时，才用到达时间近似匹配。
+        val matches =
+            entries[sent]
+                ?: run {
+                    val candidates =
+                        if (sent > 0) entries[null].orEmpty().asSequence()
+                        else entries.values.asSequence().flatten()
+                    candidates
+                        .filter { abs(it.receipt.receivedAt - received) <= ARRIVAL_WINDOW_MS }
+                        .toList()
+                }
+        val first = matches.firstOrNull()?.receipt ?: return emptyList()
+        // 同一短信可对应多个目标，无法区分的多条短信不匹配。
+        if (
+            matches.any {
+                it.receipt.receivedAt != first.receivedAt ||
+                    it.receipt.sms.sim != first.sms.sim ||
+                    it.receipt.sms.smsAt != first.sms.smsAt
+            }
+        )
+            return emptyList()
+        return matches.map { it.id }
+    }
+}
+
+fun Context.canReadInbox() = checkSelfPermission(Manifest.permission.READ_SMS) == PERMISSION_GRANTED
+
+suspend fun Context.searchInbox(logs: List<LogEntry>, term: String): Set<Long> =
+    withContext(Dispatchers.IO) {
+        require(term.isNotBlank())
+        if (!canReadInbox()) throw SecurityException()
+        if (logs.isEmpty()) return@withContext emptySet()
+        val first = logs.minOf {
+            minOf(it.receipt.receivedAt, it.receipt.sms.smsAt ?: Long.MAX_VALUE)
+        }
+        val last = logs.maxOf { it.receipt.receivedAt }
+        val literal = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+        // 由系统匹配正文，应用只读取关联日志所需的字段。
+        val cursor =
+            contentResolver.query(
+                Sms.Inbox.CONTENT_URI,
+                arrayOf(Sms.ADDRESS, Sms.DATE_SENT, Sms.DATE),
+                "${Sms.DATE} BETWEEN ? AND ? AND ${Sms.BODY} LIKE ? ESCAPE '!'",
+                arrayOf(
+                    (first - ARRIVAL_WINDOW_MS).toString(),
+                    (last + ARRIVAL_WINDOW_MS).toString(),
+                    "%$literal%",
+                ),
+                null,
+            ) ?: throw IllegalStateException()
+        cursor.use {
+            val index = InboxIndex(logs)
+            val ids = mutableSetOf<Long>()
+            while (it.moveToNext()) {
+                ensureActive()
+                ids.addAll(index.find(it.getString(0).orEmpty(), it.getLong(1), it.getLong(2)))
+            }
+            ids
+        }
+    }

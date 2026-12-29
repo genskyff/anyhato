@@ -18,8 +18,8 @@ _.path = [
 
 [tasks]
 fmt = '{{vars.gradlew}} spotlessApply'
-lint = '{{vars.gradlew}} spotlessCheck :app:lintDebug'
-test = '{{vars.gradlew}} :app:testDebugUnitTest'
+lint = '{{vars.gradlew}} spotlessCheck lintDebug'
+test = '{{vars.gradlew}} testDebugUnitTest'
 test-device = '{{vars.gradlew}} :app:connectedDebugAndroidTest'
 build = '{{vars.gradlew}} :app:assembleDebug'
 check = '{{vars.gradlew}} check :app:assembleDebug'

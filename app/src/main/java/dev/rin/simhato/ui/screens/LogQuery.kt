@@ -5,6 +5,7 @@ import androidx.annotation.StringRes
 import androidx.core.content.edit
 import dev.rin.simhato.R
 import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.sms
 import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate
@@ -99,21 +100,24 @@ internal fun groupLogs(
                 (entry.failure == null) != (query.status == LogFilter.SUCCESS)
         )
             continue
-        if (query.slots.isNotEmpty() && (receipt.sim.number ?: UNKNOWN_SLOT) !in query.slots)
+        if (query.slots.isNotEmpty() && (receipt.sms.sim.number ?: UNKNOWN_SLOT) !in query.slots)
             continue
-        if (sender.isNotEmpty() && !receipt.sender.phoneKey().contains(sender, ignoreCase = true))
+        if (
+            sender.isNotEmpty() &&
+                !receipt.sms.sender.phoneKey().contains(sender, ignoreCase = true)
+        )
             continue
-        if (receiver.isNotEmpty() && receipt.receiver?.phoneKey()?.contains(receiver) != true)
+        if (receiver.isNotEmpty() && receipt.sms.receiver?.phoneKey()?.contains(receiver) != true)
             continue
         // 按接收时的时区分组，换时区后仍归入原来的日期。
         val day = Instant.ofEpochMilli(receipt.receivedAt).atZone(receipt.zone).toLocalDate()
         if (start != null && day < start || end != null && day > end) continue
         if (
             term.isNotEmpty() &&
-                !receipt.sender.contains(term, true) &&
-                receipt.receiver?.contains(term, true) != true &&
-                !receipt.sim.carrier.contains(term, true) &&
-                receipt.sim.label?.contains(term, true) != true &&
+                !receipt.sms.sender.contains(term, true) &&
+                receipt.sms.receiver?.contains(term, true) != true &&
+                !receipt.sms.sim.carrier.contains(term, true) &&
+                receipt.sms.sim.label?.contains(term, true) != true &&
                 !receipt.destination.name.contains(term, true) &&
                 !receipt.destination.maskedTarget.contains(term, true) &&
                 entry.failure?.let { label(it.title).contains(term, true) } != true

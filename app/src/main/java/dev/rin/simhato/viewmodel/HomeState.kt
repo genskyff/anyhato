@@ -13,16 +13,16 @@ import dev.rin.simhato.forward.summary
 import java.time.LocalDate
 
 internal data class HomeState(
-    val routes: List<Route>,
-    val access: Access,
+    override val routes: List<Route>,
+    override val access: Access,
     val agreed: Boolean,
     val enabled: Boolean,
-    val cards: List<Sim>,
+    override val cards: List<Sim>,
     val logs: List<LogEntry>,
     val askedSms: Boolean = false,
     val askedPhone: Boolean = false,
     val today: LocalDate = LocalDate.now(),
-    val rules: List<Rule> = emptyList(),
+    override val rules: List<Rule> = emptyList(),
     val modemCount: Int = 0,
     val showFullSender: Boolean = false,
     val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
@@ -33,9 +33,10 @@ internal data class HomeState(
     val numberAccess: Boolean = false,
     val inboxAccess: Boolean = false,
     val currentSenderCards: Map<String, Sim> = emptyMap(),
-) {
-    val routing = Routing(routes, rules)
-    val slots = ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
+) : SmsRuleState {
+    override val routing = Routing(routes, rules)
+    override val slots =
+        ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
 
     val summary = routing.summary(access, agreed, enabled, cards)
     val status

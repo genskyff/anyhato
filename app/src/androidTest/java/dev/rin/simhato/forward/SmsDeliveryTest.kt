@@ -3,9 +3,12 @@ package dev.rin.simhato.forward
 import android.content.Intent
 import android.provider.Telephony
 import android.telephony.SubscriptionManager
+import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SmsDeliveryTest {
@@ -67,13 +70,13 @@ class SmsDeliveryTest {
         intent.putExtra("format", "3gpp")
         intent.putExtra("pdus", arrayOf(segment("第一段"), segment("第二段")))
         intent.putExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, 24)
-        val posted = mutableListOf<ForwardMessage>()
+        val posted = mutableListOf<String>()
         val saved = mutableListOf<Receipt>()
         val channel =
             object : ForwardChannel {
 
-                override suspend fun send(message: ForwardMessage): Failure? {
-                    posted.add(message)
+                override suspend fun send(message: List<MessagePart>): Failure? {
+                    posted.add(message.joinToString("") { it.value })
                     return null
                 }
             }
@@ -94,26 +97,27 @@ class SmsDeliveryTest {
                 }
             }
         val sms = checkNotNull(intent.incomingSms(cards, 100L))
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prepared =
+            SmsProfile(recordReceiver = true).prepare(sms, context::getString, "+15550143")
         Delivery(
                 log,
-                sms,
+                prepared,
                 listOf(Target(Route("one", Destination("测试渠道", "会话 ••••1133")), channel)),
-                receiver = "+15550143",
-                recordReceiver = true,
             )
             .send(1000)
         val receipt = saved.single()
-        assertEquals("+15551234567", receipt.sender)
-        assertEquals(Sim(2, "测试卡", true), receipt.sim)
-        assertEquals("+15550143", receipt.receiver)
-        assertEquals(receipt.sim, posted.single().sim)
-        assertEquals("第一段第二段", posted.single().body)
-        assertEquals("+1 555••••4567", posted.single().sender)
-        assertNull(posted.single().receiver)
-        assertEquals(100L, posted.single().receivedAt)
+        assertEquals("+15551234567", receipt.sms.sender)
+        assertEquals(Sim(2, "测试卡", true), receipt.sms.sim)
+        assertEquals("+15550143", receipt.sms.receiver)
+        assertTrue(posted.single().contains("SIM 2 · 测试卡"))
+        assertTrue(posted.single().endsWith("第一段第二段"))
+        assertTrue(posted.single().contains("+1 555••••4567"))
+        assertFalse(posted.single().contains("+15550143"))
+        assertEquals(100L, receipt.receivedAt)
         assertEquals(
             java.time.Instant.parse("2026-12-27T14:32:06Z").toEpochMilli(),
-            posted.single().smsAt,
+            receipt.sms.smsAt,
         )
     }
 

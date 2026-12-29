@@ -34,12 +34,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.Receipt
 import dev.rin.simhato.forward.ReceiverDisplay
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.UNKNOWN_CARRIER
 import dev.rin.simhato.forward.maskedNumber
+import dev.rin.simhato.forward.sms
+import dev.rin.simhato.source.sms.R as SmsR
 import dev.rin.simhato.ui.ChoiceGroup
 import dev.rin.simhato.ui.CompactChoice
 import dev.rin.simhato.ui.SimTag
@@ -79,7 +82,7 @@ internal fun Long.offsetLabel(zone: ZoneId): String =
 
 @Composable
 internal fun senderLabel(sender: String): String =
-    if (sender.isEmpty()) stringResource(R.string.unknown_sender)
+    if (sender.isEmpty()) stringResource(SmsR.string.unknown_sender)
     else
         remember(sender) {
             if (sender.startsWith("+") && sender.drop(1).all(Char::isDigit))
@@ -194,7 +197,7 @@ internal fun LogBar(
 
 @Composable
 internal fun slotLabel(slot: Int) =
-    if (slot == UNKNOWN_SLOT) stringResource(R.string.unknown_sim) else "SIM $slot"
+    if (slot == UNKNOWN_SLOT) stringResource(SmsR.string.unknown_sim) else "SIM $slot"
 
 @Composable
 internal fun StatusChoices(filter: LogFilter, select: (LogFilter) -> Unit) {
@@ -223,8 +226,8 @@ internal fun measureLogLayout(width: Dp): LogLayout {
     with(LocalDensity.current) {
         val directionWidth =
             maxOf(
-                    measure.measure(stringResource(R.string.log_from), Type.caption).size.width,
-                    measure.measure(stringResource(R.string.log_to), Type.caption).size.width,
+                    measure.measure(stringResource(SmsR.string.log_from), Type.caption).size.width,
+                    measure.measure(stringResource(SmsR.string.log_to), Type.caption).size.width,
                 )
                 .toDp() + 8.dp
         val number = measure.measure("+888 888••••8888", Type.row.digits).size.width.toDp()
@@ -279,7 +282,7 @@ internal fun LazyListScope.logRows(
                     Modifier.padding(horizontal = 20.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f),
                 )
-            LogRow(entry, currentSenderCards[entry.receipt.sender], layout) { open(entry) }
+            LogRow(entry, currentSenderCards[entry.receipt.sms.sender], layout) { open(entry) }
         }
     }
 }
@@ -304,7 +307,7 @@ private fun LogRow(
         )
     }
     val status: @Composable () -> Unit = {
-        Symbol(if (success) R.drawable.ic_check else R.drawable.ic_error_fill, 16, color)
+        Symbol(if (success) CoreR.drawable.ic_check else CoreR.drawable.ic_error_fill, 16, color)
         Text(
             if (success) stringResource(R.string.success) else stringResource(R.string.failed),
             Modifier.padding(start = 4.dp),
@@ -329,14 +332,14 @@ private fun LogRow(
             layout,
             isSender = true,
             card = senderCard,
-            number = senderLabel(receipt.sender.maskedNumber()),
+            number = senderLabel(receipt.sms.sender.maskedNumber()),
             trailing = time,
         )
         LogEndpoint(
             layout,
             isSender = false,
-            card = receipt.sim,
-            number = ReceiverDisplay.MASKED.format(receipt.receiver),
+            card = receipt.sms.sim,
+            number = ReceiverDisplay.MASKED.format(receipt.sms.receiver),
             trailing = status,
         )
         Column(Modifier.padding(start = layout.directionWidth + logGap)) {
@@ -353,7 +356,8 @@ private fun LogRow(
 }
 
 internal fun Receipt.senderCard(current: Sim?): Sim? =
-    if (senderSlot != null && senderSlot != current?.number) Sim(senderSlot, UNKNOWN_CARRIER)
+    if (sms.senderSlot != null && sms.senderSlot != current?.number)
+        Sim(sms.senderSlot, UNKNOWN_CARRIER)
     else current
 
 @Composable
@@ -391,7 +395,7 @@ internal fun LogParty(
                 style = if (hasCard) Type.body.digits else main.digits,
                 color = if (hasCard) c.onSurfaceVariant else Color.Unspecified,
             )
-        } else if (!hasCard) Text(stringResource(R.string.unknown_sim), style = main)
+        } else if (!hasCard) Text(stringResource(SmsR.string.unknown_sim), style = main)
     }
 }
 
@@ -404,7 +408,7 @@ private fun LogEndpoint(
     trailing: @Composable () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val role = stringResource(if (isSender) R.string.sender else R.string.sim)
+    val role = stringResource(if (isSender) SmsR.string.sender else SmsR.string.sim)
     val main =
         if (isSender) Type.row.copy(lineBreak = Type.shortText.lineBreak)
         else Type.shortText.copy(color = c.onSurfaceVariant)
@@ -421,7 +425,7 @@ private fun LogEndpoint(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                stringResource(if (isSender) R.string.log_from else R.string.log_to),
+                stringResource(if (isSender) SmsR.string.log_from else SmsR.string.log_to),
                 style = Type.caption,
                 color = c.onSurfaceVariant,
                 maxLines = 1,

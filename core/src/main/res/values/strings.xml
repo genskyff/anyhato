@@ -1,0 +1,25 @@
+<resources>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="got_it">Got it</string>
+    <string name="delete">Delete</string>
+    <string name="forwarding">SMS forwarding</string>
+    <string name="send_error">Delivery failed</string>
+    <string name="send_error_hint">The destination could not process this text. Check its settings</string>
+    <string name="timeout">Connection timed out</string>
+    <string name="timeout_hint">Delivery was not confirmed within 30 seconds. The message may have arrived</string>
+    <string name="required_field">%1$s *</string>
+    <string name="target_duplicate">This destination already exists. Edit it instead</string>
+    <string name="save">Save</string>
+    <string name="ok">OK</string>
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard">Discard</string>
+    <string name="list_separator">", "</string>
+    <string name="expand">Expand group</string>
+    <string name="collapse">Collapse</string>
+    <string name="disabled">Off</string>
+    <string name="template_empty">Enter template text</string>
+    <string name="template_unknown_variable">Unknown or incomplete variable. Insert one from the list</string>
+    <string name="template_unavailable">Could not generate message</string>
+    <string name="template_unavailable_hint">The template is missing, invalid or produced an empty message. Check the template for this destination</string>
+</resources>

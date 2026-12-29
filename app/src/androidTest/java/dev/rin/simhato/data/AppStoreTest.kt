@@ -14,7 +14,10 @@ import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.Receipt
 import dev.rin.simhato.forward.Route
 import dev.rin.simhato.forward.Sim
+import dev.rin.simhato.forward.SmsDetails
+import dev.rin.simhato.forward.SmsProfile
 import dev.rin.simhato.forward.Target
+import dev.rin.simhato.forward.sms
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -75,6 +78,7 @@ class AppStoreTest {
         try {
             val sent = mutableListOf<String>()
             val sms = IncomingSms("Test", Sim(1, "test"), 100L, "test")
+            val prepared = SmsProfile().prepare(sms, context::getString)
             val targets =
                 listOf("a", "b").map { id ->
                     val route = Route(id, Destination(id, "••••1234"))
@@ -89,7 +93,7 @@ class AppStoreTest {
             db.execSQL(
                 "CREATE TRIGGER fail_start BEFORE INSERT ON delivery BEGIN SELECT RAISE(ABORT, 'full'); END",
             )
-            val delivery = Delivery(store.history, sms, targets)
+            val delivery = Delivery(store.history, prepared, targets)
             db.execSQL("DROP TRIGGER fail_start")
             delivery.send(1000)
             assertEquals(listOf("a", "b"), sent.sorted())
@@ -99,7 +103,7 @@ class AppStoreTest {
             db.execSQL(
                 "CREATE TRIGGER fail_end BEFORE UPDATE ON delivery WHEN OLD.channel_id = 'a' BEGIN SELECT RAISE(ABORT, 'full'); END",
             )
-            Delivery(store.history, sms, targets).send(1000)
+            Delivery(store.history, prepared, targets).send(1000)
             assertEquals(listOf("a", "b"), sent.sorted())
             assertEquals(
                 listOf("a", "b", "b"),
@@ -117,7 +121,11 @@ class AppStoreTest {
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
         val config = TelegramConfig("123456:" + "a".repeat(35), "-100012344444")
         val receipt =
-            Receipt("海雀快递", Sim(2, "测试", true), 100L, config.destination, receiver = "+1 555 0111")
+            Receipt(
+                SmsDetails("海雀快递", Sim(2, "测试", true), receiver = "+1 555 0111"),
+                100L,
+                config.destination,
+            )
         val store = AppStore(context, root)
         val next = AppStore(context, root)
         try {
@@ -167,6 +175,49 @@ class AppStoreTest {
     }
 
     @Test
+    fun v4UpgradeKeepsBothCardsTimesAndPendingIds() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val file = File(root, "history.db")
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.execSQL(
+                """CREATE TABLE delivery(
+                id INTEGER PRIMARY KEY, sender TEXT NOT NULL, received INTEGER NOT NULL,
+                sim INTEGER, carrier TEXT NOT NULL, embedded INTEGER NOT NULL,
+                channel TEXT NOT NULL, target TEXT NOT NULL, finished INTEGER, reason TEXT,
+                channel_id TEXT, sms_time INTEGER, zone TEXT, started INTEGER, receiver TEXT, sender_slot INTEGER)""",
+            )
+            db.execSQL(
+                """INSERT INTO delivery VALUES
+                (42,'10010',300,2,'A "Net"',1,'Home','••••1234',320,NULL,'a',290,'Asia/Tokyo',310,'+15550101',1),
+                (50,'Service',350,NULL,'',0,'Work','••••1111',NULL,NULL,'b',NULL,NULL,NULL,NULL,NULL)""",
+            )
+            db.version = 4
+        }
+        val store = AppStore(context, root)
+        try {
+            val (pending, complete) = store.history.logs()
+            assertEquals(50L, pending.id)
+            assertEquals(Failure.Timeout, pending.failure)
+            assertEquals(SmsDetails("Service", Sim(null, "")), pending.receipt.sms)
+            val details = SmsDetails("10010", Sim(2, "A \"Net\"", true), 290, "+15550101", 1)
+            val receipt =
+                Receipt(
+                    details,
+                    300,
+                    Destination("Home", "••••1234"),
+                    "a",
+                    java.time.ZoneId.of("Asia/Tokyo"),
+                )
+            assertEquals(LogEntry(42, receipt, 320, null, 310), complete)
+            assertEquals(51L, store.history.begin(listOf(receipt))?.single())
+        } finally {
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun upgradePreservesExistingLogAndMigratesOldConfigurationOnce() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
@@ -197,9 +248,9 @@ class AppStoreTest {
             assertTrue(file.readText().contains("\"channels\""))
             assertFalse(cfg.showFullSender)
             val original = store.history.logs().single()
-            assertEquals("原记录", original.receipt.sender)
-            assertEquals(null, original.receipt.receiver)
-            assertEquals(null, original.receipt.senderSlot)
+            assertEquals("原记录", original.receipt.sms.sender)
+            assertEquals(null, original.receipt.sms.receiver)
+            assertEquals(null, original.receipt.sms.senderSlot)
             assertFalse(cfg.recordReceiver)
             assertEquals("••••4567", original.receipt.destination.maskedTarget)
             assertEquals("telegram.token", original.failure?.code)
@@ -207,15 +258,11 @@ class AppStoreTest {
             val dest = cfg.channels.single().route
             val row =
                 Receipt(
-                    "测试",
-                    Sim(2, "A", true),
+                    SmsDetails("测试", Sim(2, "A", true), 450, "+815550303", senderSlot = 1),
                     500,
                     dest.destination,
                     dest.id,
-                    450,
                     java.time.ZoneId.of("Asia/Tokyo"),
-                    "+815550303",
-                    senderSlot = 1,
                 )
             val id = checkNotNull(store.history.begin(listOf(row))).single()
             store.history.finish(id, 600, null, 510)

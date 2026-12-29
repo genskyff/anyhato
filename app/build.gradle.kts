@@ -41,6 +41,9 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
+    implementation(project(":source:sms"))
+    implementation(project(":channel:telegram"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -54,8 +57,6 @@ dependencies {
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.okhttp)
-    implementation(libs.re2j)
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)

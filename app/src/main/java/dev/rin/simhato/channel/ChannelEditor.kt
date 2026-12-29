@@ -14,36 +14,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
-import dev.rin.simhato.channel.telegram.TelegramConfig
-import dev.rin.simhato.channel.telegram.TelegramDraft
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.Settings
+import dev.rin.simhato.forward.availableChannels
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import java.util.UUID
 
-internal interface ChannelForm {
-    val title: String
-
-    @Composable fun HelpButton()
-
-    @Composable fun Fields(submit: () -> Unit)
-
-    fun read(focus: Boolean, duplicate: (ChannelConfig) -> Boolean): ChannelConfig?
-}
-
 internal class ChannelDraft(id: String?, val settings: Settings) {
     val original = id?.let { key -> settings.channels.find { it.id == key } }
     private val key = original?.id ?: UUID.randomUUID().toString()
-    val form: ChannelForm =
-        when (val config = original?.config) {
-            null,
-            is TelegramConfig -> TelegramDraft(config)
-            else -> error("Missing channel form")
-        }
+    val channel = original?.config?.channel ?: availableChannels.first()
+    val form = channel.form(original?.config)
     private val defaultName =
         generateSequence(1) { it + 1 }
             .map {
-                if (it == 1) form.title else form.title + " " + it
+                if (it == 1) channel.title else channel.title + " " + it
             }
             .first { candidate -> settings.channels.none { it.name == candidate } }
     var name by mutableStateOf(original?.name ?: defaultName)
@@ -61,7 +47,9 @@ internal class ChannelDraft(id: String?, val settings: Settings) {
             nameFocus.requestFocus()
             return null
         }
-        return config?.let { SavedChannel(key, trimmed, it, original?.enabled ?: true) }
+        return config?.let {
+            SavedChannel(key, trimmed, it, original?.enabled ?: true)
+        }
     }
 }
 
@@ -86,7 +74,7 @@ internal fun ChannelEditor(
             pending = channel
         } else save(channel)
     }
-    EditorPage(draft.form.title, back, action = { draft.form.HelpButton() }) {
+    EditorPage(draft.channel.title, back, action = { draft.form.HelpButton() }) {
         OutlinedTextField(
             value = draft.name,
             onValueChange = {
@@ -94,7 +82,12 @@ internal fun ChannelEditor(
                 draft.problem = null
             },
             label = {
-                Text(stringResource(R.string.required_field, stringResource(R.string.target_name)))
+                Text(
+                    stringResource(
+                        CoreR.string.required_field,
+                        stringResource(R.string.target_name),
+                    ),
+                )
             },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             isError = draft.problem != null,
@@ -107,7 +100,7 @@ internal fun ChannelEditor(
         Spacer(Modifier.height(20.dp))
         draft.form.Fields(::submit)
         Action(
-            stringResource(R.string.save),
+            stringResource(CoreR.string.save),
             ::submit,
             Modifier.fillMaxWidth().padding(top = 20.dp),
             large = true,
@@ -132,7 +125,7 @@ internal fun ChannelEditor(
             Confirm(
                 stringResource(R.string.delete_target_title),
                 stringResource(R.string.delete_target_hint, draft.original?.name.orEmpty()),
-                stringResource(R.string.delete),
+                stringResource(CoreR.string.delete),
                 { deleting = false },
                 true,
             ) {
@@ -145,7 +138,7 @@ internal fun ChannelEditor(
                 stringResource(R.string.target_used_hint) +
                     "\n\n" +
                     used.joinToString(", ") { it.name },
-                stringResource(R.string.got_it),
+                stringResource(CoreR.string.got_it),
                 { deleting = false },
             )
         }

@@ -30,4 +30,6 @@ mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 设备测试请在独立模拟器上运行 `mise run test-device`。
 
-[AGPL-3.0](LICENSE) · [Google Sans Flex 字体许可](app/src/main/assets/OFL.txt)
+`:app` 组装各模块，`:core` 负责规则路由、模板渲染和投递。`:source:sms` 提供短信来源，`:channel:telegram` 提供 Telegram Bot 渠道。两者各自依赖 `:core`。
+
+[AGPL-3.0](LICENSE) · [Google Sans Flex 字体许可](core/src/main/assets/OFL.txt)

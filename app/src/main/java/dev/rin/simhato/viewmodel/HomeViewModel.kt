@@ -46,7 +46,14 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
     )
 
     private val history =
-        combine(store.history.changes.map { store.history.logs() }, refreshes) { logs, _ ->
+        combine(
+            store.history.changes.map {
+                store.history.logs().filter {
+                    it.receipt.details is dev.rin.simhato.forward.SmsDetails
+                }
+            },
+            refreshes,
+        ) { logs, _ ->
             val subscriptions = app.subscriptions()
             val numberAccess = app.canReadNumbers()
             HistorySnapshot(
@@ -69,7 +76,7 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
                     snapshot.logs,
                     settings.askedSms,
                     settings.askedPhone,
-                    rules = settings.rules,
+                    rules = settings.smsRules,
                     showFullSender = settings.showFullSender,
                     recordReceiver = settings.recordReceiver,
                     receiverDisplay = settings.receiverDisplay,
@@ -148,7 +155,7 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
 
     fun toggleRule(id: String) {
         update { s ->
-            s.copy(rules = s.rules.map { if (it.id == id) it.copy(enabled = !it.enabled) else it })
+            s.copy(rules = s.rules.map { if (it.id == id) it.withEnabled(!it.enabled) else it })
         }
     }
 

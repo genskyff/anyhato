@@ -7,6 +7,9 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.espresso.Espresso.pressBack
+import dev.rin.simhato.channel.telegram.R as TelegramR
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.source.sms.R as SmsR
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Rule
@@ -27,13 +30,13 @@ class SimHatoAppTest {
     @Test
     fun pathOverviewCanOpenSetupAndReturnHome() {
         home()
-        compose.onNodeWithText(resource(R.string.sim)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.sim)).performClick()
         compose.onNodeWithText(resource(R.string.forward_paths)).assertIsDisplayed()
         compose.onNodeWithText(resource(R.string.add_target)).performClick()
-        compose.onNodeWithText(resource(R.string.save)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
         pressBack()
         compose.onNodeWithText(resource(R.string.forward_paths)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(resource(R.string.back)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         home()
     }
 
@@ -41,28 +44,28 @@ class SimHatoAppTest {
     fun firstLaunchValidatesRequiredFieldsInDisplayOrder() {
         home()
         compose
-            .onNodeWithContentDescription(resource(R.string.forwarding))
+            .onNodeWithContentDescription(resource(CoreR.string.forwarding))
             .assertIsOff()
             .assertIsNotEnabled()
         compose.onNodeWithText(resource(R.string.open_setup)).performClick()
         compose.onNodeWithText("/newbot").assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.bot_help)).performClick()
+        compose.onNodeWithText(resource(TelegramR.string.bot_help)).performClick()
         compose.onNodeWithText("/newbot").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("https://api.telegram.org/bot<token>/getUpdates").assertExists()
-        compose.onNodeWithText(resource(R.string.got_it)).performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.save)).performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.token_required)).assertExists()
-        compose.onNodeWithText(resource(R.string.chat_required)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.got_it)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(TelegramR.string.token_required)).assertExists()
+        compose.onNodeWithText(resource(TelegramR.string.chat_required)).assertExists()
         compose.onNodeWithContentDescription("Chat ID").assertIsFocused()
-        compose.onNodeWithText(resource(R.string.all_sims)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.all_sims)).assertDoesNotExist()
         val name = compose.onNode(hasSetTextAction() and hasText("Telegram Bot"))
         name.performScrollTo().performTextClearance()
-        compose.onNodeWithText(resource(R.string.save)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.target_name_error)).assertExists()
         compose
             .onNode(hasSetTextAction() and isFocused())
             .assertTextContains(
-                resource(R.string.required_field, resource(R.string.target_name)),
+                resource(CoreR.string.required_field, resource(R.string.target_name)),
             )
     }
 
@@ -70,10 +73,10 @@ class SimHatoAppTest {
     fun helpLinkCopiesThePlaceholderAndConfirms() {
         home()
         compose.onNodeWithText(resource(R.string.open_setup)).performClick()
-        compose.onNodeWithText(resource(R.string.bot_help)).performClick()
+        compose.onNodeWithText(resource(TelegramR.string.bot_help)).performClick()
         val address = "https://api.telegram.org/bot<token>/getUpdates"
         compose.onNodeWithText(address).performScrollTo().performTouchInput { longClick() }
-        compose.onNodeWithText(resource(R.string.bot_copied)).assertExists()
+        compose.onNodeWithText(resource(TelegramR.string.bot_copied)).assertExists()
         val clipboard =
             checkNotNull(compose.activity.getSystemService(ClipboardManager::class.java))
         assertEquals(address, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
@@ -141,7 +144,7 @@ class SimHatoAppTest {
             .onNodeWithText(resource(R.string.internal_purpose))
             .performScrollTo()
             .assertIsDisplayed()
-        compose.onNodeWithText(resource(R.string.got_it)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(CoreR.string.got_it)).performScrollTo().performClick()
     }
 
     @Test
@@ -177,14 +180,17 @@ class SimHatoAppTest {
         compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
         compose.onNodeWithText(resource(R.string.permissions)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Telegram Bot").performScrollTo().performClick()
-        compose.onNodeWithText(resource(R.string.save)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
         compose.onNodeWithContentDescription("Chat ID").performTextInput("-5550001234")
         compose.activityRule.scenario.recreate()
         compose.waitUntil(5000) {
-            compose.onAllNodesWithText(resource(R.string.save)).fetchSemanticsNodes().isNotEmpty()
+            compose
+                .onAllNodesWithText(resource(CoreR.string.save))
+                .fetchSemanticsNodes()
+                .isNotEmpty()
         }
         compose.onNodeWithContentDescription("Chat ID").assertTextContains("-5550001234")
-        compose.onNodeWithContentDescription(resource(R.string.back)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithText(resource(R.string.permissions)).performScrollTo().assertIsDisplayed()
         pressBack()
         home()

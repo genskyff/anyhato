@@ -31,9 +31,9 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.ChannelEditor
-import dev.rin.simhato.channel.telegram.TELEGRAM_NAME
 import dev.rin.simhato.data.SettingsFailure
 import dev.rin.simhato.forward.Status
+import dev.rin.simhato.forward.availableChannels
 import dev.rin.simhato.ui.screens.ForwardPathsScreen
 import dev.rin.simhato.ui.screens.HomeScreen
 import dev.rin.simhato.ui.screens.RuleEditor
@@ -188,7 +188,7 @@ private fun AppNavigation(
                     entry<Preferences> {
                         SettingsScreen(
                             state,
-                            channelName = TELEGRAM_NAME,
+                            channelName = availableChannels.first().title,
                             back = { backFrom(Preferences) },
                             configure = configure,
                             openRules = { navigate(Preferences, Rules) },

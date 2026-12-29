@@ -1,9 +1,9 @@
 package dev.rin.simhato.data
 
 import dev.rin.simhato.channel.SavedChannel
-import dev.rin.simhato.channel.settingsJson
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.forward.*
+import dev.rin.simhato.forward.settingsJson
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -32,6 +32,19 @@ class SettingsTest {
         assertEquals(config.token, (again.channels.single().config as TelegramConfig).token)
         assertEquals("original", again.targetsFor(sms).single().route.id)
         assertFalse(again.toString().contains(config.token))
+    }
+
+    @Test
+    fun untypedRulesFromTheOriginalAppKeepTheirIdsAndRestrictions() {
+        val old =
+            """{"channels":[{"id":"a","name":"Home","config":{"type":"telegram","token":"${config.token}","chatId":"${config.chatId}"}}],"rules":[{"id":"r","name":"SIM 1","targets":["a"],"slots":[1]}],"agreed":true,"enabled":true}"""
+        val current = decodeSettings(old) { error("no rewrite required") }
+        assertEquals(Rule("r", "SIM 1", setOf("a"), setOf(1)), current.rules.single())
+        assertEquals("a", current.targetsFor(sms).single().id)
+        assertTrue(current.targetsFor(IncomingSms("Test", Sim(2, ""), 0, "Text")).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) {
+            decodeSettings(old.replace("\"id\":\"r\"", "\"type\":\"unknown\",\"id\":\"r\"")) {}
+        }
     }
 
     @Test

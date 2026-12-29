@@ -26,7 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Status
+import dev.rin.simhato.forward.sms
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.SymbolButton
 import dev.rin.simhato.ui.theme.Type
@@ -153,7 +155,9 @@ internal fun HomeScreen(
                     val slots =
                         remember(state.cards, state.logs, filter.slots) {
                             val available = state.cards.mapNotNullTo(sortedSetOf()) { it.number }
-                            state.logs.mapTo(available) { it.receipt.sim.number ?: UNKNOWN_SLOT }
+                            state.logs.mapTo(available) {
+                                it.receipt.sms.sim.number ?: UNKNOWN_SLOT
+                            }
                             available.addAll(filter.slots)
                             available.toList()
                         }
@@ -238,7 +242,7 @@ internal fun HomeScreen(
                             ?.let { entry ->
                                 LogDetail(
                                     entry,
-                                    state.currentSenderCards[entry.receipt.sender],
+                                    state.currentSenderCards[entry.receipt.sms.sender],
                                     { selected = null },
                                     {
                                         selected = null
@@ -273,7 +277,7 @@ internal fun SectionToggle(
     ) {
         Text(title, style = Type.heading, modifier = Modifier.weight(1f, fill = false))
         Box(Modifier.rotate(if (expanded) -90f else 90f)) {
-            Symbol(R.drawable.ic_chevron_right, 18, MaterialTheme.colorScheme.onSurfaceVariant)
+            Symbol(CoreR.drawable.ic_chevron_right, 18, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
