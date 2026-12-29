@@ -20,10 +20,8 @@ android {
 dependencies {
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.core.ktx)
-    constraints {
-        api(libs.androidx.activity.compose)
-        api(libs.androidx.lifecycle.runtime.compose)
-    }
+    implementation(libs.androidx.activity.compose)
+    constraints { api(libs.androidx.lifecycle.runtime.compose) }
     api(libs.androidx.compose.material3)
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.ui.graphics)

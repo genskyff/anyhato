@@ -6,12 +6,9 @@ import android.telephony.SubscriptionManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -54,44 +51,29 @@ internal fun SmsConsent(state: SmsUi) {
 
 @Composable
 internal fun SmsPreferences(state: SmsUi, change: ChangeProfile) {
-    SenderDisplayRow(state.showFullSender) {
-        change {
-            val profile = it as SmsProfile
-            profile.copy(showFullSender = !profile.showFullSender)
-        }
-    }
-    ReceiverDisplayRow(state) { value ->
-        change { (it as SmsProfile).copy(receiverDisplay = value) }
-    }
-}
-
-@Composable
-private fun SenderDisplayRow(full: Boolean, toggle: () -> Unit) {
-    val title = stringResource(R.string.sender_number)
-    var selection by rememberSaveable { mutableStateOf<Boolean?>(null) }
-    SettingRow(
-        title,
-        stringResource(if (full) R.string.number_full else R.string.number_masked),
-        size = 2,
+    ChoiceSetting(
+        title = stringResource(R.string.sender_number),
+        value = state.showFullSender,
+        options = listOf(false, true),
+        label = { stringResource(if (it) R.string.number_full else R.string.number_masked) },
+        change = { full -> change { (it as SmsProfile).copy(showFullSender = full) } },
         icon = CoreR.drawable.ic_lock,
-        click = { selection = full },
-    )
-    selection?.let { next ->
-        AppDialog(
-            title,
-            stringResource(CoreR.string.ok),
-            { selection = null },
-            {
-                selection = null
-                if (full != next) toggle()
-            },
-        ) {
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(stringResource(R.string.number_masked), !next) { selection = false }
-                ChoiceOption(stringResource(R.string.number_full), next) { selection = true }
-            }
-            Hint(stringResource(if (next) R.string.consent_full else R.string.consent_mask))
-        }
+        size = 2,
+    ) { full ->
+        Hint(stringResource(if (full) R.string.consent_full else R.string.consent_mask))
+    }
+    ChoiceSetting(
+        title = stringResource(R.string.receiving_number),
+        value = state.receiverDisplay,
+        options = ReceiverDisplay.entries,
+        label = { stringResource(it.label) },
+        change = { display -> change { (it as SmsProfile).copy(receiverDisplay = display) } },
+        icon = R.drawable.ic_sim_card,
+        index = 1,
+        size = 2,
+        inactive = state.receiverDisplay != ReceiverDisplay.HIDDEN && !state.hasNumberPermissions,
+    ) { display ->
+        Hint(state.receiverNumberHint(display))
     }
 }
 
@@ -116,41 +98,6 @@ internal fun SmsUi.receiverNumberHint(display: ReceiverDisplay): String {
         }
     return if (hasNumberPermissions) description
     else stringResource(R.string.receiver_pending, description)
-}
-
-@Composable
-private fun ReceiverDisplayRow(state: SmsUi, change: (ReceiverDisplay) -> Unit) {
-    val display = state.receiverDisplay
-    val inactive = display != ReceiverDisplay.HIDDEN && !state.hasNumberPermissions
-    var prompt by rememberSaveable { mutableStateOf<ReceiverDisplay?>(null) }
-    val title = stringResource(R.string.receiving_number)
-    val label = stringResource(display.label)
-    SettingRow(
-        title,
-        if (inactive) stringResource(CoreR.string.inactive_option, label) else label,
-        index = 1,
-        size = 2,
-        icon = R.drawable.ic_sim_card,
-        click = { prompt = display },
-    )
-    prompt?.let { next ->
-        AppDialog(
-            title,
-            stringResource(CoreR.string.ok),
-            { prompt = null },
-            {
-                prompt = null
-                if (next != display) change(next)
-            },
-        ) {
-            Column(Modifier.selectableGroup()) {
-                ReceiverDisplay.entries.forEach { option ->
-                    ChoiceOption(stringResource(option.label), option == next) { prompt = option }
-                }
-            }
-            Hint(state.receiverNumberHint(next))
-        }
-    }
 }
 
 @Composable

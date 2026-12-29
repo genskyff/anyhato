@@ -145,12 +145,10 @@ fun RulesScreen(
                         val name = it.destination.name
                         if (it.enabled) name else resources.getString(R.string.target_paused, name)
                     }
-                val top = if (i == 0) 12.dp else 4.dp
-                val bottom = if (i == rules.lastIndex) 12.dp else 4.dp
                 Row(
                     Modifier.fillMaxWidth()
                         .padding(bottom = 2.dp)
-                        .clip(RoundedCornerShape(top, top, bottom, bottom))
+                        .clip(groupedRowShape(i, rules.size))
                         .background(c.surfaceContainer)
                         .padding(end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,

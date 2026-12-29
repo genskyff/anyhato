@@ -1,5 +1,6 @@
 package dev.rin.simhato.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -7,9 +8,11 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,13 +33,31 @@ fun EditorPage(
     title: String,
     back: () -> Unit,
     action: (@Composable () -> Unit)? = null,
+    discardHint: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    fun leave() {
+        if (discardHint == null) back() else discarding = true
+    }
+    BackHandler(enabled = discardHint != null, onBack = ::leave)
+    if (discarding && discardHint != null) {
+        Confirm(
+            stringResource(R.string.discard_title),
+            discardHint,
+            stringResource(R.string.discard),
+            { discarding = false },
+            destructive = true,
+        ) {
+            discarding = false
+            back()
+        }
+    }
     Column(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageBar(title, back, action)
+        PageBar(title, ::leave, action)
         Column(
             Modifier.widthIn(max = 560.dp)
                 .fillMaxWidth()
@@ -45,6 +67,29 @@ fun EditorPage(
             content = content,
         )
     }
+}
+
+@Composable
+fun EditorNameField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    error: Int? = null,
+    imeAction: ImeAction = ImeAction.Next,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+        isError = error != null,
+        supportingText = error?.let { { Text(stringResource(it)) } },
+        textStyle = Type.row,
+        singleLine = true,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+    )
 }
 
 @Composable
@@ -184,13 +229,34 @@ fun Choice(
 }
 
 @Composable
-fun DeleteAction(click: () -> Unit) {
+fun SaveAction(
+    label: String = stringResource(R.string.save),
+    top: Dp = 16.dp,
+    save: () -> Unit,
+) {
+    Action(label, save, Modifier.fillMaxWidth().padding(top = top), large = true)
+}
+
+@Composable
+fun DeleteAction(title: String, message: String, delete: (() -> Unit)? = null) {
     val c = MaterialTheme.colorScheme
+    var confirming by rememberSaveable { mutableStateOf(false) }
     Action(
         stringResource(R.string.delete),
-        click,
+        { confirming = true },
         Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
         Color.Transparent,
         c.error,
     )
+    if (confirming) {
+        val close = { confirming = false }
+        if (delete == null) {
+            Confirm(title, message, stringResource(R.string.got_it), close)
+        } else {
+            Confirm(title, message, stringResource(R.string.delete), close, destructive = true) {
+                close()
+                delete()
+            }
+        }
+    }
 }

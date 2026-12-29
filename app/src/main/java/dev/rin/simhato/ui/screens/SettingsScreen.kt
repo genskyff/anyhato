@@ -251,46 +251,29 @@ private val NoticeMode.label
 @Composable
 private fun NoticeModeRow(state: HomeState, change: (NoticeMode) -> Unit) {
     val mode = state.noticeMode
-    val title = stringResource(R.string.notice_option)
-    val label = stringResource(mode.label)
-    val inactive = mode != NoticeMode.OFF && state.noticeAccess != NoticeAccess.ALLOWED
-    var prompt by rememberSaveable { mutableStateOf<NoticeMode?>(null) }
-    SettingRow(
-        title,
-        if (inactive) stringResource(CoreR.string.inactive_option, label) else label,
-        size = 2,
+    ChoiceSetting(
+        title = stringResource(R.string.notice_option),
+        value = mode,
+        options = NoticeMode.entries,
+        label = { stringResource(it.label) },
+        change = change,
         icon = R.drawable.ic_dove,
-        click = { prompt = mode },
-    )
-    prompt?.let { next ->
-        AppDialog(
-            title,
-            stringResource(CoreR.string.ok),
-            { prompt = null },
-            {
-                prompt = null
-                if (next != mode) change(next)
-            },
+        size = 2,
+        inactive = mode != NoticeMode.OFF && state.noticeAccess != NoticeAccess.ALLOWED,
+    ) { next ->
+        val hint =
+            when (next) {
+                NoticeMode.OFF -> R.string.notice_off_hint
+                NoticeMode.SHADE_ONLY -> R.string.notice_shade_hint
+                NoticeMode.WITH_ICON -> R.string.notice_with_icon_hint
+            }
+        Hint(stringResource(hint))
+        if (
+            next != NoticeMode.OFF &&
+                state.noticeAccess != NoticeAccess.ALLOWED &&
+                (state.noticeAccess != NoticeAccess.CHANNEL_BLOCKED || next == mode)
         ) {
-            Column(Modifier.selectableGroup()) {
-                NoticeMode.entries.forEach { option ->
-                    ChoiceOption(stringResource(option.label), option == next) { prompt = option }
-                }
-            }
-            val hint =
-                when (next) {
-                    NoticeMode.OFF -> R.string.notice_off_hint
-                    NoticeMode.SHADE_ONLY -> R.string.notice_shade_hint
-                    NoticeMode.WITH_ICON -> R.string.notice_with_icon_hint
-                }
-            Hint(stringResource(hint))
-            if (
-                next != NoticeMode.OFF &&
-                    state.noticeAccess != NoticeAccess.ALLOWED &&
-                    (state.noticeAccess != NoticeAccess.CHANNEL_BLOCKED || next == mode)
-            ) {
-                Hint(stringResource(R.string.notice_blocked))
-            }
+            Hint(stringResource(R.string.notice_blocked))
         }
     }
 }

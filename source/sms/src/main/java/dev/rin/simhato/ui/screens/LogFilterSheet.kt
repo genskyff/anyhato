@@ -4,11 +4,9 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,6 +22,7 @@ import dev.rin.simhato.data.searchInbox
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.sms
 import dev.rin.simhato.source.sms.R
+import dev.rin.simhato.ui.AppSheet
 import dev.rin.simhato.ui.CompactChoice
 import dev.rin.simhato.ui.Hint
 import dev.rin.simhato.ui.PageBar
@@ -81,7 +80,6 @@ internal fun SearchBody(term: String, logs: List<LogEntry>, done: (BodyMatch) ->
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LogFilterSheet(
     current: LogQuery,
@@ -112,121 +110,106 @@ internal fun LogFilterSheet(
         )
     }
     val hasNumbers = remember(state.logs) { state.logs.any { it.receipt.sms.receiver != null } }
-    val c = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = ::finish,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        sheetMaxWidth = 560.dp,
-        containerColor = c.surfaceContainerLow,
-        scrimColor = c.scrim.copy(alpha = .36f),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+    AppSheet(
+        close = ::finish,
+        modifier = Modifier.imePadding(),
+        header = {
+            PageBar(stringResource(R.string.filter_logs), ::finish) {
+                TextButton(
+                    onClick = {
+                        draft = LogQuery()
+                        body = ""
+                    },
+                ) {
+                    Text(stringResource(R.string.reset_filters))
+                }
+            }
+        },
     ) {
-        PageBar(stringResource(R.string.filter_logs), ::finish) {
-            TextButton(
-                onClick = {
-                    draft = LogQuery()
-                    body = ""
-                },
+        StatusChoices(draft.status) { draft = draft.copy(status = it) }
+        SectionLabel(
+            stringResource(R.string.log_day),
+            draft.from?.let { dateLabel(it, draft.through) } ?: stringResource(R.string.pick_day),
+        ) {
+            calendar = true
+        }
+        FlowRow(
+            Modifier.fillMaxWidth().selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            CompactChoice(
+                stringResource(R.string.any_day),
+                draft.from == null && draft.period == null,
+                first = true,
             ) {
-                Text(stringResource(R.string.reset_filters))
+                draft = draft.withPeriod(null)
+            }
+            for (day in LogPeriod.entries) {
+                CompactChoice(
+                    stringResource(day.title),
+                    draft.period == day,
+                    last = day == LogPeriod.LAST_SEVEN,
+                ) {
+                    draft = draft.withPeriod(day)
+                }
             }
         }
-        Column(
-            Modifier.fillMaxWidth()
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        ) {
-            StatusChoices(draft.status) { draft = draft.copy(status = it) }
-            SectionLabel(
-                stringResource(R.string.log_day),
-                draft.from?.let { dateLabel(it, draft.through) }
-                    ?: stringResource(R.string.pick_day),
+        SectionLabel(stringResource(R.string.sim))
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            CompactChoice(
+                stringResource(R.string.all_sims),
+                draft.slots.isEmpty(),
+                first = true,
+                last = true,
+                multiple = true,
             ) {
-                calendar = true
+                draft = draft.copy(slots = emptySet())
             }
-            FlowRow(
-                Modifier.fillMaxWidth().selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
+            for (slot in slots) {
                 CompactChoice(
-                    stringResource(R.string.any_day),
-                    draft.from == null && draft.period == null,
-                    first = true,
-                ) {
-                    draft = draft.withPeriod(null)
-                }
-                for (day in LogPeriod.entries) {
-                    CompactChoice(
-                        stringResource(day.title),
-                        draft.period == day,
-                        last = day == LogPeriod.LAST_SEVEN,
-                    ) {
-                        draft = draft.withPeriod(day)
-                    }
-                }
-            }
-            SectionLabel(stringResource(R.string.sim))
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                CompactChoice(
-                    stringResource(R.string.all_sims),
-                    draft.slots.isEmpty(),
+                    slotLabel(slot),
+                    slot in draft.slots,
                     first = true,
                     last = true,
                     multiple = true,
                 ) {
-                    draft = draft.copy(slots = emptySet())
-                }
-                for (slot in slots) {
-                    CompactChoice(
-                        slotLabel(slot),
-                        slot in draft.slots,
-                        first = true,
-                        last = true,
-                        multiple = true,
-                    ) {
-                        draft = draft.toggleSlot(slot)
-                    }
+                    draft = draft.toggleSlot(slot)
                 }
             }
-            FilterInput(stringResource(R.string.keyword), draft.keyword) {
-                draft = draft.copy(keyword = it)
-            }
-            Hint(stringResource(R.string.log_keywords_hint))
-            FilterInput(stringResource(R.string.message_body), body) { body = it }
-            Hint(stringResource(problem ?: R.string.log_body_hint), error = problem != null)
-            if (problem == R.string.log_body_denied)
-                TextButton(onClick = context::openAppSettings) {
-                    Text(stringResource(R.string.open_system_settings))
-                }
-            FilterInput(
-                stringResource(R.string.sender_number),
-                draft.sender,
-                phone = true,
-                last = !hasNumbers,
-            ) {
-                draft = draft.copy(sender = it)
-            }
-            FilterInput(
-                stringResource(R.string.receiving_number),
-                draft.receiver,
-                phone = true,
-                last = true,
-                enabled = hasNumbers,
-            ) {
-                draft = draft.copy(receiver = it)
-            }
-            if (!hasNumbers)
-                Hint(
-                    stringResource(
-                        if (state.recordReceiver) R.string.no_numbers else R.string.log_numbers_off,
-                    ),
-                )
         }
+        FilterInput(stringResource(R.string.keyword), draft.keyword) {
+            draft = draft.copy(keyword = it)
+        }
+        Hint(stringResource(R.string.log_keywords_hint))
+        FilterInput(stringResource(R.string.message_body), body) { body = it }
+        Hint(stringResource(problem ?: R.string.log_body_hint), error = problem != null)
+        if (problem == R.string.log_body_denied)
+            TextButton(onClick = context::openAppSettings) {
+                Text(stringResource(R.string.open_system_settings))
+            }
+        FilterInput(
+            stringResource(R.string.sender_number),
+            draft.sender,
+            phone = true,
+            last = !hasNumbers,
+        ) {
+            draft = draft.copy(sender = it)
+        }
+        FilterInput(
+            stringResource(R.string.receiving_number),
+            draft.receiver,
+            phone = true,
+            last = true,
+            enabled = hasNumbers,
+        ) {
+            draft = draft.copy(receiver = it)
+        }
+        if (!hasNumbers)
+            Hint(
+                stringResource(
+                    if (state.recordReceiver) R.string.no_numbers else R.string.log_numbers_off,
+                ),
+            )
     }
     if (calendar) {
         val (first, last) = draft.dates(state.today)

@@ -8,9 +8,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -30,6 +32,54 @@ import dev.rin.simhato.ui.theme.digits
 import dev.rin.simhato.ui.theme.onWarnContainer
 import dev.rin.simhato.ui.theme.success
 import dev.rin.simhato.ui.theme.warnContainer
+
+fun groupedRowShape(index: Int, size: Int): RoundedCornerShape {
+    val top = if (index == 0) 12.dp else 4.dp
+    val bottom = if (index == size - 1) 12.dp else 4.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+@Composable
+fun <T : Any> ChoiceSetting(
+    title: String,
+    value: T,
+    options: List<T>,
+    label: @Composable (T) -> String,
+    change: (T) -> Unit,
+    icon: Int,
+    index: Int = 0,
+    size: Int = 1,
+    inactive: Boolean = false,
+    hint: @Composable (T) -> Unit,
+) {
+    val current = label(value)
+    var pending by rememberSaveable { mutableStateOf<T?>(null) }
+    SettingRow(
+        title,
+        if (inactive) stringResource(R.string.inactive_option, current) else current,
+        index,
+        size,
+        icon,
+        click = { pending = value },
+    )
+    val selected = pending ?: return
+    AppDialog(
+        title,
+        stringResource(R.string.ok),
+        { pending = null },
+        {
+            pending = null
+            if (selected != value) change(selected)
+        },
+    ) {
+        Column(Modifier.selectableGroup()) {
+            options.forEach { option ->
+                ChoiceOption(label(option), option == selected) { pending = option }
+            }
+        }
+        hint(selected)
+    }
+}
 
 @Composable
 fun ChoiceOption(label: String, selected: Boolean, choose: () -> Unit) {
@@ -58,12 +108,10 @@ fun SettingRow(
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val top = if (index == 0) 12.dp else 4.dp
-    val bottom = if (index == size - 1) 12.dp else 4.dp
     if (index != 0) Spacer(Modifier.height(2.dp))
     Row(
         Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(top, top, bottom, bottom))
+            .clip(groupedRowShape(index, size))
             .background(c.surfaceContainer)
             .then(
                 when {

@@ -2,9 +2,7 @@ package dev.rin.simhato.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,41 +40,23 @@ internal fun GuideSheet(guides: List<SetupGuide>, close: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun InfoSheet(title: Int, intro: Int, close: () -> Unit, content: @Composable () -> Unit) {
     val c = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = close,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-            ),
-        sheetMaxWidth = 560.dp,
-        containerColor = c.surfaceContainerLow,
-        scrimColor = c.scrim.copy(alpha = .36f),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-    ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-        ) {
-            Text(stringResource(title), style = Type.title)
-            Text(
-                stringResource(intro),
-                Modifier.padding(top = 8.dp),
-                style = Type.paragraph,
-                color = c.onSurfaceVariant,
-            )
-            content()
-            Action(
-                stringResource(CoreR.string.got_it),
-                close,
-                Modifier.align(Alignment.End).padding(top = 24.dp),
-            )
-        }
+    AppSheet(close) {
+        Text(stringResource(title), style = Type.title)
+        Text(
+            stringResource(intro),
+            Modifier.padding(top = 8.dp),
+            style = Type.paragraph,
+            color = c.onSurfaceVariant,
+        )
+        content()
+        Action(
+            stringResource(CoreR.string.got_it),
+            close,
+            Modifier.align(Alignment.End).padding(top = 24.dp),
+        )
     }
 }
 

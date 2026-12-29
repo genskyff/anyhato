@@ -2,17 +2,12 @@ package dev.rin.simhato.channel
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
@@ -22,7 +17,6 @@ import dev.rin.simhato.forward.Source
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.screens.ChoiceOption
 import dev.rin.simhato.ui.screens.SettingRow
-import dev.rin.simhato.ui.theme.Type
 import java.util.UUID
 
 internal class ChannelDraft(
@@ -39,6 +33,7 @@ internal class ChannelDraft(
             settings.rules.none { it.source.id == source.id && it.enabled }
     }
     val original = id?.let { key -> settings.channels.find { it.id == key } }
+    val usedBy = settings.rules.filter { id in it.targets }.map { it.name }
     private val key = original?.id ?: UUID.randomUUID().toString()
     val channel = registry.channels.getValue(type)
 
@@ -97,7 +92,6 @@ internal fun ChannelEditor(
     delete: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
-    var deleting by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<SavedChannel?>(null) }
     fun submit() {
         val channel = draft.read() ?: return
@@ -111,27 +105,16 @@ internal fun ChannelEditor(
         } else save(channel)
     }
     EditorPage(stringResource(draft.channel.title), back, action = { draft.form.HelpButton() }) {
-        OutlinedTextField(
+        EditorNameField(
             value = draft.name,
             onValueChange = {
                 draft.name = it
                 draft.problem = null
             },
-            label = {
-                Text(
-                    stringResource(
-                        CoreR.string.required_field,
-                        stringResource(R.string.target_name),
-                    ),
-                )
-            },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            isError = draft.problem != null,
-            supportingText = draft.problem?.let { problem -> { Text(stringResource(problem)) } },
-            textStyle = Type.row,
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().focusRequester(draft.nameFocus),
+            label =
+                stringResource(CoreR.string.required_field, stringResource(R.string.target_name)),
+            modifier = Modifier.focusRequester(draft.nameFocus),
+            error = draft.problem,
         )
         Spacer(Modifier.height(20.dp))
         draft.form.Fields(::submit)
@@ -140,13 +123,23 @@ internal fun ChannelEditor(
             TemplateChoice(draft, source)
         }
         if (draft.missingTemplate) Hint(stringResource(R.string.template_missing), error = true)
-        Action(
-            stringResource(CoreR.string.save),
-            ::submit,
-            Modifier.fillMaxWidth().padding(top = 20.dp),
-            large = true,
-        )
-        if (draft.original != null) DeleteAction { deleting = true }
+        SaveAction(top = 20.dp, save = ::submit)
+        draft.original?.let { original ->
+            if (draft.usedBy.isEmpty()) {
+                DeleteAction(
+                    stringResource(R.string.delete_target_title),
+                    stringResource(R.string.delete_target_hint, original.name),
+                    delete,
+                )
+            } else {
+                DeleteAction(
+                    stringResource(R.string.target_used),
+                    stringResource(R.string.target_used_hint) +
+                        "\n\n" +
+                        draft.usedBy.joinToString(", "),
+                )
+            }
+        }
     }
     pending?.let { channel ->
         val summary = channel.name + " · " + channel.route.destination.maskedTarget
@@ -165,30 +158,6 @@ internal fun ChannelEditor(
         ) {
             pending = null
             save(channel)
-        }
-    }
-    if (deleting) {
-        val used = draft.settings.rules.filter { draft.original?.id in it.targets }
-        if (used.isEmpty()) {
-            Confirm(
-                stringResource(R.string.delete_target_title),
-                stringResource(R.string.delete_target_hint, draft.original?.name.orEmpty()),
-                stringResource(CoreR.string.delete),
-                { deleting = false },
-                true,
-            ) {
-                deleting = false
-                delete()
-            }
-        } else {
-            Confirm(
-                stringResource(R.string.target_used),
-                stringResource(R.string.target_used_hint) +
-                    "\n\n" +
-                    used.joinToString(", ") { it.name },
-                stringResource(CoreR.string.got_it),
-                { deleting = false },
-            )
         }
     }
 }

@@ -1,6 +1,5 @@
 package dev.rin.simhato.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
@@ -20,7 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
@@ -40,79 +38,52 @@ internal fun TemplateEditor(
     delete: (String) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(!previewOnly) }
-    var discarding by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val nameFocus = remember { FocusRequester() }
     val contentFocus = remember { FocusRequester() }
-    fun leave() {
-        if (draft.changed) discarding = true else back()
-    }
-    BackHandler(enabled = draft.changed) { leave() }
     val title =
         when {
             !editing -> R.string.template_builtin
             draft.original == null -> R.string.template_add
             else -> R.string.template_edit
         }
-    EditorPage(stringResource(title), ::leave) {
+    EditorPage(
+        stringResource(title),
+        back,
+        discardHint = if (draft.changed) stringResource(R.string.template_discard_hint) else null,
+    ) {
         if (editing) {
             TemplateFields(draft, nameFocus, contentFocus)
         }
         TemplatePreview(draft, builtIn = !editing)
         val action = if (editing) CoreR.string.save else R.string.template_from_builtin
-        Action(
-            stringResource(action),
-            {
-                when {
-                    !editing -> editing = true
-                    draft.nameProblem != null -> nameFocus.requestFocus()
-                    draft.patternProblem != null -> contentFocus.requestFocus()
-                    else -> {
-                        focus.clearFocus()
-                        save(draft.template)
-                    }
+        SaveAction(stringResource(action)) {
+            when {
+                !editing -> editing = true
+                draft.nameProblem != null -> nameFocus.requestFocus()
+                draft.patternProblem != null -> contentFocus.requestFocus()
+                else -> {
+                    focus.clearFocus()
+                    save(draft.template)
                 }
-            },
-            Modifier.fillMaxWidth().padding(top = 16.dp),
-            large = true,
-        )
-        if (draft.original != null) DeleteAction { deleting = true }
-    }
-    if (discarding) {
-        Confirm(
-            stringResource(CoreR.string.discard_title),
-            stringResource(R.string.template_discard_hint),
-            stringResource(CoreR.string.discard),
-            { discarding = false },
-            true,
-        ) {
-            discarding = false
-            back()
-        }
-    }
-    if (deleting) {
-        val original = checkNotNull(draft.original)
-        if (draft.usedBy.isEmpty()) {
-            Confirm(
-                stringResource(R.string.template_delete),
-                stringResource(R.string.template_delete_hint, original.name),
-                stringResource(CoreR.string.delete),
-                { deleting = false },
-                true,
-            ) {
-                deleting = false
-                delete(original.id)
             }
-        } else {
-            Confirm(
-                stringResource(R.string.template_in_use),
-                stringResource(R.string.template_in_use_hint) +
-                    "\n\n" +
-                    draft.usedBy.joinToString(stringResource(CoreR.string.list_separator)),
-                stringResource(CoreR.string.got_it),
-                { deleting = false },
-            )
+        }
+        draft.original?.let { original ->
+            if (draft.usedBy.isEmpty()) {
+                DeleteAction(
+                    stringResource(R.string.template_delete),
+                    stringResource(R.string.template_delete_hint, original.name),
+                ) {
+                    delete(original.id)
+                }
+            } else {
+                DeleteAction(
+                    stringResource(R.string.template_in_use),
+                    stringResource(R.string.template_in_use_hint) +
+                        "\n\n" +
+                        draft.usedBy.joinToString(stringResource(CoreR.string.list_separator)),
+                )
+            }
         }
     }
 }
@@ -135,17 +106,12 @@ private fun TemplateFields(
         )
         Spacer(Modifier.height(12.dp))
     }
-    OutlinedTextField(
+    EditorNameField(
         value = draft.name,
         onValueChange = { draft.name = it },
-        label = { Text(stringResource(R.string.template_name)) },
-        singleLine = true,
-        isError = nameProblem != null,
-        supportingText = nameProblem?.let { { Text(stringResource(it)) } },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        textStyle = Type.row,
-        shape = shape,
-        modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
+        label = stringResource(R.string.template_name),
+        modifier = Modifier.focusRequester(nameFocus),
+        error = nameProblem,
     )
     Spacer(Modifier.height(16.dp))
     OutlinedTextField(
