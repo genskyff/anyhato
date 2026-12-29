@@ -153,6 +153,7 @@ class HomeScreenTest {
                 Surface { state.ui.Paths({}, { rule = it }, { destination = it }) }
             }
         }
+        compose.onNodeWithText(resource(CoreR.string.source)).assertIsDisplayed()
         compose.onNodeWithText("取件").assertExists()
         compose.onNode(hasText("SIM 2") and hasClickAction()).performClick()
         compose.onNodeWithText("取件").assertDoesNotExist()

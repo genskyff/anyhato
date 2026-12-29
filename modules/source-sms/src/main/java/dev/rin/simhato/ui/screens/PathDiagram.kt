@@ -39,7 +39,7 @@ internal fun PathHeadings(details: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(if (details == null) R.string.sim else CoreR.string.source),
+            stringResource(CoreR.string.source),
             Modifier.weight(if (details == null) SIM_WEIGHT else HOME_SIM_WEIGHT)
                 .then(
                     if (details == null) Modifier
