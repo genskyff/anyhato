@@ -1,37 +1,33 @@
 # SimHato
 
-SimHato 是一款面向个人使用的 Android 短信转发应用，计划支持按 SIM 卡区分短信来源、转发至 Telegram Bot，并记录成功和失败的转发。
+**Sim 鳩** 将 Android 15 及以上手机收到的新短信转发到你的 Telegram 会话。支持多张 SIM 卡、eSIM 和多个转发目标。
 
-当前版本仅包含应用首页和开发环境。它不申请短信或网络权限，不接收、保存或转发短信。
+## 开始使用
 
-## 本地开发
+1. 在 Telegram 向 [@BotFather](https://t.me/BotFather) 发送 `/newbot`，创建 Bot 并保存 Token。打开 Bot，发送一条测试消息。
+2. 在应用中添加转发目标，填写名称、Chat ID 和 Token。获取 Chat ID 的步骤见编辑页右上角的「说明」。复制的 API 链接可能含 Token，请勿分享。
+3. 允许「接收短信」，核对目标并开启转发。用一条不含敏感信息的短信测试，在首页查看结果。
 
-1. 在 Android Studio 中准备 JBR 25、Android SDK Platform 37.1 和 Build Tools 36.0.0。项目最低支持 Android 15（API 35），目标 API 为 37。
-2. 用 Android Studio 打开仓库根目录并同步 Gradle。使用命令行时，先检查 [mise.toml](mise.toml)，若 mise 提示未信任该文件，运行 `mise trust ./mise.toml`。
-3. 执行 `mise run check`。在 Android Studio 中选择 API 35 或更高版本的模拟器或真机，运行 `app`。
+**未创建规则或规则全部关闭时，所有新短信都会发往已开启的全部目标。** 可按接收卡、发件人、运营商和正文筛选。多条规则命中同一目标只发一次。要暂停转发，请关闭首页总开关。
 
-Windows 默认使用 Android Studio 自带的 JBR 和当前用户的 Android SDK，命令行工具目录为 `cmdline-tools/24.0`。在 Linux 或 macOS 上，启动 mise 前设置好 `JAVA_HOME` 和 `ANDROID_HOME`。Gradle Wrapper 自动下载指定的 Gradle 版本和项目依赖。项目已关闭 mise 工具、JDK 和 Android SDK 的自动安装。
+重启手机后请先解锁一次。锁屏后收不到转发时，查看「设置 → 后台运行」。RCS 和网络服务信息可能不会触发短信广播。
 
-## 常用命令
+## 隐私与权限
 
-| 命令 | 用途 |
-| --- | --- |
-| `mise run fmt` | 通过 Spotless 和 ktfmt 格式化 Kotlin 源码及 Gradle Kotlin 脚本 |
-| `mise run lint` | 检查格式并执行 Android Lint |
-| `mise run test` | 运行 JVM 单元测试 |
-| `mise run build` | 生成 `app/build/outputs/apk/debug/app-debug.apk` |
-| `mise run check` | 检查格式、执行 Lint、运行单元测试并构建 Debug APK |
-| `mise run test-device` | 在已连接的设备或模拟器上运行 Compose 测试 |
+- 转发只需接收短信权限。识别接收卡、读取本机号码、搜索系统收件箱和显示通知均可选。
+- 短信可能含验证码。消息通过 HTTPS 发给 Telegram Bot，不提供端到端加密。号码脱敏不会改写正文。
+- 配置和日志保存在应用私有目录，排除云备份和换机迁移。Token 未额外加密。
+- 日志保留原始发件人，开启「记录接收卡号码」后还会保存完整的接收卡号码。正文不落盘，仅主动搜索时查询系统收件箱。
 
-[GitHub Actions](.github/workflows/ci.yaml) 在推送到任意分支或打开、更新、重新打开拉取请求时运行检查。单独推送标签不会触发此工作流。CI 会检查代码，构建 Debug 和未签名 Release APK，并在 API 35 模拟器上执行界面测试。
+## 构建
 
-## 代码入口
+准备 JBR 25、Android SDK Platform 37.1 和 Build Tools 36.0.0，在仓库根目录运行以下命令。
 
-- [SimHatoApp](app/src/main/java/dev/rin/simhato/SimHatoApp.kt) 通过 Navigation 3 管理导航栈，目前只有首页。
-- [HomeViewModel](app/src/main/java/dev/rin/simhato/viewmodel/HomeViewModel.kt) 通过 StateFlow 提供说明的展开状态。
-- [HomeScreen](app/src/main/java/dev/rin/simhato/ui/screens/HomeScreen.kt) 使用 Jetpack Compose、Material 3 和 Lucide 图标。
-- [单元测试](app/src/test/java/dev/rin/simhato/viewmodel/HomeViewModelTest.kt) 验证状态变化，[设备测试](app/src/androidTest/java/dev/rin/simhato/SimHatoAppTest.kt) 验证首页启动和 Activity 重建后的界面状态。
+```sh
+mise run check
+mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
-## 许可证
+设备测试请在独立模拟器上运行 `mise run test-device`。
 
-[GNU AGPL v3](LICENSE)
+[AGPL-3.0](LICENSE) · [Google Sans Flex 字体许可](app/src/main/assets/OFL.txt)
