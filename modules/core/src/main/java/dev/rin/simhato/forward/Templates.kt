@@ -32,42 +32,55 @@ fun Source.patternError(pattern: String): Int? =
         else -> null
     }
 
-private val emphasis = Regex("""\*([^*\n]+)\*""")
+private val fragment = Regex("""${marker.pattern}|\r\n?|\n|\|\||\*""")
+private val emphasis = Regex("""\*[^*\r\n]+\*""")
 
 fun renderTemplate(pattern: String, valueOf: (String) -> String?): List<MessagePart> = buildList {
-    var first = true
-    for (line in pattern.lineSequence()) {
-        val parts = mutableListOf<MessagePart>()
-        var hasVariable = false
-        var populated = false
+    val line = mutableListOf<MessagePart>()
+    var hasVariable = false
+    var populated = false
+    var bold = false
+    var spoiler = false
+    var pendingBreak: MessagePart? = null
 
-        // 只解析模板，变量值中的占位符和格式符按原文发送。
-        fun expand(chunk: String, bold: Boolean = false) {
-            var start = 0
-            for (match in marker.findAll(chunk)) {
-                hasVariable = true
-                if (start < match.range.first)
-                    parts.add(MessagePart(chunk.substring(start, match.range.first), bold))
-                val value = valueOf(match.value)
-                if (value != null) {
-                    populated = true
-                    if (value.isNotEmpty()) parts.add(MessagePart(value, bold))
-                }
-                start = match.range.last + 1
-            }
-            if (start < chunk.length) parts.add(MessagePart(chunk.substring(start), bold))
-        }
-
-        var start = 0
-        for (match in emphasis.findAll(line)) {
-            expand(line.substring(start, match.range.first))
-            expand(match.groupValues[1], bold = true)
-            start = match.range.last + 1
-        }
-        expand(line.substring(start))
-        if (hasVariable && !populated) continue
-        if (!first) add(MessagePart("\n"))
-        first = false
-        addAll(parts)
+    fun append(text: String) {
+        if (text.isNotEmpty()) line.add(MessagePart(text, bold, spoiler))
     }
+
+    fun finishLine() {
+        if (!hasVariable || populated) {
+            pendingBreak?.let { add(it) }
+            addAll(line)
+            pendingBreak = MessagePart("\n", spoiler = spoiler)
+        }
+        line.clear()
+        hasVariable = false
+        populated = false
+    }
+
+    // 只解析模板，变量中的分隔符和换行按原文保留。
+    var start = 0
+    for (match in fragment.findAll(pattern)) {
+        val pos = match.range.first
+        append(pattern.substring(start, pos))
+        start = match.range.last + 1
+        when (val mark = match.value) {
+            "\n",
+            "\r",
+            "\r\n" -> finishLine()
+            "*" -> if (bold || emphasis.matchesAt(pattern, pos)) bold = !bold else append(mark)
+            "||" ->
+                if (spoiler || pattern.indexOf(mark, start) > start) spoiler = !spoiler
+                else append(mark)
+            else -> {
+                hasVariable = true
+                valueOf(mark)?.let {
+                    populated = true
+                    append(it)
+                }
+            }
+        }
+    }
+    append(pattern.substring(start))
+    finishLine()
 }

@@ -77,7 +77,7 @@ class PreparedEvent(
     val render: (forwardedAt: Long, pattern: String?) -> List<MessagePart>,
 )
 
-class MessagePart(val value: String, val bold: Boolean = false)
+class MessagePart(val value: String, val bold: Boolean = false, val spoiler: Boolean = false)
 
 interface SourceRule {
     val id: String

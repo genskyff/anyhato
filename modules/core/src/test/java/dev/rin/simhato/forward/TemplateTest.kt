@@ -61,6 +61,25 @@ class TemplateTest {
     }
 
     @Test
+    fun spoilersCanWrapBoldVariablesAndSpanLinesWithoutParsingValues() {
+        val payload = "A||B *raw*\n{{other}}"
+        val parts =
+            renderTemplate("||*{{value}}*\r\n{{missing}}\ntext|| *a ||b|| c*") {
+                if (it == "{{value}}") payload else null
+            }
+        assertEquals("$payload\ntext a b c", parts.joinToString("") { it.value })
+        assertEquals("$payload\ntextb", parts.filter { it.spoiler }.joinToString("") { it.value })
+        assertEquals(payload + "a b c", parts.filter { it.bold }.joinToString("") { it.value })
+    }
+
+    @Test
+    fun unpairedPipesStayLiteralAndMissingSpoilersLeaveNoMarkers() {
+        val parts = renderTemplate("||{{missing}}||\nA | B ||C|D|| E ||") { null }
+        assertEquals("A | B C|D E ||", parts.joinToString("") { it.value })
+        assertEquals("C|D", parts.single { it.spoiler }.value)
+    }
+
+    @Test
     fun onlyRulesForTheIncomingSourceCanSelectTargets() {
         val first = Example("one")
         val second = Example("two")
