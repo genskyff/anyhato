@@ -30,7 +30,6 @@
     <string name="not_configured">尚未設定</string>
     <string name="inactive_option">%1$s · 尚未生效</string>
     <string name="log_heading">轉傳紀錄</string>
-    <string name="optional_permission">選用權限</string>
     <string name="allow">授權</string>
     <string name="collapse_section">收合%1$s</string>
     <string name="expand_section">展開%1$s</string>

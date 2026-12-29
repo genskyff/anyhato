@@ -29,7 +29,7 @@ internal fun PermissionSettings(
     ) {
         permissions = true
     }
-    state.sources.forEach { ui ->
+    state.configuredSources.forEach { ui ->
         key(ui.state.source.id) {
             if (state.multi) SectionLabel(stringResource(ui.state.source.title))
             ui.Permissions(
@@ -38,9 +38,12 @@ internal fun PermissionSettings(
             )
         }
     }
-    state.registry.channels.values.forEach { channel ->
-        key(channel.id) { channel.Permissions() }
-    }
+    state.routes
+        .mapNotNull { it.channelType }
+        .distinct()
+        .forEach { id ->
+            key(id) { state.registry.channels.getValue(id).Permissions() }
+        }
     Spacer(Modifier.height(4.dp))
     SettingRow(
         stringResource(R.string.notice_permission),

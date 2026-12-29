@@ -44,7 +44,8 @@ internal fun SettingsScreen(
 ) {
     val c = MaterialTheme.colorScheme
     var guide by rememberSaveable { mutableStateOf(false) }
-    if (guide) GuideSheet(state.registry.sources.values.mapNotNull { it.guide }) { guide = false }
+    if (guide)
+        GuideSheet(state.configuredSources.mapNotNull { it.state.source.guide }) { guide = false }
     val only = state.registry.channels.values.singleOrNull()
     var consentId by rememberSaveable { mutableStateOf<String?>(null) }
     consentId?.let { id ->
@@ -128,23 +129,27 @@ internal fun SettingsScreen(
                             )
                         }
                     }
-                    val active = page.rules.count { it.enabled }
-                    val title = stringResource(CoreR.string.rules)
-                    SettingRow(
-                        if (state.multi) stringResource(source.title) + " · " + title else title,
-                        when {
-                            state.routes.isEmpty() -> stringResource(R.string.rules_setup)
-                            active > 0 ->
-                                stringResource(R.string.rules_count, active, page.rules.size)
-                            !source.sendAllWithoutRules -> stringResource(CoreR.string.needs_rules)
-                            page.rules.isEmpty() -> stringResource(R.string.rules_none)
-                            else -> stringResource(R.string.rules_off)
-                        },
-                        size = if (state.multi) 1 else 2,
-                        icon = CoreR.drawable.ic_tune,
-                        click = if (state.routes.isEmpty()) null else ({ openRules(id) }),
-                    )
-                    if (state.multi) ui.Preferences(actions.getValue(id).change)
+                    if (ui in state.configuredSources) {
+                        val active = page.rules.count { it.enabled }
+                        val title = stringResource(CoreR.string.rules)
+                        SettingRow(
+                            if (state.multi) stringResource(source.title) + " · " + title
+                            else title,
+                            when {
+                                state.routes.isEmpty() -> stringResource(R.string.rules_setup)
+                                active > 0 ->
+                                    stringResource(R.string.rules_count, active, page.rules.size)
+                                !source.sendAllWithoutRules ->
+                                    stringResource(CoreR.string.needs_rules)
+                                page.rules.isEmpty() -> stringResource(R.string.rules_none)
+                                else -> stringResource(R.string.rules_off)
+                            },
+                            size = if (state.multi) 1 else 2,
+                            icon = CoreR.drawable.ic_tune,
+                            click = if (state.routes.isEmpty()) null else ({ openRules(id) }),
+                        )
+                        if (state.multi) ui.Preferences(actions.getValue(id).change)
+                    }
                 }
             }
             SettingRow(
@@ -175,7 +180,7 @@ internal fun SettingsScreen(
             PermissionSettings(state, grants, actions, requestNotices)
 
             SectionLabel(stringResource(R.string.data_management))
-            state.sources.forEach { ui ->
+            state.configuredSources.forEach { ui ->
                 key(ui.state.source.id) {
                     ui.LogOptions(actions.getValue(ui.state.source.id).change)
                 }

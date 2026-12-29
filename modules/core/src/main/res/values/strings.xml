@@ -30,7 +30,6 @@
     <string name="not_configured">Not set up</string>
     <string name="inactive_option">%1$s · Inactive</string>
     <string name="log_heading">History</string>
-    <string name="optional_permission">Optional permissions</string>
     <string name="allow">Allow</string>
     <string name="collapse_section">Collapse %1$s</string>
     <string name="expand_section">Expand %1$s</string>

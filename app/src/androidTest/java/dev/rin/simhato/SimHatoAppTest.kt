@@ -119,7 +119,6 @@ class SimHatoAppTest {
                 R.string.background_setup,
                 R.string.permissions,
                 SmsR.string.sms,
-                CoreR.string.optional_permission,
                 SmsR.string.phone,
                 SmsR.string.read_numbers,
                 SmsR.string.search_inbox,
@@ -131,7 +130,7 @@ class SimHatoAppTest {
             compose.onNodeWithText(resource(id)).performScrollTo().assertIsDisplayed()
         }
         val positions = sections.map {
-            compose.onNodeWithText(resource(it)).fetchSemanticsNode().positionInRoot.y
+            compose.onNodeWithText(resource(it)).getUnclippedBoundsInRoot().top
         }
         check(positions.zipWithNext().all { (above, below) -> above < below })
         val mode = resource(R.string.notice_with_icon)

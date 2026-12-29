@@ -41,6 +41,8 @@ internal data class HomeState(
     val multi
         get() = sources.size > 1
 
+    val configuredSources = if (multi && agreed) sources.filter { it.state.agreed } else sources
+
     val needsNotificationPrompt
         get() =
             enabled &&

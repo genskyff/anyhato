@@ -51,6 +51,7 @@ internal fun SmsConsent(state: SmsUi) {
 
 @Composable
 internal fun SmsPreferences(state: SmsUi, change: ChangeProfile) {
+    SectionLabel(stringResource(R.string.sms_settings))
     ChoiceSetting(
         title = stringResource(R.string.sender_number),
         value = state.showFullSender,
@@ -168,14 +169,15 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
         stringResource(R.string.sms),
         stringResource(R.string.sms_hint),
         icon = R.drawable.ic_sms,
+        size = 4,
     ) {
         PermissionAction(state.access.sms, requestSms)
     }
-    SectionLabel(stringResource(CoreR.string.optional_permission))
     SettingRow(
         stringResource(R.string.phone),
         stringResource(R.string.phone_hint),
-        size = 3,
+        index = 1,
+        size = 4,
         icon = R.drawable.ic_sim_card,
     ) {
         PermissionAction(state.access.phone, requestPhone)
@@ -184,8 +186,8 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
     SettingRow(
         stringResource(R.string.search_inbox),
         stringResource(R.string.search_inbox_hint),
-        index = 2,
-        size = 3,
+        index = 3,
+        size = 4,
         icon = R.drawable.ic_sms,
     ) {
         OptionalPermissionAction(
@@ -207,8 +209,8 @@ private fun NumberPermissionRow(state: SmsUi, refresh: () -> Unit) {
                 stringResource(R.string.number_inactive, stringResource(R.string.number_needs_sim))
             else -> stringResource(R.string.number_needs_sim)
         },
-        index = 1,
-        size = 3,
+        index = 2,
+        size = 4,
         icon = R.drawable.ic_call,
         disabledReason = if (blocked) stringResource(R.string.number_needs_sim) else null,
     ) {

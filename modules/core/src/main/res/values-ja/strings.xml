@@ -30,7 +30,6 @@
     <string name="not_configured">未設定</string>
     <string name="inactive_option">%1$s · 未反映</string>
     <string name="log_heading">転送履歴</string>
-    <string name="optional_permission">任意の権限</string>
     <string name="allow">許可する</string>
     <string name="collapse_section">%1$sを折りたたむ</string>
     <string name="expand_section">%1$sを展開</string>

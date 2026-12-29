@@ -16,7 +16,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
-import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.PermissionKind
 import dev.rin.simhato.forward.PermissionUse
 import dev.rin.simhato.forward.Registry
@@ -60,24 +59,23 @@ internal fun permissionGroups(registry: Registry): List<Pair<Int, List<Disclosur
                     PermissionKind.AUTOMATIC,
                 ),
             )
-    // 同一权限可能被多个模块使用，保留所有用途，并按最高要求归类。
-    val groups =
-        uses
-            .groupBy { it.name }
-            .values
-            .groupBy({ group -> group.minOf { it.kind } }) { group ->
-                val main = group.minWith(compareBy({ it.kind }, { it.fallback }))
+    // 同一权限对不同功能的重要性可能不同，合并用途，不赋予全局的必需级别。
+    return uses
+        .groupBy { it.name }
+        .values
+        .groupBy(
+            { group ->
+                if (group.all { it.kind == PermissionKind.AUTOMATIC })
+                    R.string.automatic_permissions
+                else R.string.on_demand_permissions
+            },
+            { group ->
+                val main = group.minBy { it.fallback }
                 Disclosure(main.name, main.fallback, group.map { it.purpose }.distinct().sorted())
-            }
-    return PermissionKind.entries.mapNotNull { kind ->
-        val title =
-            when (kind) {
-                PermissionKind.REQUIRED -> R.string.permissions
-                PermissionKind.OPTIONAL -> CoreR.string.optional_permission
-                PermissionKind.AUTOMATIC -> R.string.automatic_permissions
-            }
-        groups[kind]?.let { title to it }
-    }
+            },
+        )
+        .toList()
+        .sortedBy { (title, _) -> title == R.string.automatic_permissions }
 }
 
 @Composable

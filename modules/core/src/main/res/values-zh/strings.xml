@@ -30,7 +30,6 @@
     <string name="not_configured">未配置</string>
     <string name="inactive_option">%1$s · 暂未生效</string>
     <string name="log_heading">转发日志</string>
-    <string name="optional_permission">可选权限</string>
     <string name="allow">授权</string>
     <string name="collapse_section">收起%1$s</string>
     <string name="expand_section">展开%1$s</string>

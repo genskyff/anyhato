@@ -127,6 +127,12 @@ class ModuleIntegrationTest {
         runBlocking { FakeSource.emit(host(), "no rule") }
         assertTrue(store.history.snapshot().entries.isEmpty())
         compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
+        compose
+            .onNodeWithText(resource(dev.rin.simhato.source.sms.R.string.sms_settings))
+            .assertDoesNotExist()
+        compose
+            .onNodeWithText(resource(dev.rin.simhato.source.sms.R.string.sms))
+            .assertDoesNotExist()
         compose.onNodeWithText("Uppercase").performScrollTo().performClick()
         compose.onNodeWithText(rules).performScrollTo().performClick()
         compose.onNodeWithText("New fake rule").performClick()
@@ -444,14 +450,13 @@ class ModuleIntegrationTest {
             }
         for (channels in listOf(listOf(Telegram, restricted), listOf(restricted, Telegram))) {
             val groups = permissionGroups(Registry(listOf(SmsSource, FakeSource), channels)).toMap()
-            val required = groups.getValue(R.string.permissions).single { it.name == phone.name }
-            assertEquals(2, required.purposes.size)
+            val onDemand =
+                groups.getValue(R.string.on_demand_permissions).single { it.name == phone.name }
+            assertEquals(2, onDemand.purposes.size)
             val automatic =
                 groups.getValue(R.string.automatic_permissions).single { it.name == internet.name }
             assertEquals(2, automatic.purposes.size)
-            assertFalse(
-                groups.getValue(CoreR.string.optional_permission).any { it.name == phone.name },
-            )
+            assertEquals(1, groups.values.flatten().count { it.name == phone.name })
         }
         val blocked =
             object : ChannelConfig by FakeConfig("blocked") {
