@@ -13,3 +13,8 @@ extensions.configure<CommonExtension> {
     }
     buildFeatures.compose = true
 }
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
