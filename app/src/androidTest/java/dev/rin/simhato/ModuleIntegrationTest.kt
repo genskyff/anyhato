@@ -112,7 +112,7 @@ class ModuleIntegrationTest {
             .performScrollTo()
             .performClick()
         compose.onNode(hasText("Short") and isSelectable()).performClick()
-        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
+        compose.onNode(isPopup()).assertDoesNotExist()
         compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         awaitText(resource(R.string.start))
         compose.onNodeWithText(resource(R.string.start)).performScrollTo().performClick()

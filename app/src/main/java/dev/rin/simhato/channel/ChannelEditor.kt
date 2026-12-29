@@ -1,13 +1,18 @@
 package dev.rin.simhato.channel
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
@@ -15,8 +20,7 @@ import dev.rin.simhato.data.Settings
 import dev.rin.simhato.forward.Registry
 import dev.rin.simhato.forward.Source
 import dev.rin.simhato.ui.*
-import dev.rin.simhato.ui.screens.ChoiceOption
-import dev.rin.simhato.ui.screens.SettingRow
+import dev.rin.simhato.ui.theme.Type
 import java.util.UUID
 
 internal class ChannelDraft(
@@ -118,8 +122,8 @@ internal fun ChannelEditor(
         )
         Spacer(Modifier.height(20.dp))
         draft.form.Fields(::submit)
-        Spacer(Modifier.height(16.dp))
         for (source in draft.sources) {
+            Spacer(Modifier.height(16.dp))
             TemplateChoice(draft, source)
         }
         if (draft.missingTemplate) Hint(stringResource(R.string.template_missing), error = true)
@@ -162,9 +166,11 @@ internal fun ChannelEditor(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TemplateChoice(draft: ChannelDraft, source: Source) {
-    val choices = draft.settings.templates.filter { it.sourceId == source.id }
+    val choices =
+        remember(draft, source) { draft.settings.templates.filter { it.sourceId == source.id } }
     val current = draft.templateIds[source.id]
     val builtin = stringResource(R.string.template_builtin)
     val heading = stringResource(R.string.template_selection)
@@ -172,36 +178,55 @@ private fun TemplateChoice(draft: ChannelDraft, source: Source) {
         if (draft.sources.size == 1) heading else stringResource(source.title) + " · " + heading
     var expanded by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
-    SettingRow(
-        title,
-        if (current == null) builtin
-        else choices.find { it.id == current }?.name ?: stringResource(CoreR.string.not_configured),
-        index = draft.sources.indexOf(source),
-        size = draft.sources.size,
-        icon = source.icon,
-        click = {
-            focus.clearFocus()
-            expanded = true
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            if (it) focus.clearFocus()
+            expanded = it
         },
-    )
-    if (expanded) {
-        var selected by remember { mutableStateOf(current) }
-        AppDialog(
-            title,
-            stringResource(CoreR.string.ok),
-            { expanded = false },
-            {
-                draft.select(source, selected)
-                expanded = false
-            },
+    ) {
+        OutlinedTextField(
+            value =
+                if (current == null) builtin
+                else
+                    choices.find { it.id == current }?.name
+                        ?: stringResource(CoreR.string.not_configured),
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(title) },
+            leadingIcon = { Symbol(source.icon) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            textStyle = Type.row,
+            shape = RoundedCornerShape(12.dp),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.heightIn(max = 256.dp),
         ) {
-            Column(Modifier.selectableGroup()) {
-                ChoiceOption(builtin, selected == null) { selected = null }
-                choices.forEach { value ->
-                    ChoiceOption(value.name, selected == value.id) { selected = value.id }
-                }
+            val selectedItem = remember { BringIntoViewRequester() }
+            for (template in listOf(null) + choices) {
+                val chosen = current == template?.id
+                DropdownMenuItem(
+                    text = { Text(template?.name ?: builtin, Modifier.padding(vertical = 4.dp)) },
+                    trailingIcon = { if (chosen) Symbol(CoreR.drawable.ic_check, 18) },
+                    modifier =
+                        Modifier.semantics { selected = chosen }
+                            .then(
+                                if (chosen) Modifier.bringIntoViewRequester(selectedItem)
+                                else Modifier,
+                            ),
+                    onClick = {
+                        draft.select(source, template?.id)
+                        expanded = false
+                    },
+                )
             }
             if (choices.isEmpty()) Hint(stringResource(R.string.template_create_hint))
+            LaunchedEffect(expanded) { if (expanded) selectedItem.bringIntoView() }
         }
     }
 }

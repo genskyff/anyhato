@@ -82,7 +82,7 @@ fun <T : Any> ChoiceSetting(
 }
 
 @Composable
-fun ChoiceOption(label: String, selected: Boolean, choose: () -> Unit) {
+private fun ChoiceOption(label: String, selected: Boolean, choose: () -> Unit) {
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 48.dp)

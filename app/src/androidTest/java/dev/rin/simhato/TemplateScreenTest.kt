@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextRange
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.ChannelEditor
@@ -135,12 +136,15 @@ class TemplateScreenTest {
     }
 
     @Test
-    fun targetPickerCommitsOnlyConfirmedChoiceAndCanResetToBuiltIn() {
+    fun targetDropdownScrollsAndOnlySavesTheChosenTemplateWithTheTarget() {
+        val options = (1..35).map { template.copy(id = "t$it", name = "Template $it") }
+        val last = options.last()
+        val configured = target.copy(templateIds = mapOf("sms" to last.id))
         val draft =
             ChannelDraft(
                 target.id,
                 target.config.channel.id,
-                settings,
+                settings.copy(channels = listOf(configured), templates = options),
                 dev.rin.simhato.forward.installed,
             ) {
                 resource(it)
@@ -149,29 +153,29 @@ class TemplateScreenTest {
         compose.setContent {
             AppTheme { Surface { ChannelEditor(draft, {}, { saved = it }, {}) } }
         }
-        fun selectShort() {
-            tap(R.string.template_selection)
-            compose
-                .onNode(hasText(template.name) and isSelectable())
-                .performScrollTo()
-                .performClick()
+        val builtin = resource(R.string.template_builtin)
+        fun option(name: String) = compose.onNode(hasText(name) and isSelectable())
+        tap(R.string.template_selection)
+        option(last.name).assertIsSelected().assertIsDisplayed()
+        option(builtin).assertIsNotDisplayed()
+        pressBack()
+        compose.runOnIdle { assertEquals(configured.templateIds, draft.templateIds) }
+        tap(R.string.template_selection)
+        val first = options.first()
+        option(first.name).performScrollTo().assertIsDisplayed().performClick()
+        compose.onNode(isPopup()).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(first.id, draft.templateIds["sms"])
+            assertNull(saved)
         }
-        selectShort()
-        tap(CoreR.string.cancel)
-        compose.runOnIdle { assertTrue(draft.templateIds.isEmpty()) }
-        selectShort()
-        tap(CoreR.string.ok)
         tap(CoreR.string.save)
         compose.runOnIdle {
             assertEquals(target.id, saved?.id)
-            assertEquals(mapOf("sms" to template.id), saved?.templateIds)
+            assertEquals(mapOf("sms" to first.id), saved?.templateIds)
         }
         tap(R.string.template_selection)
-        compose
-            .onNode(hasText(resource(R.string.template_builtin)) and isSelectable())
-            .performScrollTo()
-            .performClick()
-        tap(CoreR.string.ok)
+        option(first.name).assertIsSelected().assertIsDisplayed()
+        option(builtin).performScrollTo().performClick()
         tap(CoreR.string.save)
         compose.runOnIdle { assertEquals(emptyMap<String, String>(), saved?.templateIds) }
     }
