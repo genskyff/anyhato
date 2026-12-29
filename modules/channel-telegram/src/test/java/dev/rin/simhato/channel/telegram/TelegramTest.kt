@@ -81,7 +81,7 @@ class TelegramTest {
         val paths = mutableListOf<String>()
         val forms = mutableListOf<Map<String, String>>()
         val header = TelegramFormatter.parts(message("")).single()
-        val text = "a".repeat(4095 - header.length + 2) + "🕊️\n<&+= >你好*[test](url)~`#-_|!.{}\\"
+        val text = "a".repeat(4095 - header.length + 2) + "🕊️\n<&+= >你好*[test](url)~`#-_||!.{}\\"
         server({ exchange ->
             paths += exchange.requestMethod + " " + exchange.requestURI.path
             forms +=
@@ -90,7 +90,7 @@ class TelegramTest {
                 }
             exchange.reply(200, """{"ok":true,"result":{"text":"not logged"}}""")
         }) { channel ->
-            assertNull(channel.send(message(text)))
+            assertNull(channel.send(message("") + MessagePart(text, spoiler = true)))
         }
         assertEquals(List(2) { "POST /bot$token/sendMessage" }, paths)
         forms.forEach {
@@ -98,10 +98,16 @@ class TelegramTest {
             assertEquals("""{"is_disabled":true}""", it["link_preview_options"])
             assertEquals(config.chatId, it["chat_id"])
         }
-        val joined = forms.joinToString("") { it.getValue("text") }
         assertEquals("*Label*  Service\n\n", header)
-        assertTrue(forms[1].getValue("text").startsWith("🕊️"))
-        val escaped = joined.removePrefix(header)
+        assertTrue(forms.first().getValue("text").startsWith(header + "||"))
+        assertTrue(forms.last().getValue("text").startsWith("||🕊️"))
+        val escaped =
+            forms.joinToString("") {
+                val body = it.getValue("text").removePrefix(header)
+                assertTrue(body.endsWith("||"))
+                body.removeSurrounding("||")
+            }
+        assertTrue(escaped.contains("\\|\\|"))
         assertTrue(escaped.contains("\\*\\[test\\]\\(url\\)"))
         assertEquals(text, Regex("""\\(.)""").replace(escaped, "$1"))
     }
@@ -118,6 +124,23 @@ class TelegramTest {
         assertEquals(
             listOf("*$prefix\\_*", "*🕊\\**\\!"),
             TelegramFormatter.parts(message).toList(),
+        )
+    }
+
+    @Test
+    fun spoilersAndBoldCloseInsideOutEvenAtTheMessageLimit() {
+        val prefix = "A".repeat(4095)
+        val parts =
+            listOf(
+                MessagePart("x", bold = true),
+                MessagePart(prefix, bold = true, spoiler = true),
+                MessagePart("|", bold = true, spoiler = true),
+                MessagePart("b", spoiler = true),
+                MessagePart("c", bold = true),
+            )
+        assertEquals(
+            listOf("*x*||*$prefix*||", "||*\\|*b||*c*"),
+            TelegramFormatter.parts(parts).toList(),
         )
     }
 
