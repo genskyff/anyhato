@@ -36,22 +36,42 @@ internal class AppStore(
     val listenerFailures = MutableStateFlow<Set<String>>(emptySet())
 
     private var cached: Settings? = null
+    private var pendingStop = false
 
     fun report(@StringRes message: Int) {
         errors.trySend(message)
     }
 
     @Synchronized
-    fun settings(): Settings =
-        try {
-            val saved = read()
-            val current = saved.stopIfUnavailable()
-            if (current !== saved) persist(current)
-            current
-        } catch (e: SettingsFailure) {
-            report(e.reason)
-            Settings()
+    fun settings(): Settings {
+        val current =
+            try {
+                currentSettings()
+            } catch (e: SettingsFailure) {
+                report(e.reason)
+                return Settings()
+            }
+        if (pendingStop) {
+            try {
+                write(current)
+            } catch (e: SettingsFailure) {
+                report(e.reason)
+            }
         }
+        return current
+    }
+
+    private fun currentSettings(): Settings {
+        val saved = read()
+        val current = saved.stopIfUnavailable()
+        if (current !== saved) {
+            // 自动停用先在内存生效，写入失败时下次读写再试，避免恢复权限后自行重启。
+            cached = current
+            pendingStop = true
+            refresh()
+        }
+        return current
+    }
 
     private fun read(): Settings {
         cached?.let {
@@ -75,8 +95,10 @@ internal class AppStore(
     @Synchronized
     fun update(transform: (Settings) -> Settings) {
         // 读取失败时禁止用默认值覆盖现有配置。
-        val current = read().stopIfUnavailable()
-        persist(transform(current).stopIfUnavailable())
+        val changed = transform(currentSettings()).stopIfUnavailable()
+        write(changed)
+        cached = changed
+        refresh()
     }
 
     // 撤权可能结束进程。首次读取和配置变更都要关掉失效的总开关，恢复条件不能重新开启。
@@ -85,17 +107,12 @@ internal class AppStore(
             copy(enabled = false)
         else this
 
-    private fun persist(settings: Settings) {
-        write(settings)
-        cached = settings
-        refresh()
-    }
-
     fun refresh() = revision.update { it + 1 }
 
     private fun write(settings: Settings) {
         try {
             file.writeText(registry.json.encodeToString(settings))
+            pendingStop = false
         } catch (_: IOException) {
             throw SettingsFailure(R.string.save_error)
         }

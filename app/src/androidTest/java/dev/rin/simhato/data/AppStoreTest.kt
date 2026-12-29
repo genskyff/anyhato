@@ -28,7 +28,9 @@ import dev.rin.simhato.forward.Target
 import dev.rin.simhato.forward.sms
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -77,6 +79,51 @@ class AppStoreTest {
             assertEquals(target.id, restored.channels.single().id)
             store.update { it.copy(enabled = true) }
             assertTrue(store.settings().enabled)
+        } finally {
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun failedAutomaticStopKeepsSettingsAndRetriesWithoutRestarting() = runBlocking {
+        var granted = true
+        val context = smsContext { granted }
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val target =
+            SavedChannel("id", "Test", TelegramConfig("123456:" + "A".repeat(35), "12345678"))
+        val store = AppStore(context, root)
+        try {
+            store.update {
+                it.save(target)
+                    .save(Rule("one", "Test", setOf(target.id)))
+                    .accept(SmsSource.id, true, startIfFirst = true)
+            }
+            val running = store.settings()
+            assertTrue(running.enabled)
+            val stopped = running.copy(enabled = false)
+            // 阻止 AtomicFile 创建临时文件，保留原配置可读。
+            val blocked = File(root, "channel.json.new")
+            assertTrue(blocked.mkdir())
+            granted = false
+            assertEquals(stopped, store.settings())
+            assertEquals(R.string.save_error, withTimeout(3000) { store.problems.first() })
+            val revision = store.settingsChanges.value
+            granted = true
+            assertEquals(stopped, store.settings())
+            assertEquals(revision, store.settingsChanges.value)
+            assertThrows(SettingsFailure::class.java) { store.update { it.copy(enabled = true) } }
+            assertTrue(blocked.delete())
+            assertEquals(stopped, store.settings())
+            val reopened = AppStore(context, root)
+            try {
+                val restored = reopened.settings()
+                assertFalse(restored.enabled)
+                assertEquals(target.id, restored.channels.single().id)
+                assertEquals(stopped.rules, restored.rules)
+            } finally {
+                reopened.close()
+            }
         } finally {
             store.close()
             root.deleteRecursively()
