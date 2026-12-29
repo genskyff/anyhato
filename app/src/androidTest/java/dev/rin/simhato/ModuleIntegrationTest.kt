@@ -114,11 +114,15 @@ class ModuleIntegrationTest {
         compose.onNode(hasText("Short") and isSelectable()).performClick()
         compose.onNode(isPopup()).assertDoesNotExist()
         compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
-        awaitText(resource(R.string.start))
-        compose.onNodeWithText(resource(R.string.start)).performScrollTo().performClick()
+        awaitText(resource(R.string.consent_source))
+        compose.onNodeWithText(resource(CoreR.string.ok)).performScrollTo().performClick()
         compose.onNodeWithText("Local test only").assertExists()
-        compose.onNodeWithText(resource(R.string.consent_accept)).performScrollTo().performClick()
-        compose.waitUntil(6000) { store.settings().enabled }
+        compose
+            .onNode(hasText(resource(R.string.consent_source)) and hasAnyAncestor(isDialog()))
+            .performScrollTo()
+            .performClick()
+        compose.waitUntil(6000) { store.settings().agreed }
+        assertFalse(store.settings().enabled)
         assertEquals(setOf(FakeSource.id), store.settings().acceptedSources)
         runBlocking { FakeSource.emit(host(), "no rule") }
         assertTrue(store.history.snapshot().entries.isEmpty())
@@ -130,6 +134,13 @@ class ModuleIntegrationTest {
         awaitText("Fake rule")
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        awaitText(resource(CoreR.string.ready_to_start))
+        compose
+            .onNodeWithContentDescription(resource(CoreR.string.forwarding))
+            .assertIsOff()
+            .assertIsEnabled()
+            .performClick()
+        compose.waitUntil(6000) { store.settings().enabled }
         runBlocking {
             host().submit(SmsSource.id) { throw AssertionError("SMS must not be read") }
             FakeSource.emit(host(), "ok")
@@ -164,10 +175,10 @@ class ModuleIntegrationTest {
                 .accept(FakeSource.id, true)
                 .copy(enabled = true)
         }
-        val controls = Controls(context, store, scope)
-        assertEquals(Status.RUNNING, controls.current().status)
-        assertEquals(R.string.some_sources_paused, controls.current().detail)
-        assertEquals(QuickAction.STOP, controls.current().action)
+        val original = Controls(context, store, scope)
+        assertTrue(original.current().running)
+        assertEquals(R.string.some_sources_paused, original.current().detail)
+        assertEquals(QuickAction.STOP, original.current().action)
         host().submit(SmsSource.id) { throw AssertionError("Permission gate must run first") }
         FakeSource.emit(host(), "skip", "other")
         assertTrue(store.history.snapshot().entries.isEmpty())
@@ -202,20 +213,60 @@ class ModuleIntegrationTest {
         store.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use { rows ->
             while (rows.moveToNext()) assertFalse(rows.getString(0).contains("PRIVATE_TEXT", true))
         }
-        val model = HomeViewModel(Controls(context, store, scope))
+        val controls = Controls(context, store, scope)
+        val model = HomeViewModel(controls)
         model.toggleRule(FakeSource.id, "same")
         compose.waitUntil(5000) {
             !store.settings().rules.single { it.source.id == FakeSource.id }.enabled
         }
-        assertEquals(listOf(telegram.id), store.settings().targetsFor(sms).map { it.id })
-        assertEquals(Status.INTERRUPTED, Controls(context, store, scope).current().status)
+        assertFalse(store.settings().enabled)
+        assertTrue(store.settings().targetsFor(sms).isEmpty())
+        assertEquals(CoreR.string.missing_access, controls.current().detail)
         model.deleteRule(FakeSource.id, "same")
         assertEquals(SmsSource.id, store.settings().rules.single().source.id)
         store.update { it.accept(FakeSource.id, false) }
-        assertEquals(Status.INTERRUPTED, Controls(context, store, scope).current().status)
+        assertFalse(controls.current().canToggle)
         host().submit(FakeSource.id) { throw AssertionError("Disabled source") }
         store.history.deleteLogs()
         assertTrue(store.history.snapshot().entries.isEmpty())
+    }
+
+    @Test
+    fun losingTheLastRoutePersistsOffUntilManualRestart() = runBlocking {
+        val target = SavedChannel("local", "Local", FakeConfig("address"))
+        val rule = FakeRule("rule", "Match", setOf(target.id))
+        store.update {
+            it.save(target)
+                .save(telegram)
+                .save(rule)
+                .accept(FakeSource.id, true, startIfFirst = true)
+        }
+        assertTrue(store.settings().enabled)
+        FakeSource.emit(host(), "ignored", "unmatched")
+        assertTrue(store.settings().enabled)
+        store.update { it.save(target.copy(enabled = false)) }
+        assertFalse(store.settings().enabled)
+        assertFalse(
+            decodeSettings(File(folder.root, "channel.json").readText(), modules) { fail() }
+                .enabled,
+        )
+        store.update { it.copy(enabled = true) }
+        assertFalse(store.settings().enabled)
+        store.update { it.save(target) }
+        store.close()
+        store = AppStore(context, folder.root, modules)
+        assertEquals(QuickAction.START, Controls(context, store, scope).current().action)
+        host().submit(FakeSource.id) { throw AssertionError("Target was just re-enabled") }
+        store.update { it.copy(enabled = true) }
+        FakeSource.emit(host(), "ok")
+        assertEquals("address" to "ok", FakeChannel.sent.single())
+        store.update {
+            it.copy(rules = emptyList()).removeChannel(target.id).removeChannel(telegram.id)
+        }
+        assertFalse(store.settings().agreed)
+        assertFalse(store.settings().enabled)
+        store.update { it.save(target) }
+        assertFalse(store.settings().enabled)
     }
 
     @Test
@@ -244,7 +295,7 @@ class ModuleIntegrationTest {
                     .copy(enabled = true)
             }
             val controls = Controls(context, other, scope)
-            assertEquals(Status.RUNNING, controls.current().status)
+            assertTrue(controls.current().running)
             host(other).submit(SmsSource.id) { throw AssertionError("Unregistered source") }
             val queue = (app.applicationContext as SimHato).queue
             val ingress = Forwarder(context, other, scope, queue::enqueue)
@@ -253,11 +304,13 @@ class ModuleIntegrationTest {
                 withTimeout(5000) { FakeSource.events.subscriptionCount.first { it == count } }
             }
             withTimeout(5000) { other.listenerFailures.first { it.contains(FakeSource.id) } }
-            assertEquals(Status.STOPPED, controls.current().status)
-            assertEquals(R.string.listener_unavailable, controls.current().detail)
-            controls.refresh()
+            assertFalse(controls.current().running)
+            withTimeout(5000) { other.listenerFailures.first { it.isEmpty() } }
+            other.refresh()
+            assertFalse(other.settings().enabled)
+            controls.update { it.copy(enabled = true) }
             listeners(1)
-            assertEquals(Status.RUNNING, controls.current().status)
+            assertTrue(controls.current().running)
             FakeSource.events.emit("test")
             withTimeout(9000) { other.history.changes.first { it > 0 } }
             assertEquals("out" to "test", FakeChannel.sent.single())
@@ -270,11 +323,16 @@ class ModuleIntegrationTest {
                 other.settings().sourceStates(context, registry).single().state.source.id,
             )
             allowed.set(false)
-            controls.refresh()
+            other.refresh()
             listeners(0)
             ingress.submit(FakeSource.id) { throw AssertionError("revoked") }
+            assertFalse(other.settings().enabled)
             allowed.set(true)
-            controls.refresh()
+            other.refresh()
+            assertEquals(QuickAction.START, controls.current().action)
+            assertFalse(other.settings().enabled)
+            ingress.submit(FakeSource.id) { throw AssertionError("Needs manual restart") }
+            controls.update { it.copy(enabled = true) }
             listeners(1)
             controls.update { it.copy(enabled = false) }
             listeners(0)
@@ -411,6 +469,11 @@ class ModuleIntegrationTest {
                 enabled = true,
                 rules = listOf(FakeRule("one", "Test", setOf("a", "b"))),
             )
+        assertTrue(settings.summary(context, modules, emptySet()).running)
+        val onlyDenied =
+            settings.copy(channels = targets.take(1)).summary(context, modules, emptySet())
+        assertFalse(onlyDenied.canToggle)
+        assertEquals(CoreR.string.missing_channel_permission, onlyDenied.detail)
         val event = FakeEvent("content")
         val delivery =
             Delivery(

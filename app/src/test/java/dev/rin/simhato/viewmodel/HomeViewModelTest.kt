@@ -62,6 +62,9 @@ class HomeViewModelTest {
         assertTrue(active.copy(noticeMode = NoticeMode.SHADE_ONLY).needsNotificationPrompt)
         assertFalse(active.copy(askedNotifications = true).needsNotificationPrompt)
         assertFalse(active.copy(noticeAccess = NoticeAccess.ALLOWED).needsNotificationPrompt)
-        assertEquals(active.status, active.copy(noticeAccess = NoticeAccess.CHANNEL_BLOCKED).status)
+        assertEquals(
+            active.summary,
+            active.copy(noticeAccess = NoticeAccess.CHANNEL_BLOCKED).summary,
+        )
     }
 }

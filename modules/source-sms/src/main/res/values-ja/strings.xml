@@ -1,12 +1,6 @@
 <resources>
-    <string name="running_rules">ルールに従い新着 SMS を転送します</string>
-    <string name="running_default">全ルールがオフのため、新着 SMS をすべて転送します</string>
-    <string name="running_all">新着 SMS をすべて自動転送します</string>
     <string name="no_routes">現在の受信 SIM に転送先がありません</string>
-    <string name="stopped_hint">新着 SMS の転送はオフです</string>
     <string name="need_phone">SIM の指定にはデバイス情報と ID の読み取りが必要です</string>
-    <string name="need_sms">SMS の受信を許可してください</string>
-    <string name="missing_sms">SMS の受信が未許可のため転送できません</string>
     <string name="sim_pending">受信 SIM の識別が未許可</string>
     <string name="slot_unverified">スロットがわかる場合のみ適用します</string>
     <string name="all_sims">指定なし</string>

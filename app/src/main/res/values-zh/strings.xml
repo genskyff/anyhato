@@ -3,9 +3,9 @@
     <string name="start">开启</string>
     <string name="open_setup">配置</string>
     <string name="first_title">三步开启转发</string>
-    <string name="first_description">自动转发新收到的%1$s</string>
+    <string name="first_description">设置转发目标并确认所选来源</string>
     <string name="configure_title">配置转发目标</string>
-    <string name="configure_hint">选择接收消息的服务</string>
+    <string name="configure_hint">选择接收转发内容的服务</string>
     <string name="permissions_title">确认所需权限</string>
     <string name="permissions_hint">无需额外授权</string>
     <string name="enable_title">开启转发</string>
@@ -17,7 +17,6 @@
     <string name="empty_running">转发结果会显示在这里</string>
     <string name="empty_stopped">开启转发后，结果会显示在这里</string>
     <string name="target_switch">转发目标开关，%1$s</string>
-    <string name="recovered">已重新授权，转发已恢复</string>
     <string name="save_error">保存失败，请检查剩余空间</string>
     <string name="settings_error">无法读取设置，已暂停转发并保留设置</string>
     <string name="settings_corrupt">设置已损坏，转发已暂停。可在设置中选择「清除所有数据」重置</string>
@@ -126,10 +125,10 @@
     <string name="template_preview_empty">此示例生成的消息为空，不会发送</string>
     <string name="template_from_builtin">从内置模板创建</string>
     <string name="inactive_source">未启用</string>
-    <string name="some_sources_paused">部分来源已暂停，请在设置中查看</string>
+    <string name="some_sources_paused">部分来源不可用，可在设置中查看</string>
     <string name="event_error">已跳过一条无法处理的消息</string>
     <string name="consent_source">允许此来源</string>
     <string name="confirm_all_sources">%1$s未开启规则。开启转发和此目标后，这些来源的全部新消息都会发到这里</string>
     <string name="consent_paused">同意后总开关仍保持关闭</string>
-    <string name="listener_unavailable">已停止接收此来源的消息，重新打开应用可重试</string>
+    <string name="listener_unavailable">来源暂不可用，请重新开启转发</string>
 </resources>

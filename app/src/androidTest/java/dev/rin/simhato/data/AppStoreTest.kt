@@ -1,5 +1,9 @@
 package dev.rin.simhato.data
 
+import android.Manifest
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.R
@@ -31,6 +35,53 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppStoreTest {
+    private fun smsContext(allowed: () -> Boolean = { true }) =
+        object : ContextWrapper(InstrumentationRegistry.getInstrumentation().targetContext) {
+            override fun getApplicationContext(): Context = this
+
+            override fun checkSelfPermission(permission: String): Int =
+                when (permission) {
+                    Manifest.permission.RECEIVE_SMS ->
+                        if (allowed()) PackageManager.PERMISSION_GRANTED
+                        else PackageManager.PERMISSION_DENIED
+                    Manifest.permission.READ_PHONE_STATE -> PackageManager.PERMISSION_DENIED
+                    else -> super.checkSelfPermission(permission)
+                }
+        }
+
+    @Test
+    fun aColdStartAfterRevocationStopsOnceAndRestoringAccessDoesNotRestart() {
+        var granted = true
+        val context = smsContext { granted }
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val target =
+            SavedChannel("id", "Test", TelegramConfig("123456:" + "A".repeat(35), "12345678"))
+        var store = AppStore(context, root)
+        try {
+            store.update { it.save(target).accept(SmsSource.id, true, startIfFirst = true) }
+            assertTrue(store.settings().enabled)
+            store.close()
+            granted = false
+            store = AppStore(context, root)
+            assertFalse(store.settings().enabled)
+            val revision = store.settingsChanges.value
+            assertFalse(store.settings().enabled)
+            assertEquals(revision, store.settingsChanges.value)
+            store.close()
+            granted = true
+            store = AppStore(context, root)
+            val restored = store.settings()
+            assertFalse(restored.enabled)
+            assertTrue(restored.agreed)
+            assertEquals(target.id, restored.channels.single().id)
+            store.update { it.copy(enabled = true) }
+            assertTrue(store.settings().enabled)
+        } finally {
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun unreadableSettingsStayDisabledAndCannotBeOverwritten() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -183,7 +234,7 @@ class AppStoreTest {
 
     @Test
     fun savedTemplatesAreIsolatedPerTargetAndContentIsNeverLogged() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = smsContext()
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
         val template =
             MessageTemplate("short", "sms", "Metadata", "{{sender_number}} → {{receiver_sim}}")
@@ -294,7 +345,7 @@ class AppStoreTest {
 
     @Test
     fun upgradePreservesExistingLogAndMigratesOldConfigurationOnce() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val context = smsContext()
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
         val file = File(root, "channel.json")
         val token = "123456:" + "T".repeat(35)

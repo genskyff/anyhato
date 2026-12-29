@@ -117,7 +117,7 @@ internal fun RecordReceiverRow(state: SmsUi, change: (Boolean) -> Unit) {
             stringResource(R.string.number_inactive, stringResource(missing))
         else stringResource(R.string.record_receiver_hint)
     SettingRow(title, description, icon = R.drawable.ic_sim_card) {
-        ForwardSwitch(state.recordReceiver, true, false, { change(!state.recordReceiver) }, title)
+        ForwardSwitch(state.recordReceiver, true, { change(!state.recordReceiver) }, title)
     }
 }
 

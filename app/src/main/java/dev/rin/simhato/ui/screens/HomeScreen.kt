@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
-import dev.rin.simhato.forward.Status
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.SymbolButton
@@ -46,7 +45,8 @@ internal fun HomeScreen(
     var pathsExpanded by remember { mutableStateOf(preferences.getBoolean("paths", true)) }
     var logsExpanded by remember { mutableStateOf(preferences.getBoolean("logs", true)) }
     val first =
-        state.sources.firstOrNull { it.state.agreed && it.state.granted }
+        state.sources.firstOrNull { it.state.agreed && state.summaryFor(it).canToggle }
+            ?: state.sources.firstOrNull { it.state.agreed && it.state.granted }
             ?: state.sources.firstOrNull { it.state.agreed }
             ?: state.sources.firstOrNull { it.state.granted }
             ?: state.sources.first()
@@ -60,7 +60,8 @@ internal fun HomeScreen(
             else blocked?.state?.source?.id ?: sourceId,
         )
     }
-    val agreeOnly = state.agreed && !state.enabled
+    val setup = state.setupStep(ui)
+    val agreeOnly = !state.enabled && (state.agreed || (setup == 3 && !ui.summary.canToggle))
     var consent by rememberSaveable { mutableStateOf<String?>(null) }
     val activate: () -> Unit = {
         if (!ui.state.granted) grant(sourceId) else consent = sourceId
@@ -86,7 +87,6 @@ internal fun HomeScreen(
             preferences.edit { putBoolean("logs", logsExpanded) }
             if (!logsExpanded) list.requestScrollToItem(0)
         }
-        val setup = state.setupStep(ui)
         val empty = setup == null && ui.state.logs.isEmpty()
         val scrolled by
             remember(empty) {
@@ -99,7 +99,6 @@ internal fun HomeScreen(
             @Composable {
                 Column {
                     StatusPanel(
-                        state,
                         if (state.agreed) state.summary else state.summaryFor(ui),
                         toggle,
                         request,
@@ -128,12 +127,7 @@ internal fun HomeScreen(
                             }
                         }
                     }
-                    if (
-                        state.multi &&
-                            ui.state.agreed &&
-                            !ui.state.granted &&
-                            state.status == Status.RUNNING
-                    ) {
+                    if (state.multi && ui.state.agreed && !ui.state.granted && state.enabled) {
                         Action(
                             stringResource(CoreR.string.allow) +
                                 " · " +
@@ -199,8 +193,7 @@ internal fun HomeScreen(
                                 toggleLogs,
                                 Modifier.padding(start = 20.dp),
                             )
-                            if (logsExpanded)
-                                EmptyLog(state.summaryFor(ui).status == Status.RUNNING)
+                            if (logsExpanded) EmptyLog(state.summaryFor(ui).running)
                         }
                     }
                 } else {

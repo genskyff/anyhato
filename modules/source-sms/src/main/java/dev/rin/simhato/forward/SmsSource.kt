@@ -50,9 +50,7 @@ object SmsSource : Source {
         val routing = Routing(state.routes, state.rules.map { it as Rule })
         val access = context.access()
         val needsCards =
-            state.agreed &&
-                state.enabled &&
-                access.sms &&
+            access.sms &&
                 access.phone &&
                 routing.activeRules.any { it.slots.isNotEmpty() || it.subscriptions.isNotEmpty() }
         val cards = if (needsCards) context.subscriptions().map { it.sim } else emptyList()

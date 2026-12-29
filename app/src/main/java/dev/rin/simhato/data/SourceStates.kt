@@ -5,12 +5,16 @@ import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.*
 
+private fun Settings.routes(context: Context) = channels.map {
+    it.route.copy(granted = it.config.channel.granted(context))
+}
+
 internal fun Settings.snapshots(
     context: Context,
     registry: Registry,
     logs: List<LogEntry> = emptyList(),
 ): List<SourceState> {
-    val routes = channels.map { it.route }
+    val routes = routes(context)
     val history =
         if (registry.sources.size > 1) logs.groupBy { it.receipt.details.sourceId } else null
     return registry.sources.values.map { source ->
@@ -26,7 +30,7 @@ internal fun Settings.snapshots(
 internal fun Settings.snapshot(
     context: Context,
     source: Source,
-    routes: List<Route> = channels.map { it.route },
+    routes: List<Route> = routes(context),
     logs: List<LogEntry> = emptyList(),
 ) =
     SourceState(
@@ -41,34 +45,25 @@ internal fun Settings.snapshot(
     )
 
 internal fun ForwardingSummary.forSource(id: String, failures: Set<String>): ForwardingSummary =
-    if (status == Status.RUNNING && id in failures)
-        copy(
-            status = Status.STOPPED,
-            title = CoreR.string.paused,
-            detail = R.string.listener_unavailable,
-        )
+    if (running && id in failures)
+        ForwardingSummary(QuickAction.OPEN, R.string.listener_unavailable)
     else this
 
 internal fun <T> List<T>.overall(
     state: (T) -> SourceState,
     summary: (T) -> ForwardingSummary,
 ): ForwardingSummary {
-    val allowed = filter { state(it).agreed }
-    val candidates = allowed.ifEmpty { this }
-    val results = candidates.map(summary)
-    val active = results.filter { it.status == Status.RUNNING }
-    if (active.isNotEmpty()) {
-        if (allowed.size <= 1) return active.first()
-        val detail =
-            if (active.size == allowed.size) CoreR.string.forwarding_active
-            else R.string.some_sources_paused
-        return active.first().copy(detail = detail)
-    }
-    results
-        .firstOrNull { it.status == Status.INTERRUPTED }
-        ?.let {
-            return it
-        }
-    val ready = candidates.indexOfFirst { state(it).granted }
-    return results.getOrElse(ready) { results.first() }
+    val results = filter { state(it).agreed }.ifEmpty { this }.map(summary)
+    val active = results.firstOrNull { it.running }
+    if (active != null)
+        return if (results.all { it.running }) active
+        else active.copy(issue = R.string.some_sources_paused)
+    return results.firstOrNull { it.canToggle }
+        ?: results.firstOrNull { it.issue == CoreR.string.missing_access }
+        ?: results.first()
 }
+
+internal fun Settings.summary(context: Context, registry: Registry, failures: Set<String>) =
+    snapshots(context, registry).overall({ it }) {
+        it.source.backgroundSummary(context, it).forSource(it.source.id, failures)
+    }

@@ -26,6 +26,7 @@
     <string name="add_target">添加转发目标</string>
     <string name="settings">设置</string>
     <string name="targets">转发目标</string>
+    <string name="source">转发来源</string>
     <string name="not_configured">未配置</string>
     <string name="inactive_option">%1$s · 暂未生效</string>
     <string name="log_heading">转发日志</string>
@@ -34,20 +35,15 @@
     <string name="collapse_section">收起%1$s</string>
     <string name="expand_section">展开%1$s</string>
     <string name="granted">已授权</string>
-    <string name="setup">等待配置</string>
-    <string name="setup_hint">先配置转发目标</string>
-    <string name="grant">等待授权</string>
-    <string name="grant_hint">授权后即可开启转发</string>
+    <string name="setup_hint">请先添加转发目标</string>
     <string name="running">运行中</string>
-    <string name="paused">已暂停</string>
     <string name="no_targets_on">所有转发目标都已关闭</string>
+    <string name="no_routes">请检查来源、规则和转发目标</string>
     <string name="stopped">已停止</string>
-    <string name="ready_to_start">开启后自动转发</string>
-    <string name="interrupted">权限已失效</string>
-    <string name="needs_rules">添加规则后才会转发</string>
-    <string name="forwarding_active">转发符合条件的消息</string>
-    <string name="forwarding_off">已关闭转发</string>
-    <string name="missing_access">请先授予此来源所需的权限</string>
+    <string name="ready_to_start">可随时开启转发</string>
+    <string name="needs_rules">请设置并开启规则</string>
+    <string name="forwarding_active">自动转发符合条件的内容</string>
+    <string name="missing_access">请授予来源所需权限</string>
     <string name="missing_channel_permission">转发目标缺少权限</string>
     <string name="missing_channel_permission_hint">请在设置中授予转发目标所需的权限</string>
 </resources>

@@ -11,9 +11,7 @@ import dev.rin.simhato.MainActivity
 import dev.rin.simhato.SimHato
 import dev.rin.simhato.data.AppStore
 import dev.rin.simhato.data.Settings
-import dev.rin.simhato.data.forSource
-import dev.rin.simhato.data.overall
-import dev.rin.simhato.data.snapshots
+import dev.rin.simhato.data.summary
 import dev.rin.simhato.forward.QuickAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,26 +39,17 @@ internal class Controls(
     suspend fun settings() = withContext(serial) { store.settings() }
 
     private fun summary(settings: Settings) =
-        settings.snapshots(app, store.registry).overall({ it }) {
-            it.source
-                .backgroundSummary(app, it)
-                .forSource(it.source.id, store.listenerFailures.value)
-        }
+        settings.summary(app, store.registry, store.listenerFailures.value)
 
     suspend fun current() = withContext(serial) { summary(store.settings()) }
 
     suspend fun update(transform: (Settings) -> Settings) =
-        withContext(serial) {
-            store.update(transform)
-            publish()
-        }
+        withContext(serial) { store.update(transform) }
 
-    suspend fun publishStatus() = withContext(serial) { publish() }
-
-    suspend fun refresh() =
+    suspend fun publishStatus() =
         withContext(serial) {
-            store.refresh()
-            publish()
+            val settings = store.settings()
+            app.updateStatusNotification(summary(settings), settings.noticeMode)
         }
 
     suspend fun quickToggle() =
@@ -73,14 +62,8 @@ internal class Controls(
             ) {
                 store.update { it.copy(enabled = action == QuickAction.START) }
             }
-            publish()
             action
         }
-
-    private fun publish() {
-        val settings = store.settings()
-        app.updateStatusNotification(summary(settings), settings.noticeMode)
-    }
 }
 
 class StatusReceiver : BroadcastReceiver() {
@@ -100,7 +83,8 @@ class StatusReceiver : BroadcastReceiver() {
         val app = context.applicationContext as SimHato
         app.scope.launch {
             try {
-                app.controls.refresh()
+                // 广播结束前完成通知更新，避免系统提前回收进程。
+                app.controls.publishStatus()
             } finally {
                 pending.finish()
             }

@@ -183,6 +183,29 @@ class HomeScreenTest {
     }
 
     @Test
+    fun unavailablePathsDisableTheSwitchWithoutImplyingAutomaticRecovery() {
+        var state by mutableStateOf(ready.copy(agreed = true, enabled = true))
+        var requested: String? = null
+        compose.setContent {
+            AppTheme { Surface { HomeScreen(state.home, {}, {}, { requested = it }, {}, {}, {}) } }
+        }
+        val toggle = compose.onNodeWithContentDescription(resource(CoreR.string.forwarding))
+        toggle.assertIsOn().assertIsEnabled()
+        compose.onNodeWithText(resource(CoreR.string.source)).assertExists()
+        compose.runOnIdle { state = state.copy(access = Access(false, false)) }
+        toggle.assertIsOff().assertIsNotEnabled()
+        compose.onNodeWithText(resource(CoreR.string.stopped)).assertIsDisplayed()
+        compose
+            .onNodeWithText(resource(CoreR.string.missing_access))
+            .assertIsDisplayed()
+            .performClick()
+        assertEquals("sms", requested)
+        compose.runOnIdle { state = state.copy(access = Access(true, false), enabled = false) }
+        toggle.assertIsOff().assertIsEnabled()
+        compose.onNodeWithText(resource(CoreR.string.ready_to_start)).assertIsDisplayed()
+    }
+
+    @Test
     fun consentIsRequiredOnlyForFirstEnableWithSmsAccessAlone() {
         compose.setContent {
             var state by remember {

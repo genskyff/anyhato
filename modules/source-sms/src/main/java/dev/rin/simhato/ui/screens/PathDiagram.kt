@@ -20,7 +20,6 @@ import dev.rin.simhato.forward.ForwardPath
 import dev.rin.simhato.forward.Route
 import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.Status
 import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.theme.Type
@@ -40,7 +39,7 @@ internal fun PathHeadings(details: (() -> Unit)? = null) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.sim),
+            stringResource(if (details == null) R.string.sim else CoreR.string.source),
             Modifier.weight(if (details == null) SIM_WEIGHT else HOME_SIM_WEIGHT)
                 .then(
                     if (details == null) Modifier
@@ -88,7 +87,6 @@ internal fun PathDiagram(
                 openRule(null)
             }
         else Modifier
-    val status = if (running) Status.RUNNING else Status.STOPPED
     val nodeLabel = Type.label.copy(lineBreak = Type.shortText.lineBreak)
     val steps: List<Rule?> = path.rules.ifEmpty { listOf(null) }
     val card: @Composable (Sim) -> Unit = { sim ->
@@ -168,9 +166,9 @@ internal fun PathDiagram(
         ) {
             Column(overview.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 path.cards.forEach { card(it) }
-                RouteLines(status, listOf(listOf(0)), 1, Modifier.size(28.dp).rotate(90f))
+                RouteLines(running, listOf(listOf(0)), 1, Modifier.size(28.dp).rotate(90f))
                 steps.forEach { via(it) }
-                RouteLines(status, listOf(listOf(0)), 1, Modifier.size(28.dp).rotate(90f))
+                RouteLines(running, listOf(listOf(0)), 1, Modifier.size(28.dp).rotate(90f))
             }
             path.targets.forEach { target(it) }
         }
@@ -183,9 +181,9 @@ internal fun PathDiagram(
                     .then(overview),
             ) {
                 PathColumn(Modifier.weight(sourceWeight), path.cards, card)
-                Arrows(status, path.cards.size, steps.size)
+                Arrows(running, path.cards.size, steps.size)
                 PathColumn(Modifier.weight(RULE_WEIGHT), steps, via)
-                Arrows(status, steps.size, path.targets.size)
+                Arrows(running, steps.size, path.targets.size)
             }
             PathColumn(Modifier.weight(TARGET_WEIGHT), path.targets, target)
         }
@@ -204,10 +202,10 @@ private fun <T> PathColumn(modifier: Modifier, nodes: List<T>, draw: @Composable
 }
 
 @Composable
-private fun RowScope.Arrows(status: Status, from: Int, to: Int) {
+private fun RowScope.Arrows(running: Boolean, from: Int, to: Int) {
     val ends = (0 until to).toList()
     RouteLines(
-        status,
+        running,
         List(from) { ends },
         to,
         Modifier.weight(ARROW_WEIGHT).fillMaxHeight().padding(horizontal = 3.dp),

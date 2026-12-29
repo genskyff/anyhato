@@ -26,6 +26,7 @@
     <string name="add_target">転送先を追加</string>
     <string name="settings">設定</string>
     <string name="targets">転送先</string>
+    <string name="source">転送元</string>
     <string name="not_configured">未設定</string>
     <string name="inactive_option">%1$s · 未反映</string>
     <string name="log_heading">転送履歴</string>
@@ -34,20 +35,15 @@
     <string name="collapse_section">%1$sを折りたたむ</string>
     <string name="expand_section">%1$sを展開</string>
     <string name="granted">許可済み</string>
-    <string name="setup">未設定</string>
-    <string name="setup_hint">転送先を設定してください</string>
-    <string name="grant">権限が必要です</string>
-    <string name="grant_hint">権限を許可すると転送を開始できます</string>
+    <string name="setup_hint">まず転送先を追加してください</string>
     <string name="running">動作中</string>
-    <string name="paused">一時停止中</string>
     <string name="no_targets_on">すべての転送先がオフです</string>
+    <string name="no_routes">転送元、ルール、転送先を確認してください</string>
     <string name="stopped">停止中</string>
-    <string name="ready_to_start">オンにすると自動転送します</string>
-    <string name="interrupted">権限がありません</string>
-    <string name="needs_rules">ルールを追加すると転送されます</string>
-    <string name="forwarding_active">条件に一致するメッセージを転送します</string>
-    <string name="forwarding_off">転送はオフです</string>
-    <string name="missing_access">転送に必要な権限を許可してください</string>
+    <string name="ready_to_start">転送を開始できます</string>
+    <string name="needs_rules">ルールを設定してオンにしてください</string>
+    <string name="forwarding_active">条件に合う内容を自動転送します</string>
+    <string name="missing_access">転送元へのアクセスを許可</string>
     <string name="missing_channel_permission">転送先の権限が必要です</string>
     <string name="missing_channel_permission_hint">設定で転送先に必要な権限を許可してください</string>
 </resources>

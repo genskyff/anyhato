@@ -3,9 +3,9 @@
     <string name="start">開啟</string>
     <string name="open_setup">設定</string>
     <string name="first_title">三步開啟轉傳</string>
-    <string name="first_description">自動轉傳新收到的%1$s</string>
+    <string name="first_description">設定轉傳目標並確認所選來源</string>
     <string name="configure_title">設定轉傳目標</string>
-    <string name="configure_hint">選擇接收訊息的服務</string>
+    <string name="configure_hint">選擇接收轉傳內容的服務</string>
     <string name="permissions_title">確認所需權限</string>
     <string name="permissions_hint">不需額外授權</string>
     <string name="enable_title">開啟轉傳</string>
@@ -17,7 +17,6 @@
     <string name="empty_running">轉傳結果會顯示在這裡</string>
     <string name="empty_stopped">開啟轉傳後，結果會顯示在這裡</string>
     <string name="target_switch">轉傳目標開關，%1$s</string>
-    <string name="recovered">已重新授權，轉傳已恢復</string>
     <string name="save_error">無法儲存，請檢查剩餘空間</string>
     <string name="settings_error">無法讀取設定，已暫停轉傳並保留設定</string>
     <string name="settings_corrupt">設定檔已損毀，轉傳已暫停。可至設定選擇「清除所有資料」重設</string>
@@ -126,10 +125,10 @@
     <string name="template_preview_empty">此範例產生的訊息為空白，不會傳送</string>
     <string name="template_from_builtin">從內建範本建立</string>
     <string name="inactive_source">尚未啟用</string>
-    <string name="some_sources_paused">部分來源已暫停，請查看設定</string>
+    <string name="some_sources_paused">部分來源無法使用，請查看設定</string>
     <string name="event_error">已略過一則無法處理的訊息</string>
     <string name="consent_source">允許此來源</string>
     <string name="confirm_all_sources">%1$s 未啟用規則。開啟轉傳並啟用此目標後，這些來源的所有新訊息都會傳到這裡</string>
     <string name="consent_paused">同意後總開關仍維持關閉</string>
-    <string name="listener_unavailable">已停止接收此來源的訊息，請重新開啟應用程式再試</string>
+    <string name="listener_unavailable">來源暫時無法使用，請重新開啟轉傳</string>
 </resources>

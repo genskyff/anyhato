@@ -53,9 +53,7 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
             .flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
-    fun refresh() {
-        viewModelScope.launch { controls.refresh() }
-    }
+    fun refresh() = store.refresh()
 
     fun setEnabled(enabled: Boolean) {
         update { it.copy(enabled = enabled && it.agreed) }

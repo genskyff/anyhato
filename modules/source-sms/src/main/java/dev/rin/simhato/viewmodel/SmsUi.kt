@@ -44,8 +44,6 @@ class SmsUi(
     override val slots =
         ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
     override val summary = routing.summary(access, state.agreed, state.enabled, cards)
-    val status
-        get() = summary.status
 
     @Composable override fun rememberGrant(actions: SourceActions) = smsGrant(this, actions)
 

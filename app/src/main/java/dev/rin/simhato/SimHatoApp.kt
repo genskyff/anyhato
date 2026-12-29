@@ -33,7 +33,6 @@ import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.ChannelEditor
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.SettingsFailure
-import dev.rin.simhato.forward.Status
 import dev.rin.simhato.ui.AppDialog
 import dev.rin.simhato.ui.screens.HomeScreen
 import dev.rin.simhato.ui.screens.SettingRow
@@ -120,12 +119,6 @@ private fun AppNavigation(
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             model.problems.collect { snack = it }
         }
-    }
-    var previous by rememberSaveable { mutableStateOf(state.status) }
-    LaunchedEffect(state.status) {
-        if (previous == Status.INTERRUPTED && state.status == Status.RUNNING)
-            snack = R.string.recovered
-        previous = state.status
     }
     LaunchedEffect(snack) {
         if (snack != null) {

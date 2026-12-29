@@ -94,7 +94,6 @@ internal fun SettingsScreen(
                     ForwardSwitch(
                         target.enabled,
                         true,
-                        false,
                         { toggleChannel(target.id) },
                         stringResource(R.string.target_switch, name),
                     )
@@ -118,7 +117,6 @@ internal fun SettingsScreen(
                             ForwardSwitch(
                                 page.agreed,
                                 state.routes.isNotEmpty(),
-                                false,
                                 {
                                     when {
                                         page.agreed -> setSource(id, false)

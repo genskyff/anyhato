@@ -3,9 +3,9 @@
     <string name="start">オン</string>
     <string name="open_setup">設定</string>
     <string name="first_title">3 ステップで転送を開始</string>
-    <string name="first_description">新着の %1$s を自動転送します</string>
+    <string name="first_description">転送先を設定し、転送元を確認します</string>
     <string name="configure_title">転送先を設定</string>
-    <string name="configure_hint">メッセージの転送先を選びます</string>
+    <string name="configure_hint">転送先のサービスを選びます</string>
     <string name="permissions_title">必要な権限を確認</string>
     <string name="permissions_hint">追加の権限は不要です</string>
     <string name="enable_title">転送をオンにする</string>
@@ -17,7 +17,6 @@
     <string name="empty_running">ここに転送結果が表示されます</string>
     <string name="empty_stopped">転送をオンにすると結果が表示されます</string>
     <string name="target_switch">転送先の切り替え、%1$s</string>
-    <string name="recovered">権限が許可され、転送を再開しました</string>
     <string name="save_error">保存できませんでした。空き容量を確認してください</string>
     <string name="settings_error">設定を読み込めず転送を一時停止しました。設定は保持されています</string>
     <string name="settings_corrupt">設定の破損により転送を一時停止しました。設定の「すべてのデータを消去」で初期化できます</string>
@@ -126,10 +125,10 @@
     <string name="template_preview_empty">この例ではメッセージが空のため送信されません</string>
     <string name="template_from_builtin">標準テンプレートから作成</string>
     <string name="inactive_source">無効</string>
-    <string name="some_sources_paused">一部の転送元は一時停止中です。設定を確認してください</string>
+    <string name="some_sources_paused">一部の転送元が利用できません。設定を確認してください</string>
     <string name="event_error">処理できないメッセージをスキップしました</string>
     <string name="consent_source">この転送元を許可</string>
     <string name="confirm_all_sources">%1$s に有効なルールはありません。転送とこの転送先をオンにすると、新着メッセージがすべてここに届きます</string>
     <string name="consent_paused">許可しても転送はオフのままです</string>
-    <string name="listener_unavailable">この転送元からの受信が停止しました。アプリを開き直してください</string>
+    <string name="listener_unavailable">転送元が利用できません。転送をオンにして再試行してください</string>
 </resources>

@@ -3,7 +3,6 @@ package dev.rin.simhato.ui.screens
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,13 +27,11 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.Status
 import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
-import dev.rin.simhato.ui.theme.warn
 import dev.rin.simhato.viewmodel.SmsUi
 
 @Composable
@@ -107,7 +104,7 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(R.string.sim),
+                    stringResource(CoreR.string.source),
                     Modifier.weight(1f),
                     style = Type.caption,
                     color = c.onSurfaceVariant,
@@ -131,10 +128,9 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Symbol(R.drawable.ic_sim_card, 20, c.onSurfaceVariant)
+                            Symbol(state.state.source.icon, 20, c.onSurfaceVariant)
                             Text(
-                                if (state.access.phone) stringResource(R.string.no_sim)
-                                else stringResource(R.string.sim_pending),
+                                stringResource(state.state.source.title),
                                 style = Type.body,
                                 color = c.onSurfaceVariant,
                             )
@@ -147,12 +143,11 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                         }
                 }
                 RouteLines(
-                    if (state.access.phone && cards.isEmpty() && state.status == Status.RUNNING)
-                        Status.SETUP
-                    else state.status,
+                    state.summary.running,
                     connected,
                     targets,
                     Modifier.weight(1f).fillMaxHeight(),
+                    showTip = state.routes.isNotEmpty(),
                 )
                 Column(Modifier.width(width).fillMaxHeight()) {
                     repeat(targets) { index ->
@@ -162,6 +157,8 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                             when {
                                 route == null -> stringResource(CoreR.string.not_configured)
                                 !route.enabled -> stringResource(CoreR.string.disabled)
+                                !route.granted ->
+                                    stringResource(CoreR.string.missing_channel_permission)
                                 connected.none { index in it } ->
                                     stringResource(R.string.disconnected)
                                 else -> null
@@ -242,14 +239,13 @@ private fun SimLine(sim: Sim, carrier: String, stacked: Boolean) {
 
 @Composable
 internal fun RouteLines(
-    status: Status,
+    running: Boolean,
     connections: List<List<Int>>,
     targets: Int,
     modifier: Modifier,
+    showTip: Boolean = true,
 ) {
     val c = MaterialTheme.colorScheme
-    val running = status == Status.RUNNING
-    val interrupted = status == Status.INTERRUPTED
     val color = if (running) c.primary else c.outline
     val reveal = remember { Animatable(1f) }
     var previous by remember { mutableStateOf(running) }
@@ -274,7 +270,7 @@ internal fun RouteLines(
                 if (running) null
                 else PathEffect.dashPathEffect(floatArrayOf(1.5.dp.toPx(), 5.dp.toPx()))
             val tipX = size.width - 1.dp.toPx()
-            val end = if (status == Status.SETUP || interrupted) tipX else tipX - 4.dp.toPx()
+            val end = if (showTip) tipX - 4.dp.toPx() else tipX
             fun sourceY(i: Int) = (i + .5f) * size.height / connections.size
             fun targetY(i: Int) = (i + .5f) * size.height / targets
             val ends = connections.flatten().distinct()
@@ -340,7 +336,7 @@ internal fun RouteLines(
                         for (j in to) link(1.dp.toPx(), sourceY(i), end, targetY(j), true)
                     }
                 }
-                if (status != Status.SETUP && !interrupted) {
+                if (showTip) {
                     for (j in ends) {
                         val tip = Offset(tipX, targetY(j))
                         drawLine(color, Offset(end, tip.y), tip, stroke, StrokeCap.Round)
@@ -353,11 +349,6 @@ internal fun RouteLines(
                         )
                     }
                 }
-            }
-        }
-        if (interrupted) {
-            Box(Modifier.background(c.surface, RoundedCornerShape(10.dp))) {
-                Symbol(CoreR.drawable.ic_cancel_fill, 20, c.warn)
             }
         }
     }

@@ -26,6 +26,7 @@
     <string name="add_target">新增轉傳目標</string>
     <string name="settings">設定</string>
     <string name="targets">轉傳目標</string>
+    <string name="source">轉傳來源</string>
     <string name="not_configured">尚未設定</string>
     <string name="inactive_option">%1$s · 尚未生效</string>
     <string name="log_heading">轉傳紀錄</string>
@@ -34,20 +35,15 @@
     <string name="collapse_section">收合%1$s</string>
     <string name="expand_section">展開%1$s</string>
     <string name="granted">已授權</string>
-    <string name="setup">尚未設定</string>
-    <string name="setup_hint">請先設定轉傳目標</string>
-    <string name="grant">尚未授權</string>
-    <string name="grant_hint">授權後即可開啟轉傳</string>
+    <string name="setup_hint">請先新增轉傳目標</string>
     <string name="running">執行中</string>
-    <string name="paused">已暫停</string>
     <string name="no_targets_on">所有轉傳目標都已停用</string>
+    <string name="no_routes">請檢查來源、規則和轉傳目標</string>
     <string name="stopped">已停止</string>
-    <string name="ready_to_start">開啟後自動轉傳</string>
-    <string name="interrupted">權限已失效</string>
-    <string name="needs_rules">新增規則後才會轉傳</string>
-    <string name="forwarding_active">轉傳符合條件的訊息</string>
-    <string name="forwarding_off">已關閉轉傳</string>
-    <string name="missing_access">請先授予此來源所需的權限</string>
+    <string name="ready_to_start">可隨時開啟轉傳</string>
+    <string name="needs_rules">請設定並啟用規則</string>
+    <string name="forwarding_active">自動轉傳符合條件的內容</string>
+    <string name="missing_access">請授予來源所需權限</string>
     <string name="missing_channel_permission">轉傳目標缺少權限</string>
     <string name="missing_channel_permission_hint">請至設定授予轉傳目標所需的權限</string>
 </resources>

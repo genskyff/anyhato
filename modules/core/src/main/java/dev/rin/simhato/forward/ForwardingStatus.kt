@@ -3,14 +3,6 @@ package dev.rin.simhato.forward
 import androidx.annotation.StringRes
 import dev.rin.simhato.core.R
 
-enum class Status {
-    SETUP,
-    GRANT,
-    STOPPED,
-    RUNNING,
-    INTERRUPTED,
-}
-
 enum class QuickAction {
     OPEN,
     START,
@@ -18,75 +10,55 @@ enum class QuickAction {
 }
 
 data class ForwardingSummary(
-    val status: Status,
-    @StringRes val title: Int,
-    @StringRes val detail: Int,
     val action: QuickAction,
-)
+    @StringRes val issue: Int? = null,
+) {
+    val running
+        get() = action == QuickAction.STOP
 
-fun forwardingStatus(
-    configured: Boolean,
-    granted: Boolean,
-    agreed: Boolean,
-    enabled: Boolean,
-): Status =
-    when {
-        !configured -> Status.SETUP
-        !granted && !agreed -> Status.GRANT
-        !enabled || !agreed -> Status.STOPPED
-        !granted -> Status.INTERRUPTED
-        else -> Status.RUNNING
-    }
+    val canToggle
+        get() = running || issue == null
 
-fun forwardingSummary(
-    configured: Boolean,
-    granted: Boolean,
-    agreed: Boolean,
-    enabled: Boolean,
-    @StringRes running: Int = R.string.forwarding_active,
-    @StringRes stopped: Int = R.string.forwarding_off,
-    @StringRes denied: Int = R.string.missing_access,
-    @StringRes needAccess: Int = R.string.missing_access,
-    pauseReason: () -> Int?,
-): ForwardingSummary {
-    val status = forwardingStatus(configured, granted, agreed, enabled)
-    val action =
-        when {
-            !agreed || !configured -> QuickAction.OPEN
-            enabled -> QuickAction.STOP
-            !granted -> QuickAction.OPEN
-            else -> QuickAction.START
-        }
-    val (title, detail) =
-        when (status) {
-            Status.SETUP -> R.string.setup to R.string.setup_hint
-            Status.GRANT -> R.string.grant to R.string.grant_hint
-            Status.STOPPED ->
-                R.string.stopped to
-                    when {
-                        !agreed -> R.string.ready_to_start
-                        !granted -> needAccess
-                        else -> stopped
-                    }
-            Status.INTERRUPTED -> R.string.interrupted to denied
-            Status.RUNNING -> {
-                val paused = pauseReason()
-                if (paused != null)
-                    return ForwardingSummary(Status.STOPPED, R.string.paused, paused, action)
-                R.string.running to running
-            }
-        }
-    return ForwardingSummary(status, title, detail, action)
+    @get:StringRes
+    val title
+        get() = if (running) R.string.running else R.string.stopped
+
+    @get:StringRes
+    val detail
+        get() = issue ?: if (running) R.string.forwarding_active else R.string.ready_to_start
 }
 
-fun SourceState.summary() =
-    forwardingSummary(routes.isNotEmpty(), granted, agreed, enabled) {
-        val active = rules.filter { it.enabled }
+fun forwardingSummary(
+    routes: List<Route>,
+    granted: Boolean,
+    agreed: Boolean,
+    enabled: Boolean,
+    @StringRes noMatch: Int,
+    matches: (Route) -> Boolean,
+): ForwardingSummary {
+    val candidates = routes.filter { it.enabled && matches(it) }
+    val issue =
         when {
+            routes.isEmpty() -> R.string.setup_hint
             routes.none { it.enabled } -> R.string.no_targets_on
-            active.isEmpty() && source.sendAllWithoutRules -> null
-            routes.any { target -> target.enabled && active.any { target.id in it.targets } } ->
-                null
-            else -> R.string.needs_rules
+            !granted -> R.string.missing_access
+            candidates.isEmpty() -> noMatch
+            candidates.none { it.granted } -> R.string.missing_channel_permission
+            else -> null
         }
+    val action =
+        when {
+            issue != null || !agreed -> QuickAction.OPEN
+            enabled -> QuickAction.STOP
+            else -> QuickAction.START
+        }
+    return ForwardingSummary(action, issue)
+}
+
+fun SourceState.summary(): ForwardingSummary {
+    val active = rules.filter { it.enabled }
+    val noMatch = if (active.isEmpty()) R.string.needs_rules else R.string.no_routes
+    return forwardingSummary(routes, granted, agreed, enabled, noMatch) { route ->
+        if (active.isEmpty()) source.sendAllWithoutRules else active.any { route.id in it.targets }
     }
+}

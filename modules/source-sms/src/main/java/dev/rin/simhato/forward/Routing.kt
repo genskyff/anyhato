@@ -75,6 +75,6 @@ class Routing(val routes: List<Route>, val rules: List<Rule>) {
     }
 
     private fun activeTargets(selected: Set<String>?) = routes.filter {
-        it.enabled && (selected == null || it.id in selected)
+        it.enabled && it.granted && (selected == null || it.id in selected)
     }
 }

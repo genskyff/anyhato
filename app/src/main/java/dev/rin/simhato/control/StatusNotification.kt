@@ -9,7 +9,6 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import dev.rin.simhato.R
 import dev.rin.simhato.data.NoticeMode
 import dev.rin.simhato.forward.ForwardingSummary
-import dev.rin.simhato.forward.QuickAction
 
 private const val LEGACY_STATUS_CHANNEL = "status"
 private const val LEGACY_SHADE_CHANNEL = "status_shade"
@@ -69,11 +68,7 @@ internal fun Context.updateStatusNotification(
     mode: NoticeMode,
 ) {
     val manager = checkNotNull(getSystemService(NotificationManager::class.java))
-    if (
-        mode == NoticeMode.OFF ||
-            summary.action != QuickAction.STOP ||
-            noticeAccess(mode) != NoticeAccess.ALLOWED
-    ) {
+    if (mode == NoticeMode.OFF || !summary.running || noticeAccess(mode) != NoticeAccess.ALLOWED) {
         manager.cancel(STATUS_ID)
         return
     }

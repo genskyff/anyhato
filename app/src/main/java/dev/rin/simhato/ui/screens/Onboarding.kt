@@ -38,7 +38,7 @@ internal fun SetupSteps(
     ) {
         Text(stringResource(R.string.first_title), style = Type.heading)
         Text(
-            stringResource(R.string.first_description, stringResource(source.title)),
+            stringResource(R.string.first_description),
             Modifier.padding(top = 4.dp, bottom = 20.dp),
             style = Type.body,
             color = c.onSurfaceVariant,

@@ -23,6 +23,7 @@ internal class AppStore(
     root: File = context.noBackupFilesDir,
     val registry: Registry = installed,
 ) {
+    private val app = context.applicationContext
     private val errors = Channel<Int>(Channel.CONFLATED)
     val problems = errors.receiveAsFlow()
     val history =
@@ -43,7 +44,10 @@ internal class AppStore(
     @Synchronized
     fun settings(): Settings =
         try {
-            read()
+            val saved = read()
+            val current = saved.stopIfUnavailable()
+            if (current !== saved) persist(current)
+            current
         } catch (e: SettingsFailure) {
             report(e.reason)
             Settings()
@@ -71,9 +75,19 @@ internal class AppStore(
     @Synchronized
     fun update(transform: (Settings) -> Settings) {
         // 读取失败时禁止用默认值覆盖现有配置。
-        val changed = transform(read())
-        write(changed)
-        cached = changed
+        val current = read().stopIfUnavailable()
+        persist(transform(current).stopIfUnavailable())
+    }
+
+    // 撤权可能结束进程。首次读取和配置变更都要关掉失效的总开关，恢复条件不能重新开启。
+    private fun Settings.stopIfUnavailable(): Settings =
+        if (enabled && !summary(app, registry, listenerFailures.value).running)
+            copy(enabled = false)
+        else this
+
+    private fun persist(settings: Settings) {
+        write(settings)
+        cached = settings
         refresh()
     }
 

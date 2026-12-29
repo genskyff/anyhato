@@ -3,7 +3,6 @@ package dev.rin.simhato.data
 import android.content.Context
 import dev.rin.simhato.R
 import dev.rin.simhato.forward.EventHost
-import dev.rin.simhato.forward.Status
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -45,8 +44,7 @@ internal fun AppStore.startListeners(
                             return@sourceCall null
                         val state = saved.snapshot(context, source)
                         state.profile.takeIf {
-                            state.granted &&
-                                source.backgroundSummary(context, state).status == Status.RUNNING
+                            state.granted && source.backgroundSummary(context, state).running
                         }
                     }
                 }

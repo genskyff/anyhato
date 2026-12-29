@@ -29,7 +29,8 @@ class SimHato : Application(), EventHost.Owner {
         super.onCreate()
         scope.launch {
             store.open()
-            store.startListeners(this@SimHato, eventHost) { controls.publishStatus() }
+            store.startListeners(this@SimHato, eventHost, controls::publishStatus)
+            store.settingsChanges.collect { controls.publishStatus() }
         }
     }
 }

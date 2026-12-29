@@ -1,12 +1,6 @@
 <resources>
-    <string name="running_rules">依已啟用的規則轉傳新簡訊</string>
-    <string name="running_default">已停用所有規則，轉傳所有新簡訊</string>
-    <string name="running_all">自動轉傳所有新簡訊</string>
     <string name="no_routes">目前的接收卡無可用的轉傳目標</string>
-    <string name="stopped_hint">已停止轉傳新簡訊</string>
     <string name="need_phone">指定 SIM 卡須允許讀取手機狀態和身分</string>
-    <string name="need_sms">請先授權接收簡訊</string>
-    <string name="missing_sms">缺少接收簡訊的權限，無法轉傳</string>
     <string name="sim_pending">未授權辨識接收卡</string>
     <string name="slot_unverified">僅在系統提供卡槽資訊時比對</string>
     <string name="all_sims">不限</string>
@@ -152,7 +146,7 @@
     <string name="disabled_rules">已停用的規則</string>
     <string name="paths_empty">新增轉傳目標後，即可在這裡查看簡訊去向</string>
     <string name="paths_without_phone">未授權辨識接收卡。指定 SIM 卡的規則暫停，指定卡槽的規則僅在系統提供卡槽時比對</string>
-    <string name="paths_paused">已暫停轉傳，虛線代表已設定的路徑</string>
+    <string name="paths_paused">轉傳已停止，虛線代表已設定的路徑</string>
     <string name="unlinked_sims">未連結的接收卡</string>
     <string name="unlinked_targets">未連結的轉傳目標</string>
     <string name="disabled_targets">已停用的轉傳目標</string>

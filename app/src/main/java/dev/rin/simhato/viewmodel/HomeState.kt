@@ -27,15 +27,14 @@ internal data class HomeState(
     val listenerFailures: Set<String> = emptySet(),
 ) {
     val routes = sources.first().state.routes
-    val enabled = sources.first().state.enabled
     val agreed = sources.any { it.state.agreed }
     val hasLogs = incompleteHistory || sources.any { it.state.logs.isNotEmpty() }
 
     fun summaryFor(ui: SourceUi) = ui.summary.forSource(ui.state.source.id, listenerFailures)
 
     val summary = sources.overall({ it.state }, ::summaryFor)
-    val status
-        get() = summary.status
+    val enabled
+        get() = summary.running
 
     fun source(id: String) = sources.single { it.state.source.id == id }
 

@@ -12,6 +12,7 @@ data class Route(
     @androidx.annotation.DrawableRes val icon: Int? = null,
     val templateIds: Map<String, String> = emptyMap(),
     val channelType: String? = null,
+    val granted: Boolean = true,
 )
 
 data class Failure(

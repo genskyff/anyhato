@@ -1,12 +1,6 @@
 <resources>
-    <string name="running_rules">按已开启的规则转发新短信</string>
-    <string name="running_default">规则已全部关闭，转发所有新短信</string>
-    <string name="running_all">自动转发所有新短信</string>
     <string name="no_routes">当前接收卡无可用转发目标</string>
-    <string name="stopped_hint">已停止转发新短信</string>
     <string name="need_phone">指定 SIM 需允许读取手机状态和身份</string>
-    <string name="need_sms">请先授权接收短信</string>
-    <string name="missing_sms">缺少接收短信权限，无法转发</string>
     <string name="sim_pending">未授权识别接收卡</string>
     <string name="slot_unverified">仅在系统提供卡槽信息时匹配</string>
     <string name="all_sims">不限</string>
@@ -152,7 +146,7 @@
     <string name="disabled_rules">已关闭的规则</string>
     <string name="paths_empty">添加转发目标后，可在这里查看短信去向</string>
     <string name="paths_without_phone">未授权识别接收卡。指定 SIM 的规则暂停，指定卡槽的规则仅在系统提供卡槽时匹配</string>
-    <string name="paths_paused">转发已暂停，虚线表示已设置的路径</string>
+    <string name="paths_paused">转发已停止，虚线表示已设置的路径</string>
     <string name="unlinked_sims">未关联的接收卡</string>
     <string name="unlinked_targets">未关联的转发目标</string>
     <string name="disabled_targets">已关闭的转发目标</string>

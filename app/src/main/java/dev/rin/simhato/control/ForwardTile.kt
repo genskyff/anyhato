@@ -27,9 +27,7 @@ class ForwardTile : TileService() {
                     qsTile?.apply {
                         label = getString(R.string.app_name)
                         subtitle = getString(summary.title)
-                        state =
-                            if (summary.action == QuickAction.STOP) Tile.STATE_ACTIVE
-                            else Tile.STATE_INACTIVE
+                        state = if (summary.running) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
                         contentDescription = "$label · $subtitle"
                         stateDescription = subtitle
                         updateTile()

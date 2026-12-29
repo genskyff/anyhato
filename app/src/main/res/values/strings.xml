@@ -3,9 +3,9 @@
     <string name="start">Start</string>
     <string name="open_setup">Set up</string>
     <string name="first_title">Start in 3 steps</string>
-    <string name="first_description">Auto-forward new %1$s messages</string>
+    <string name="first_description">Choose a destination and confirm the source</string>
     <string name="configure_title">Set up a destination</string>
-    <string name="configure_hint">Choose where to send messages</string>
+    <string name="configure_hint">Choose where to forward content</string>
     <string name="permissions_title">Check permissions</string>
     <string name="permissions_hint">No additional permissions needed</string>
     <string name="enable_title">Turn on forwarding</string>
@@ -17,7 +17,6 @@
     <string name="empty_running">Results will appear here</string>
     <string name="empty_stopped">Turn on forwarding to see results here</string>
     <string name="target_switch">Toggle destination %1$s</string>
-    <string name="recovered">Permissions restored. Forwarding resumed</string>
     <string name="save_error">Could not save. Check free space</string>
     <string name="settings_error">Cannot read settings. Forwarding paused, settings kept</string>
     <string name="settings_corrupt">Corrupt settings. Forwarding paused. To reset, use Settings → Clear all app data</string>
@@ -126,10 +125,10 @@
     <string name="template_preview_empty">Empty preview. No message would be sent</string>
     <string name="template_from_builtin">Create from built-in template</string>
     <string name="inactive_source">Not enabled</string>
-    <string name="some_sources_paused">Some sources paused. Check Settings</string>
+    <string name="some_sources_paused">Some sources are unavailable. Check settings</string>
     <string name="event_error">Skipped a message that could not be processed</string>
     <string name="consent_source">Allow this source</string>
     <string name="confirm_all_sources">No active rules for %1$s. When forwarding and this destination are on, all new messages from these sources go here</string>
     <string name="consent_paused">Forwarding will stay off</string>
-    <string name="listener_unavailable">No longer receiving from this source. Reopen the app to retry</string>
+    <string name="listener_unavailable">Source unavailable. Turn forwarding back on to retry</string>
 </resources>

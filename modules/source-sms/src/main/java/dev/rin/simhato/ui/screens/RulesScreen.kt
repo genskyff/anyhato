@@ -137,7 +137,7 @@ fun RulesScreen(
                 val resources = LocalResources.current
                 val needsSubscription = !state.access.phone && rule.subscriptions.isNotEmpty()
                 val reachable =
-                    destinations.any { it.enabled } &&
+                    destinations.any { it.enabled && it.granted } &&
                         !needsSubscription &&
                         !(state.access.phone && rule.waiting(state.cards))
                 val names =
@@ -209,7 +209,6 @@ fun RulesScreen(
                     ForwardSwitch(
                         rule.enabled,
                         true,
-                        false,
                         { toggle(rule.id) },
                         stringResource(R.string.rule_switch, rule.name),
                     )

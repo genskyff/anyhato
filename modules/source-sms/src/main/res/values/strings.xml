@@ -1,12 +1,6 @@
 <resources>
-    <string name="running_rules">Forwarding matching SMS messages</string>
-    <string name="running_default">All rules off. Forwarding all new SMS messages</string>
-    <string name="running_all">Forwarding all new SMS messages</string>
     <string name="no_routes">No destinations for these SIMs</string>
-    <string name="stopped_hint">SMS forwarding is off</string>
     <string name="need_phone">Allow phone status access to select a SIM</string>
-    <string name="need_sms">Allow the app to receive SMS first</string>
-    <string name="missing_sms">Allow the app to receive SMS to resume forwarding</string>
     <string name="sim_pending">SIM access off</string>
     <string name="slot_unverified">Only matches a known slot</string>
     <string name="all_sims">Any</string>
@@ -152,7 +146,7 @@
     <string name="disabled_rules">Disabled rules</string>
     <string name="paths_empty">Add a destination to see SMS forwarding paths</string>
     <string name="paths_without_phone">SIM identification off. SIM rules are paused. Slot rules apply only when Android reports the slot</string>
-    <string name="paths_paused">Forwarding is paused. Dashed lines show configured paths</string>
+    <string name="paths_paused">Forwarding is off. Dashed lines show configured routes</string>
     <string name="unlinked_sims">Unlinked SIMs</string>
     <string name="unlinked_targets">Unlinked destinations</string>
     <string name="disabled_targets">Disabled destinations</string>

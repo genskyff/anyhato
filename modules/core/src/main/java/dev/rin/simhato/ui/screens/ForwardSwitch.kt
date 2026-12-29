@@ -23,24 +23,16 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.core.R
 import dev.rin.simhato.ui.Symbol
-import dev.rin.simhato.ui.theme.onWarnContainer
-import dev.rin.simhato.ui.theme.warnContainer
 
 @Composable
 fun ForwardSwitch(
     checked: Boolean,
     enabled: Boolean,
-    warning: Boolean,
     toggle: () -> Unit,
     label: String = stringResource(R.string.forwarding),
 ) {
     val c = MaterialTheme.colorScheme
-    val ink =
-        when {
-            !enabled -> c.onSurfaceVariant
-            warning -> onWarnContainer
-            else -> c.primary
-        }
+    val ink = if (enabled) c.primary else c.onSurfaceVariant
     val size by animateDpAsState(if (checked) 24.dp else 16.dp)
     val x by animateDpAsState(if (checked) 24.dp else 8.dp)
     Box(
@@ -69,7 +61,6 @@ fun ForwardSwitch(
                 when {
                     !checked -> c.outline
                     !enabled -> c.surface
-                    warning -> warnContainer
                     else -> c.onPrimary
                 }
             Box(

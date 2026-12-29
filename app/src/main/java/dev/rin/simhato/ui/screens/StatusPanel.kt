@@ -2,6 +2,7 @@ package dev.rin.simhato.ui.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -15,88 +16,56 @@ import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ForwardingSummary
-import dev.rin.simhato.forward.Status
-import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
-import dev.rin.simhato.ui.theme.onWarnContainer
-import dev.rin.simhato.ui.theme.warnContainer
-import dev.rin.simhato.viewmodel.HomeState
 
 @Composable
 internal fun StatusPanel(
-    state: HomeState,
     summary: ForwardingSummary,
     toggle: () -> Unit,
     grant: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val status = summary.status
-    val interrupted = status == Status.INTERRUPTED
-    val running = status == Status.RUNNING
+    val running = summary.running
     val title = stringResource(summary.title)
     val subtitle = stringResource(summary.detail)
-    val icon =
-        when (status) {
-            Status.SETUP -> CoreR.drawable.ic_tune
-            Status.GRANT -> R.drawable.ic_shield_lock
-            Status.RUNNING -> CoreR.drawable.ic_check_circle_fill
-            Status.STOPPED -> R.drawable.ic_pause_circle
-            Status.INTERRUPTED -> R.drawable.ic_warning_fill
-        }
+    val icon = if (running) CoreR.drawable.ic_check_circle_fill else R.drawable.ic_pause_circle
     val background by
-        animateColorAsState(
-            when {
-                interrupted -> warnContainer
-                running -> c.primaryContainer
-                else -> c.surfaceContainerHigh
-            },
-        )
-    val ink =
-        when {
-            interrupted -> onWarnContainer
-            running -> c.onPrimaryContainer
-            else -> c.onSurface
-        }
-    Column(
+        animateColorAsState(if (running) c.primaryContainer else c.surfaceContainerHigh)
+    val ink = if (running) c.onPrimaryContainer else c.onSurface
+    val needsAccess = summary.issue == CoreR.string.missing_access
+    Row(
         Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp)
             .background(background, RoundedCornerShape(28.dp))
             .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        Symbol(icon, 28, ink)
+        val label = Modifier.weight(1f)
+        Column(
+            if (needsAccess)
+                label.clickable(onClickLabel = stringResource(CoreR.string.allow), onClick = grant)
+            else label,
         ) {
-            Symbol(icon, 28, ink)
-            Column(Modifier.weight(1f)) {
-                Text(title, style = Type.title, color = ink)
+            Text(title, style = Type.title, color = ink)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val color =
+                    when {
+                        needsAccess -> c.primary
+                        running -> ink
+                        else -> c.onSurfaceVariant
+                    }
                 Text(
                     subtitle,
+                    Modifier.weight(1f, fill = false),
                     style = Type.shortText,
-                    color = if (running || interrupted) ink else c.onSurfaceVariant,
+                    color = color,
                 )
+                if (needsAccess) Symbol(CoreR.drawable.ic_chevron_right, 18, color)
             }
-            ForwardSwitch(
-                state.enabled,
-                status != Status.SETUP && status != Status.GRANT,
-                interrupted,
-                toggle,
-            )
         }
-        if (
-            interrupted ||
-                (status == Status.STOPPED &&
-                    state.agreed &&
-                    state.sources.none { it.state.agreed && it.state.granted })
-        ) {
-            Action(
-                stringResource(CoreR.string.allow),
-                grant,
-                Modifier.align(Alignment.End).padding(top = 12.dp),
-                if (interrupted) onWarnContainer else warnContainer,
-                if (interrupted) warnContainer else onWarnContainer,
-            )
-        }
+        ForwardSwitch(running, summary.canToggle, toggle)
     }
 }

@@ -31,7 +31,7 @@ class SimHatoAppTest {
     @Test
     fun pathOverviewCanOpenSetupAndReturnHome() {
         home()
-        compose.onNodeWithText(resource(SmsR.string.sim)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.source)).performClick()
         compose.onNodeWithText(resource(SmsR.string.forward_paths)).assertIsDisplayed()
         compose.onNodeWithText(resource(CoreR.string.add_target)).performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
@@ -58,6 +58,7 @@ class SimHatoAppTest {
     @Test
     fun firstLaunchValidatesRequiredFieldsInDisplayOrder() {
         home()
+        compose.onNodeWithText(resource(R.string.enable_title)).assertExists()
         compose
             .onNodeWithContentDescription(resource(CoreR.string.forwarding))
             .assertIsOff()

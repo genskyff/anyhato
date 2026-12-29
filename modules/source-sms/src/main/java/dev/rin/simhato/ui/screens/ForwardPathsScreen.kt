@@ -23,7 +23,6 @@ import androidx.compose.ui.unit.dp
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ForwardPath
 import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.Status
 import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Choice
@@ -104,7 +103,7 @@ internal fun HomePaths(
             if (!vertical) PathHeadings(details)
             paths.forEachIndexed { index, path ->
                 if (index > 0) HorizontalDivider(color = c.outlineVariant)
-                PathDiagram(path, state.status == Status.RUNNING, vertical, { details() }, null)
+                PathDiagram(path, state.summary.running, vertical, { details() }, null)
             }
             Unlinked(state, cards, paths, true, vertical = true, { details() }, null)
         }
@@ -124,7 +123,7 @@ internal fun ForwardPathsScreen(
     val slot = chosen?.takeIf { it in slots }
     val visible = if (slot == null) cards else cards.filter { it.number == slot }
     val paths = remember(visible, state.routes, state.rules) { state.pathGroups(visible) }
-    val running = state.status == Status.RUNNING
+    val running = state.summary.running
     Column(
         Modifier.fillMaxSize().statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
