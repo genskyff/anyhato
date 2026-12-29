@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.text.input.ImeAction
 import androidx.test.espresso.Espresso.pressBack
 import dev.binwalker.anyhato.channel.telegram.R as TelegramR
 import dev.binwalker.anyhato.channel.telegram.R as TgR
@@ -72,9 +73,15 @@ class AnyHatoAppTest {
         compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.onNodeWithText(resource(TelegramR.string.token_required)).assertExists()
         compose.onNodeWithText(resource(TelegramR.string.chat_required)).assertExists()
-        compose.onNodeWithContentDescription("Chat ID").assertIsFocused()
         compose.onNodeWithText(resource(SmsR.string.all_sims)).assertDoesNotExist()
+        val token = compose.onNodeWithContentDescription("Bot Token")
+        val chat = compose.onNodeWithContentDescription("Chat ID")
         val name = compose.onNode(hasSetTextAction() and hasText("Telegram Bot"))
+        check(name.getUnclippedBoundsInRoot().top < token.getUnclippedBoundsInRoot().top)
+        check(token.getUnclippedBoundsInRoot().top < chat.getUnclippedBoundsInRoot().top)
+        token.assertIsFocused().assert(hasImeAction(ImeAction.Next)).performImeAction()
+        chat.assertIsFocused().assert(hasImeAction(ImeAction.Done)).performImeAction()
+        token.assertIsFocused()
         name.performScrollTo().performTextClearance()
         compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.target_name_error)).assertExists()

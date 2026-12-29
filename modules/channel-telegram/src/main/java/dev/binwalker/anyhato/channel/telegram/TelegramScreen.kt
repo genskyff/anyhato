@@ -65,15 +65,15 @@ internal class TelegramDraft(config: TelegramConfig?) : ChannelForm {
     private val chatFocus = FocusRequester()
 
     override fun read(focus: Boolean, duplicate: (ChannelConfig) -> Boolean): ChannelConfig? {
-        chatProblem = chatError(chat.text.toString())
         tokenProblem = tokenError(token.text.toString())
-        if (chatProblem == null && tokenProblem == null) {
+        chatProblem = chatError(chat.text.toString())
+        if (tokenProblem == null && chatProblem == null) {
             val config = TelegramConfig(token.text.toString().trim(), chat.text.toString().trim())
             if (!duplicate(config)) return config
             chatProblem = CoreR.string.target_duplicate
         }
         if (focus) {
-            if (chatProblem != null) chatFocus.requestFocus() else tokenFocus.requestFocus()
+            if (tokenProblem != null) tokenFocus.requestFocus() else chatFocus.requestFocus()
         }
         return null
     }
@@ -109,19 +109,11 @@ internal class TelegramDraft(config: TelegramConfig?) : ChannelForm {
         }
         LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { reveal = false }
         Field(
-            "Chat ID",
-            chat,
-            chatFocus,
-            { tokenFocus.requestFocus() },
-            chatProblem?.let { stringResource(it) },
-            stringResource(R.string.chat_hint),
-        )
-        Spacer(Modifier.height(24.dp))
-        Field(
             "Bot Token",
             token,
             tokenFocus,
-            submit,
+            ImeAction.Next,
+            { chatFocus.requestFocus() },
             tokenProblem?.let { stringResource(it) },
             if (reveal) stringResource(R.string.token_visible)
             else stringResource(R.string.token_sample),
@@ -139,6 +131,16 @@ internal class TelegramDraft(config: TelegramConfig?) : ChannelForm {
                 color = c.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(24.dp))
+        Field(
+            "Chat ID",
+            chat,
+            chatFocus,
+            ImeAction.Done,
+            submit,
+            chatProblem?.let { stringResource(it) },
+            stringResource(R.string.chat_hint),
+        )
     }
 }
 
@@ -243,6 +245,7 @@ private fun Field(
     label: String,
     state: TextFieldState,
     request: FocusRequester,
+    imeAction: ImeAction,
     submit: () -> Unit,
     problem: String?,
     hint: String,
@@ -292,7 +295,7 @@ private fun Field(
                 KeyboardOptions(
                     keyboardType = if (secret) KeyboardType.Password else KeyboardType.Ascii,
                     autoCorrectEnabled = false,
-                    imeAction = if (secret) ImeAction.Done else ImeAction.Next,
+                    imeAction = imeAction,
                 )
             val decorator =
                 androidx.compose.foundation.text.input.TextFieldDecorator { inner ->
