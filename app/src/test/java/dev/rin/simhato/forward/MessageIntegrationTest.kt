@@ -17,9 +17,9 @@ class MessageIntegrationTest {
             SmsR.string.carrier_esim -> "%1\$s（eSIM）"
             SmsR.string.unknown_sender -> "未知发件人"
             SmsR.string.unknown_sim -> "未知 SIM"
-            SmsR.string.sms_time -> "短信时间"
+            SmsR.string.sms_time -> "短信中心时间"
             SmsR.string.received_time -> "接收时间"
-            SmsR.string.forward_time -> "转发时间"
+            SmsR.string.forward_time -> "开始转发"
             else -> error("unexpected label")
         }
 
@@ -48,9 +48,9 @@ class MessageIntegrationTest {
             ),
         )
         assertFalse(joined.contains("0000"))
-        assertTrue(joined.contains("*短信时间*  2026\\-12\\-27 14:32:03 UTC\\+08:00"))
+        assertTrue(joined.contains("*短信中心时间*  2026\\-12\\-27 14:32:03 UTC\\+08:00"))
         assertTrue(joined.contains("*接收时间*  2026\\-12\\-27 14:32:06 UTC\\+08:00"))
-        assertTrue(joined.contains("*转发时间*  2026\\-12\\-27 14:32:08 UTC\\+08:00"))
+        assertTrue(joined.contains("*开始转发*  2026\\-12\\-27 14:32:08 UTC\\+08:00"))
     }
 
     @Test

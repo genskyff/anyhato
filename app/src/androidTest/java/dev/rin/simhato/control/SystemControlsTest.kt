@@ -91,9 +91,9 @@ class SystemControlsTest {
         val cases =
             listOf(
                 listOf("zh", "Sim 鳩", "运行中", "发", "收"),
-                listOf("zh-TW", "Sim 鳩", "轉傳中", "發", "收"),
-                listOf("zh-Hant", "Sim 鳩", "轉傳中", "發", "收"),
-                listOf("ja", "Sim 鳩", "転送中", "送信", "受信"),
+                listOf("zh-TW", "Sim 鳩", "執行中", "發", "收"),
+                listOf("zh-Hant", "Sim 鳩", "執行中", "發", "收"),
+                listOf("ja", "Sim 鳩", "動作中", "送信", "受信"),
                 listOf("en", "SimHato", "Running", "From", "To"),
             )
         cases.forEach { (tag, name, running, from, to) ->
