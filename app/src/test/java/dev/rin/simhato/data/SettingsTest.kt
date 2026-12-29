@@ -1,0 +1,173 @@
+package dev.rin.simhato.data
+
+import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.settingsJson
+import dev.rin.simhato.channel.telegram.TelegramConfig
+import dev.rin.simhato.forward.*
+import org.junit.Assert.*
+import org.junit.Test
+
+class SettingsTest {
+    private val config = TelegramConfig("123456789:" + "A".repeat(35), "123454821")
+    private val other = TelegramConfig("123456780:" + "B".repeat(35), config.chatId)
+    private val a = SavedChannel("a", "个人", config)
+    private val b = SavedChannel("b", "备用", other)
+    private val ready = Settings(channels = listOf(a, b), agreed = true, enabled = true)
+    private val sms = IncomingSms("海雀快递", Sim(1, "测试"), 111L, "包裹已到")
+
+    @Test
+    fun oldConfigurationKeepsCredentialsConsentAndSwitchButHidesSenderByDefault() {
+        var writes = 0
+        val legacy =
+            """{"telegram":{"token":"${config.token}","chatId":"${config.chatId}"},"agreed":true,"enabled":true,"askedPhone":true}"""
+        val migrated = decodeSettings(legacy) { writes++ }
+        val again = decodeSettings(settingsJson.encodeToString(migrated)) { writes++ }
+        assertEquals(1, writes)
+        assertTrue(again.askedPhone && again.agreed && again.enabled)
+        assertFalse(again.showFullSender)
+        assertEquals(ReceiverDisplay.HIDDEN, again.receiverDisplay)
+        assertTrue(again.showStatus)
+        assertTrue(again.showStatusIcon)
+        assertFalse(again.askedNotifications)
+        assertEquals(config.token, (again.channels.single().config as TelegramConfig).token)
+        assertEquals("original", again.targetsFor(sms).single().route.id)
+        assertFalse(again.toString().contains(config.token))
+    }
+
+    @Test
+    fun notificationModesPreserveExistingPreferencesAndLeaveForwardingAlone() {
+        val shade = ready.copy(showStatusIcon = false)
+        assertEquals(NoticeMode.WITH_ICON, ready.noticeMode)
+        assertEquals(NoticeMode.SHADE_ONLY, shade.noticeMode)
+        for (current in listOf(ready, shade)) {
+            val off = current.copy(showStatus = false)
+            assertEquals(NoticeMode.OFF, off.noticeMode)
+            assertEquals(off, current.withNoticeMode(NoticeMode.OFF))
+            assertEquals(shade, off.withNoticeMode(NoticeMode.SHADE_ONLY))
+            assertEquals(ready, off.withNoticeMode(NoticeMode.WITH_ICON))
+        }
+    }
+
+    @Test
+    fun targetUniquenessUsesBothBotAndChatAndNotLastFourDigits() {
+        assertNotNull(ready.channelProblem(SavedChannel("c", "同目标", config)))
+        assertNotNull(
+            ready.channelProblem(
+                SavedChannel(
+                    "c",
+                    "相同 Bot",
+                    TelegramConfig("123456789:" + "B".repeat(35), config.chatId),
+                ),
+            ),
+        )
+        assertNull(
+            ready.channelProblem(
+                SavedChannel("c", "其他账号", TelegramConfig(config.token, "987654821")),
+            ),
+        )
+        assertNull(ready.channelProblem(b))
+        assertEquals(2, ready.targetsFor(sms).size)
+        assertTrue(ready.copy(agreed = false).targetsFor(sms).isEmpty())
+        assertTrue(ready.copy(enabled = false).targetsFor(sms).isEmpty())
+        assertFalse(ready.removeChannel("a").removeChannel("b").enabled)
+    }
+
+    @Test
+    fun filterAndTargetSwitchesRoundTripWithoutBroadeningRoutes() {
+        val child =
+            FilterGroup(listOf(TextCondition(MatchField.BODY, "包裹|到站", regex = true)), Logic.ANY)
+        val rule = Rule("id", "物流", setOf("a", "b"), setOf(1), FilterGroup(listOf(child)))
+        val state =
+            ready
+                .save(a.copy(enabled = false))
+                .save(rule)
+                .copy(
+                    showFullSender = true,
+                    receiverDisplay = ReceiverDisplay.MASKED,
+                    showStatus = false,
+                    showStatusIcon = false,
+                    askedNotifications = true,
+                )
+        val encoded = settingsJson.encodeToString(state)
+        assertTrue(encoded.contains("\"LAST_FOUR\""))
+        val restored = decodeSettings(encoded) { error("unexpected migration") }
+        assertEquals(rule, restored.rules.single())
+        assertTrue(restored.showFullSender)
+        assertEquals(ReceiverDisplay.MASKED, restored.receiverDisplay)
+        assertFalse(restored.recordReceiver)
+        assertFalse(restored.showStatus)
+        assertFalse(restored.showStatusIcon)
+        assertTrue(restored.askedNotifications)
+        assertEquals(listOf("b"), restored.targetsFor(sms).map { it.route.id })
+        assertThrows(IllegalArgumentException::class.java) { restored.removeChannel("a") }
+        assertTrue(restored.targetsFor(IncomingSms("A", Sim(1, "测试"), 111, "hello")).isEmpty())
+    }
+
+    private fun migrateTargetSlots(settings: Settings): Settings {
+        val source =
+            settingsJson
+                .encodeToString(settings)
+                .replace(
+                    "\"id\":\"a\"",
+                    "\"id\":\"a\",\"slots\":[1]",
+                )
+        var writes = 0
+        val migrated = decodeSettings(source) { writes++ }
+        val again = decodeSettings(settingsJson.encodeToString(migrated)) { writes++ }
+        assertEquals(1, writes)
+        assertFalse(again.recordReceiver)
+        return again
+    }
+
+    @Test
+    fun legacyTargetLimitsBecomeVisibleRulesEvenWhenExistingRulesAreOff() {
+        val off = Rule("off", "个人", setOf("b"), enabled = false)
+        val migrated = migrateTargetSlots(ready.save(off))
+        assertTrue(migrated.agreed && migrated.enabled)
+        assertEquals(3, migrated.rules.map { it.name }.distinct().size)
+        assertEquals(off, migrated.rules.first())
+        assertEquals(listOf(a.id, b.id), migrated.targetsFor(sms).map { it.id })
+        assertEquals(
+            listOf(b.id),
+            migrated.targetsFor(IncomingSms("A", Sim(2, "test"), 12, "短信")).map { it.id },
+        )
+        assertEquals(
+            listOf(b.id),
+            migrated.targetsFor(IncomingSms("A", Sim(null, ""), 12, "短信")).map { it.id },
+        )
+    }
+
+    @Test
+    fun migrationPreservesMixedIntersectionsAndDoesNotActivateAnImpossibleRoute() {
+        val filter = FilterGroup(listOf(TextCondition(MatchField.BODY, "包裹")))
+        val mixed = Rule("rule", "物流", setOf("a", "b"), setOf(1, 2), filter)
+        val migrated = migrateTargetSlots(ready.save(mixed))
+        assertEquals(2, migrated.rules.size)
+        assertEquals(listOf(a.id, b.id), migrated.targetsFor(sms).map { it.id })
+        assertEquals(
+            listOf(b.id),
+            migrated.targetsFor(IncomingSms("B", Sim(2, ""), 4, "包裹")).map { it.id },
+        )
+        assertTrue(migrated.targetsFor(IncomingSms("B", Sim(2, ""), 4, "其他")).isEmpty())
+        val impossible =
+            migrateTargetSlots(ready.save(mixed.copy(targets = setOf("a"), slots = setOf(2))))
+        assertFalse(impossible.enabled || impossible.agreed || impossible.rules.single().enabled)
+        assertTrue(impossible.targetsFor(sms).isEmpty())
+    }
+
+    @Test
+    fun subscriptionChoicesAndReceiverOptInRoundTrip() {
+        val rule = Rule("r", "家庭", setOf("b"), subscriptions = mapOf(10 to "A", 20 to "B"))
+        val state = ready.save(rule).copy(recordReceiver = true)
+        val current =
+            decodeSettings(settingsJson.encodeToString(state)) { error("already migrated") }
+        assertEquals(rule, current.rules.single())
+        assertTrue(current.recordReceiver)
+        assertEquals(ReceiverDisplay.HIDDEN, current.receiverDisplay)
+        assertTrue(current.targetsFor(sms).isEmpty())
+        assertEquals(
+            listOf(b.id),
+            current.targetsFor(IncomingSms("B", Sim(2, "test", true, 10), 22, "Hi")).map { it.id },
+        )
+    }
+}
