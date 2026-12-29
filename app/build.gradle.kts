@@ -1,13 +1,13 @@
 plugins {
     alias(libs.plugins.android.application)
-    id("simhato.android")
+    id("anyhato.android")
 }
 
 android {
-    namespace = "dev.rin.simhato"
+    namespace = "dev.binwalker.anyhato"
 
     defaultConfig {
-        applicationId = "dev.rin.simhato"
+        applicationId = "dev.binwalker.anyhato"
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

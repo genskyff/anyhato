@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Sim 鳩</string>
     <string name="start">オン</string>
     <string name="open_setup">設定</string>
     <string name="first_title">3 ステップで転送を開始</string>
@@ -34,7 +33,7 @@
     <string name="preferences">転送設定</string>
     <string name="permissions">権限とアクセス</string>
     <string name="help_link">画面ロック中の転送とバックグラウンド動作について</string>
-    <string name="local_privacy">Sim 鳩 は利用データを収集せず、指定先にのみ転送します。履歴は端末内にのみ保存し、本文や認証情報は記録しません</string>
+    <string name="local_privacy">%1$s は利用データを収集せず、指定先にのみ転送します。履歴は端末内にのみ保存し、本文や認証情報は記録しません</string>
     <string name="guide_title">バックグラウンド動作の設定</string>
     <string name="guide_intro">設定は端末によって異なります。ない項目は飛ばしてください</string>
     <string name="guide_background">バックグラウンドでの実行を許可</string>

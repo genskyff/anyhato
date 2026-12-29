@@ -1,0 +1,181 @@
+package dev.binwalker.anyhato.data
+
+import android.content.Context
+import dev.binwalker.anyhato.R
+import dev.binwalker.anyhato.channel.ChannelConfig
+import dev.binwalker.anyhato.channel.SavedChannel
+import dev.binwalker.anyhato.core.R as CoreR
+import dev.binwalker.anyhato.forward.*
+import dev.binwalker.anyhato.forward.Target
+import kotlinx.serialization.Polymorphic
+import kotlinx.serialization.Serializable
+
+internal enum class NoticeMode {
+    OFF,
+    SHADE_ONLY,
+    WITH_ICON;
+
+    val showIcon
+        get() = this == WITH_ICON
+}
+
+@Serializable
+internal data class Settings(
+    val channels: List<SavedChannel> = emptyList(),
+    val rules: List<@Polymorphic SourceRule> = emptyList(),
+    val profiles: List<@Polymorphic SourceProfile> = emptyList(),
+    val showStatus: Boolean = true,
+    val showStatusIcon: Boolean = true,
+    val askedNotifications: Boolean = false,
+    val acceptedSources: Set<String> = emptySet(),
+    val enabled: Boolean = false,
+    val templates: List<MessageTemplate> = emptyList(),
+) {
+    val agreed
+        get() = acceptedSources.isNotEmpty()
+
+    fun profile(source: Source) =
+        profiles.singleOrNull { it.sourceId == source.id } ?: source.defaultProfile
+
+    fun updateProfile(source: Source, transform: (SourceProfile) -> SourceProfile): Settings {
+        val changed = transform(profile(source))
+        require(changed.sourceId == source.id)
+        return copy(profiles = profiles.replacing(changed) { it.sourceId })
+    }
+
+    fun accept(sourceId: String, allow: Boolean, startIfFirst: Boolean = false): Settings {
+        val accepted = if (allow) acceptedSources + sourceId else acceptedSources - sourceId
+        // 同意另一个来源不能顺带恢复用户暂停的转发。
+        val start = allow && startIfFirst && !agreed
+        return copy(
+            acceptedSources = accepted,
+            enabled = start || (enabled && accepted.isNotEmpty()),
+        )
+    }
+
+    val noticeMode: NoticeMode
+        get() =
+            when {
+                !showStatus -> NoticeMode.OFF
+                showStatusIcon -> NoticeMode.WITH_ICON
+                else -> NoticeMode.SHADE_ONLY
+            }
+
+    fun withNoticeMode(mode: NoticeMode): Settings =
+        if (mode == NoticeMode.OFF) copy(showStatus = false)
+        else copy(showStatus = true, showStatusIcon = mode.showIcon)
+
+    fun targetsFor(event: SourceEvent, source: Source = event.source): List<SavedChannel> {
+        if (!enabled || event.source.id !in acceptedSources) return emptyList()
+        val ids = matchingTargets(event, channels.map { it.route }, rules, source)
+        return channels.filter { it.id in ids }
+    }
+
+    fun deliveryTargets(
+        context: Context,
+        event: SourceEvent,
+        source: Source = event.source,
+    ): List<Target> =
+        targetsFor(event, source).map { saved ->
+            val type = saved.config.channel
+            val channel = ForwardChannel { parts ->
+                if (!type.granted(context)) Failure.Permission
+                else saved.config.open(context).send(parts)
+            }
+            Target(
+                saved.route,
+                channel,
+                patternFor(saved, source),
+                type.requiresNetwork,
+                type.templateFormat,
+            )
+        }
+
+    fun patternFor(channel: SavedChannel, source: Source): String? {
+        val id = channel.templateIds[source.id] ?: return null
+        // 仅未指定模板时使用内置格式，失效的引用不能意外发出正文。
+        val pattern =
+            templates
+                .singleOrNull { it.id == id && it.matches(source.id, channel.config.channel.id) }
+                ?.pattern
+        return pattern?.takeIf { source.patternError(it) == null }.orEmpty()
+    }
+
+    fun save(template: MessageTemplate, registry: Registry = installed): Settings {
+        val source = registry.sources.getValue(template.sourceId)
+        require(template.channelType in registry.channels)
+        require(
+            templates.none {
+                it.id == template.id && !it.matches(template.sourceId, template.channelType)
+            },
+        )
+        require(
+            template.nameProblem(templates) == null &&
+                source.patternError(template.pattern) == null,
+        )
+        return copy(templates = templates.replacing(template) { it.id })
+    }
+
+    fun removeTemplate(id: String): Settings {
+        require(channels.none { id in it.templateIds.values })
+        return copy(templates = templates.filterNot { it.id == id })
+    }
+
+    fun nameProblem(id: String, name: String): Int? =
+        when {
+            name.isBlank() || name.length > 24 -> R.string.target_name_error
+            channels.any { it.id != id && it.name == name } -> R.string.target_duplicate_name
+            else -> null
+        }
+
+    fun duplicateTarget(id: String, config: ChannelConfig) = channels.any {
+        it.id != id && it.config.channel.id == config.channel.id && it.config.sameTarget(config)
+    }
+
+    fun channelProblem(channel: SavedChannel): Int? =
+        nameProblem(channel.id, channel.name)
+            ?: CoreR.string.target_duplicate.takeIf {
+                duplicateTarget(channel.id, channel.config)
+            }
+
+    fun save(channel: SavedChannel): Settings {
+        require(channelProblem(channel) == null)
+        require(
+            channel.templateIds.all { (source, id) ->
+                templates.any { it.id == id && it.matches(source, channel.config.channel.id) }
+            },
+        )
+        val changed = channels.replacing(channel) { it.id }
+        return copy(channels = changed)
+    }
+
+    fun removeChannel(id: String): Settings {
+        require(rules.none { id in it.targets })
+        val kept = channels.filterNot { it.id == id }
+        return if (kept.isEmpty())
+            copy(channels = kept, acceptedSources = emptySet(), enabled = false)
+        else copy(channels = kept)
+    }
+
+    fun save(rule: SourceRule): Settings {
+        require(rule.name.isNotBlank() && rule.name.length <= 24)
+        require(
+            rule.targets.isNotEmpty() && rule.targets.all { id -> channels.any { it.id == id } },
+        )
+        require(rule.isValid())
+        return copy(rules = rules.replacing(rule) { it.source.id to it.id })
+    }
+
+    private fun <T, K> List<T>.replacing(item: T, key: (T) -> K): List<T> {
+        val index = indexOfFirst { key(it) == key(item) }
+        return if (index < 0) this + item else toMutableList().also { it[index] = item }
+    }
+}
+
+internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int? =
+    when {
+        name.isBlank() || name.length > 24 -> R.string.template_name_error
+        templates.any { it.id != id && it.matches(sourceId, channelType) && it.name == name } ->
+            R.string.template_duplicate
+        else -> null
+    }

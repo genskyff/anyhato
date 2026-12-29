@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Sim 鳩</string>
     <string name="start">开启</string>
     <string name="open_setup">配置</string>
     <string name="first_title">三步开启转发</string>
@@ -34,7 +33,7 @@
     <string name="preferences">转发设置</string>
     <string name="permissions">权限与访问</string>
     <string name="help_link">查看锁屏转发与后台运行建议</string>
-    <string name="local_privacy">Sim 鳩 不收集使用数据，只向指定目标转发消息。日志仅存本机，不含正文或凭据</string>
+    <string name="local_privacy">%1$s 不收集使用数据，只向指定目标转发消息。日志仅存本机，不含正文或凭据</string>
     <string name="guide_title">后台运行指南</string>
     <string name="guide_intro">设置因设备而异，找不到的选项可跳过</string>
     <string name="guide_background">允许后台运行</string>

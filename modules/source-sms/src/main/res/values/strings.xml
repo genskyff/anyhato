@@ -173,7 +173,7 @@
     <string name="record_receiver_hint">Record numbers in new entries for filtering</string>
     <string name="not_granted">Not allowed</string>
     <string name="guide_service">Check business messages</string>
-    <string name="guide_service_hint">If only business messages are missing, check their type. Service messages and RCS use data. SimHato forwards SMS only</string>
+    <string name="guide_service_hint">If only business messages are missing, check their type. Service messages and RCS use data. Only SMS is forwarded</string>
     <string name="guide_protection">Verification code protection can stay on. Senders may not switch to SMS if you turn off service messages</string>
     <string name="guide_service_path">Try turning off “Service messages” in your messaging app’s settings</string>
 </resources>

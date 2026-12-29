@@ -1,5 +1,4 @@
 <resources>
-    <string name="app_name">Sim 鳩</string>
     <string name="start">開啟</string>
     <string name="open_setup">設定</string>
     <string name="first_title">三步開啟轉傳</string>
@@ -34,7 +33,7 @@
     <string name="preferences">轉傳設定</string>
     <string name="permissions">權限與存取</string>
     <string name="help_link">查看鎖定螢幕轉傳與背景執行建議</string>
-    <string name="local_privacy">Sim 鳩 不收集使用資料，只將訊息轉傳至指定目標。紀錄只存於本機，不含訊息內容或憑證</string>
+    <string name="local_privacy">%1$s 不收集使用資料，只將訊息轉傳至指定目標。紀錄只存於本機，不含訊息內容或憑證</string>
     <string name="guide_title">背景執行指南</string>
     <string name="guide_intro">設定依裝置而異，找不到的選項可略過</string>
     <string name="guide_background">允許在背景執行</string>

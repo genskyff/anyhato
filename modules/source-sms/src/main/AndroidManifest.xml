@@ -8,7 +8,7 @@
 
     <application>
         <receiver
-            android:name="dev.rin.simhato.forward.SmsReceiver"
+            android:name="dev.binwalker.anyhato.forward.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>

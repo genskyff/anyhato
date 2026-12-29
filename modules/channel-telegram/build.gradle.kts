@@ -1,9 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
-    id("simhato.android")
+    id("anyhato.android")
 }
 
-android { namespace = "dev.rin.simhato.channel.telegram" }
+android { namespace = "dev.binwalker.anyhato.channel.telegram" }
 
 dependencies {
     api(project(":core"))

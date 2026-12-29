@@ -1,9 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
-    id("simhato.android")
+    id("anyhato.android")
 }
 
-android { namespace = "dev.rin.simhato.source.sms" }
+android { namespace = "dev.binwalker.anyhato.source.sms" }
 
 dependencies {
     api(project(":core"))

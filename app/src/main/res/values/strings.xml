@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">SimHato</string>
+    <string name="app_name" translatable="false">AnyHato</string>
     <string name="start">Start</string>
     <string name="open_setup">Set up</string>
     <string name="first_title">Start in 3 steps</string>
@@ -34,7 +34,7 @@
     <string name="preferences">Forwarding</string>
     <string name="permissions">Permissions and access</string>
     <string name="help_link">Tips for forwarding in the background and while locked</string>
-    <string name="local_privacy">SimHato collects no usage data. Messages go only to your chosen destinations. History stays on this device and excludes content and credentials</string>
+    <string name="local_privacy">%1$s collects no usage data. Messages go only to your chosen destinations. History stays on this device and excludes content and credentials</string>
     <string name="guide_title">Background activity guide</string>
     <string name="guide_intro">Settings vary by device. Skip missing options</string>
     <string name="guide_background">Allow background activity</string>
@@ -72,7 +72,7 @@
     <string name="logs_deleted">Forwarding history cleared</string>
     <string name="delete_logs_failed">Could not clear history. Try again</string>
     <string name="clear_data">Clear all app data</string>
-    <string name="clear_data_hint">SimHato will stop forwarding, close and permanently erase history, rules, destinations, templates, credentials and settings. Setup and permissions will be required again. Original content and forwarded messages stay</string>
+    <string name="clear_data_hint">The app will stop forwarding, close and permanently erase history, rules, destinations, templates, credentials and settings. Setup and permissions will be required again. Original content and forwarded messages stay</string>
     <string name="clear_and_exit">Clear and exit</string>
     <string name="clear_data_failed">Could not clear data. Try again from App info</string>
     <string name="notice_shade_channel">Forwarding status (without icon)</string>

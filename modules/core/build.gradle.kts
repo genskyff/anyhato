@@ -1,9 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
-    id("simhato.android")
+    id("anyhato.android")
 }
 
-android { namespace = "dev.rin.simhato.core" }
+android { namespace = "dev.binwalker.anyhato.core" }
 
 dependencies {
     api(platform(libs.androidx.compose.bom))

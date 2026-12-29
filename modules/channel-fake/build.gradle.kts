@@ -1,9 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
-    id("simhato.android")
+    id("anyhato.android")
 }
 
-android { namespace = "dev.rin.simhato.channel.fake" }
+android { namespace = "dev.binwalker.anyhato.channel.fake" }
 
 dependencies {
     api(project(":core"))
