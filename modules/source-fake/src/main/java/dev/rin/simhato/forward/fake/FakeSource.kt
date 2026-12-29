@@ -29,7 +29,7 @@ object FakeSource : Source {
             },
         )
 
-    override fun defaultTemplate(text: (Int) -> String) = "{{value}}"
+    override fun defaultTemplate(format: TemplateFormat, text: (Int) -> String) = "{{value}}"
 
     suspend fun emit(host: EventHost, value: String, topic: String = "test") {
         host.submit(id) { FakeEvent(value, topic) }
@@ -80,11 +80,15 @@ data class FakeProfile(val upper: Boolean = false) : SourceProfile {
     override val sourceId
         get() = FakeSource.id
 
-    private fun render(pattern: String, value: String) =
+    private fun TemplateFormat.render(pattern: String, value: String) =
         renderTemplate(pattern) { if (upper) value.uppercase() else value }
 
-    override fun preview(example: Int, pattern: String, text: (Int) -> String) =
-        render(pattern, "sample")
+    override fun preview(
+        example: Int,
+        pattern: String,
+        format: TemplateFormat,
+        text: (Int) -> String,
+    ) = format.render(pattern, "sample")
 
     override fun prepare(context: Context, event: SourceEvent): PreparedEvent {
         val message = event as FakeEvent
@@ -92,8 +96,11 @@ data class FakeProfile(val upper: Boolean = false) : SourceProfile {
             FakeDetails(message.topic),
             System.currentTimeMillis(),
             ZoneOffset.UTC,
-        ) { _, pattern ->
-            render(pattern ?: FakeSource.defaultTemplate(context::getString), message.value)
+        ) { _, pattern, format ->
+            format.render(
+                pattern ?: FakeSource.defaultTemplate(format, context::getString),
+                message.value,
+            )
         }
     }
 }

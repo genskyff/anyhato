@@ -8,9 +8,22 @@ import kotlinx.serialization.Serializable
 data class MessageTemplate(
     val id: String,
     val sourceId: String,
+    val channelType: String,
     val name: String,
     val pattern: String,
-)
+) {
+    fun matches(source: String, channel: String) = sourceId == source && channelType == channel
+}
+
+class TemplateFormat(val supportsBold: Boolean = false, val supportsSpoilers: Boolean = false) {
+    fun bold(value: String) = if (supportsBold) "*$value*" else value
+
+    fun spoiler(value: String) = if (supportsSpoilers) "||$value||" else value
+
+    companion object {
+        val Plain = TemplateFormat()
+    }
+}
 
 interface TemplateVariable {
     val token: String
@@ -35,7 +48,10 @@ fun Source.patternError(pattern: String): Int? =
 private val fragment = Regex("""${marker.pattern}|\r\n?|\n|\|\||\*""")
 private val emphasis = Regex("""\*[^*\r\n]+\*""")
 
-fun renderTemplate(pattern: String, valueOf: (String) -> String?): List<MessagePart> = buildList {
+fun TemplateFormat.renderTemplate(
+    pattern: String,
+    valueOf: (String) -> String?,
+): List<MessagePart> = buildList {
     val line = mutableListOf<MessagePart>()
     var hasVariable = false
     var populated = false
@@ -68,9 +84,12 @@ fun renderTemplate(pattern: String, valueOf: (String) -> String?): List<MessageP
             "\n",
             "\r",
             "\r\n" -> finishLine()
-            "*" -> if (bold || emphasis.matchesAt(pattern, pos)) bold = !bold else append(mark)
+            "*" ->
+                if (supportsBold && (bold || emphasis.matchesAt(pattern, pos))) bold = !bold
+                else append(mark)
             "||" ->
-                if (spoiler || pattern.indexOf(mark, start) > start) spoiler = !spoiler
+                if (supportsSpoilers && (spoiler || pattern.indexOf(mark, start) > start))
+                    spoiler = !spoiler
                 else append(mark)
             else -> {
                 hasVariable = true

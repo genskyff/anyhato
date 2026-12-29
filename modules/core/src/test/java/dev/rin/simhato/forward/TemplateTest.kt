@@ -7,6 +7,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class TemplateTest {
+    private val rich = TemplateFormat(supportsBold = true, supportsSpoilers = true)
+
     private class Example(override val id: String) : Source {
         override val title = 0
         override val icon = 0
@@ -25,7 +27,7 @@ class TemplateTest {
                 },
             )
 
-        override fun defaultTemplate(text: (Int) -> String) = "{{value}}"
+        override fun defaultTemplate(format: TemplateFormat, text: (Int) -> String) = "{{value}}"
 
         override fun register(builder: SerializersModuleBuilder) = Unit
     }
@@ -52,7 +54,7 @@ class TemplateTest {
     fun missingLinesAreDroppedAndUserContentCannotInvokeAnotherVariable() {
         val literal = "*hello* {{to}}\n{{sender}}"
         val parts =
-            renderTemplate("*A* {{missing}}\r\n*B* {{value}}\n\n{{value}}") {
+            rich.renderTemplate("*A* {{missing}}\r\n*B* {{value}}\n\n{{value}}") {
                 if (it == "{{value}}") literal else null
             }
         assertEquals("B $literal\n\n$literal", parts.joinToString("") { it.value })
@@ -61,10 +63,24 @@ class TemplateTest {
     }
 
     @Test
+    fun onlySupportedFormattingIsInterpreted() {
+        fun render(format: TemplateFormat) = format.renderTemplate("*A* ||{{value}}||") { "*B*" }
+        val plain = render(TemplateFormat.Plain)
+        assertEquals("*A* ||*B*||", plain.joinToString("") { it.value })
+        assertTrue(plain.none { it.bold || it.spoiler })
+        val bold = render(TemplateFormat(supportsBold = true))
+        assertEquals("A ||*B*||", bold.joinToString("") { it.value })
+        assertEquals("A", bold.single { it.bold }.value)
+        val hidden = render(TemplateFormat(supportsSpoilers = true))
+        assertEquals("*A* *B*", hidden.joinToString("") { it.value })
+        assertEquals("*B*", hidden.single { it.spoiler }.value)
+    }
+
+    @Test
     fun spoilersCanWrapBoldVariablesAndSpanLinesWithoutParsingValues() {
         val payload = "A||B *raw*\n{{other}}"
         val parts =
-            renderTemplate("||*{{value}}*\r\n{{missing}}\ntext|| *a ||b|| c*") {
+            rich.renderTemplate("||*{{value}}*\r\n{{missing}}\ntext|| *a ||b|| c*") {
                 if (it == "{{value}}") payload else null
             }
         assertEquals("$payload\ntext a b c", parts.joinToString("") { it.value })
@@ -74,7 +90,7 @@ class TemplateTest {
 
     @Test
     fun unpairedPipesStayLiteralAndMissingSpoilersLeaveNoMarkers() {
-        val parts = renderTemplate("||{{missing}}||\nA | B ||C|D|| E ||") { null }
+        val parts = rich.renderTemplate("||{{missing}}||\nA | B ||C|D|| E ||") { null }
         assertEquals("A | B C|D E ||", parts.joinToString("") { it.value })
         assertEquals("C|D", parts.single { it.spoiler }.value)
     }
@@ -142,8 +158,8 @@ class TemplateTest {
                 },
                 0,
                 ZoneOffset.UTC,
-            ) { _, pattern ->
-                renderTemplate(pattern ?: "original") { null }
+            ) { _, pattern, format ->
+                format.renderTemplate(pattern ?: "original") { null }
             }
         val channel = ForwardChannel { msg ->
             sent += msg.joinToString("") { it.value }

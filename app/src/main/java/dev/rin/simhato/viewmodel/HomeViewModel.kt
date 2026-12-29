@@ -138,11 +138,21 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
 
     private var templateDraft: TemplateDraft? = null
 
-    suspend fun editTemplate(sourceId: String, id: String?): TemplateDraft {
-        templateDraft?.let { if (it.source.id == sourceId && it.original?.id == id) return it }
+    suspend fun editTemplate(sourceId: String, channelType: String, id: String?): TemplateDraft {
+        templateDraft?.let {
+            if (it.source.id == sourceId && it.channel.id == channelType && it.original?.id == id)
+                return it
+        }
         val source = registry.sources.getValue(sourceId)
         val saved = controls.settings()
-        return TemplateDraft(source, id, saved, app::getString).also { templateDraft = it }
+        return TemplateDraft(
+                source,
+                registry.channels.getValue(channelType),
+                id,
+                saved,
+                app::getString,
+            )
+            .also { templateDraft = it }
     }
 
     fun discardDraft() {

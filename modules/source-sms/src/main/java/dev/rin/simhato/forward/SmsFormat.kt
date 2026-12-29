@@ -26,19 +26,20 @@ internal enum class SmsVariable(@StringRes override val title: Int) : TemplateVa
 private val stamp = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss 'UTC'xxx", Locale.ROOT)
 private val variables = SmsVariable.entries.associateBy { it.token }
 
-internal fun defaultSmsTemplate(text: (Int) -> String): String = buildString {
-    fun line(label: Int, variable: SmsVariable) {
-        append('*').append(text(label)).append("*  ").appendLine(variable.token)
+internal fun defaultSmsTemplate(format: TemplateFormat, text: (Int) -> String): String =
+    buildString {
+        fun line(label: Int, variable: SmsVariable) {
+            append(format.bold(text(label))).append("  ").appendLine(variable.token)
+        }
+        line(R.string.log_from, SmsVariable.FROM)
+        line(R.string.log_to, SmsVariable.TO)
+        appendLine()
+        line(R.string.sms_time, SmsVariable.SMS_TIME)
+        line(R.string.received_time, SmsVariable.RECEIVED_TIME)
+        line(R.string.forward_time, SmsVariable.FORWARDED_TIME)
+        appendLine()
+        append(format.spoiler(SmsVariable.BODY.token))
     }
-    line(R.string.log_from, SmsVariable.FROM)
-    line(R.string.log_to, SmsVariable.TO)
-    appendLine()
-    line(R.string.sms_time, SmsVariable.SMS_TIME)
-    line(R.string.received_time, SmsVariable.RECEIVED_TIME)
-    line(R.string.forward_time, SmsVariable.FORWARDED_TIME)
-    appendLine()
-    append("||").append(SmsVariable.BODY.token).append("||")
-}
 
 private class SmsValues(private val sms: ForwardMessage, private val text: (Int) -> String) {
     private fun time(ms: Long) = stamp.format(Instant.ofEpochMilli(ms).atZone(sms.zone))
@@ -76,10 +77,11 @@ private class SmsValues(private val sms: ForwardMessage, private val text: (Int)
 fun formatSms(
     message: ForwardMessage,
     text: (Int) -> String,
+    format: TemplateFormat,
     pattern: String? = null,
 ): List<MessagePart> {
     val values = SmsValues(message, text)
-    return renderTemplate(pattern ?: defaultSmsTemplate(text)) { token ->
+    return format.renderTemplate(pattern ?: defaultSmsTemplate(format, text)) { token ->
         values.get(variables.getValue(token))
     }
 }

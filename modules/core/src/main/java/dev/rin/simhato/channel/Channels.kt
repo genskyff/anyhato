@@ -9,6 +9,7 @@ import dev.rin.simhato.forward.Failure
 import dev.rin.simhato.forward.ForwardChannel
 import dev.rin.simhato.forward.PermissionUse
 import dev.rin.simhato.forward.Route
+import dev.rin.simhato.forward.TemplateFormat
 import dev.rin.simhato.forward.granted
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
@@ -17,6 +18,9 @@ import kotlinx.serialization.modules.SerializersModuleBuilder
 interface Channel {
     val id: String
     @get:StringRes val title: Int
+    val templateFormat: TemplateFormat
+        get() = TemplateFormat.Plain
+
     val permissions: List<PermissionUse>
         get() = emptyList()
 

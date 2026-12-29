@@ -96,7 +96,7 @@
     <string name="templates">消息模板</string>
     <string name="template_selection">消息模板</string>
     <string name="template_builtin">内置模板</string>
-    <string name="template_builtin_hint">在转发目标中选择模板</string>
+    <string name="template_builtin_hint">按来源和渠道类型分组，每个目标可单独选择模板</string>
     <string name="template_count">自定义模板 %1$d 个</string>
     <string name="template_add">添加模板</string>
     <string name="template_edit">编辑模板</string>
@@ -119,10 +119,13 @@
     <string name="template_variables">插入变量</string>
     <string name="template_more">更多变量</string>
     <string name="template_fewer">收起</string>
-    <string name="template_hint">用 *文字* 加粗，用 ||文字|| 隐藏。行内变量都为空时省略该行</string>
+    <string name="template_hint">用 *文字* 加粗，||文字|| 隐藏。变量全空的行会省略</string>
+    <string name="template_hidden_hint">用 ||文字|| 隐藏。行内变量都为空时省略该行</string>
+    <string name="template_bold_hint">用 *文字* 加粗。行内变量都为空时省略该行</string>
+    <string name="template_plain_hint">仅支持纯文本。行内变量都为空时省略该行</string>
     <string name="template_preview">预览</string>
     <string name="template_sample_hint">使用示例数据和当前转发设置</string>
-    <string name="template_spoiler_hint">使用示例数据和当前转发设置，点按遮罩可查看，再点可隐藏</string>
+    <string name="template_spoiler_hint">示例使用当前设置。点按遮罩查看，再点隐藏</string>
     <string name="template_preview_empty">此示例生成的消息为空，不会发送</string>
     <string name="template_from_builtin">从内置模板创建</string>
     <string name="inactive_source">未启用</string>

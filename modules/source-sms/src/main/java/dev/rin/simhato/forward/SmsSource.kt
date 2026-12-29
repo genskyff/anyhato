@@ -60,7 +60,8 @@ object SmsSource : Source {
     override val variables: List<TemplateVariable> = SmsVariable.entries
     override val examples = listOf(R.string.sample_sms, R.string.sample_local_sms)
 
-    override fun defaultTemplate(text: (Int) -> String) = defaultSmsTemplate(text)
+    override fun defaultTemplate(format: TemplateFormat, text: (Int) -> String) =
+        defaultSmsTemplate(format, text)
 
     override fun register(builder: SerializersModuleBuilder) {
         builder.polymorphic(SourceProfile::class) { subclass(SmsProfile::class) }
@@ -114,7 +115,12 @@ data class SmsProfile(
     override val sourceId
         get() = SmsSource.id
 
-    override fun preview(example: Int, pattern: String, text: (Int) -> String): List<MessagePart> {
+    override fun preview(
+        example: Int,
+        pattern: String,
+        format: TemplateFormat,
+        text: (Int) -> String,
+    ): List<MessagePart> {
         val local = example == R.string.sample_local_sms
         val now = java.time.Instant.parse("2026-12-27T06:32:06Z").toEpochMilli()
         val sample =
@@ -127,7 +133,7 @@ data class SmsProfile(
                 java.time.ZoneOffset.ofHours(8),
             )
         return prepare(sample, text, "+1 202-555-0198", if (local) Sim(1, "Sora") else null)
-            .render(now + 1000, pattern)
+            .render(now + 1000, pattern, format)
     }
 
     override fun prepare(context: Context, event: SourceEvent): PreparedEvent {
@@ -158,7 +164,7 @@ data class SmsProfile(
                 senderSim?.number,
             )
         val number = receiverDisplay.format(receiver)
-        return PreparedEvent(details, sms.receivedAt, sms.zone) { now, pattern ->
+        return PreparedEvent(details, sms.receivedAt, sms.zone) { now, pattern, format ->
             formatSms(
                 ForwardMessage(
                     sms.sender,
@@ -173,6 +179,7 @@ data class SmsProfile(
                     senderSim,
                 ),
                 text,
+                format,
                 pattern,
             )
         }

@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.R
 import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.forward.Delivery
 import dev.rin.simhato.forward.Destination
@@ -237,7 +238,13 @@ class AppStoreTest {
         val context = smsContext()
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
         val template =
-            MessageTemplate("short", "sms", "Metadata", "{{sender_number}} → {{receiver_sim}}")
+            MessageTemplate(
+                "short",
+                "sms",
+                Telegram.id,
+                "Metadata",
+                "{{sender_number}} → {{receiver_sim}}",
+            )
         val token = "123456789:" + "A".repeat(35)
         val first =
             SavedChannel(
@@ -274,7 +281,7 @@ class AppStoreTest {
                         sent[plan.route.id] = parts.joinToString("") { it.value }
                         null
                     }
-                    Target(plan.route, fake, plan.pattern)
+                    Target(plan.route, fake, plan.pattern, format = plan.format)
                 }
             val event = settings.profile(sms.source).prepare(context, sms)
             Delivery(reader.history, event, targets).send(2000)

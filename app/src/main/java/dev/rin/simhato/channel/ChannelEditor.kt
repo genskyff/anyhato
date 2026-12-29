@@ -30,14 +30,25 @@ internal class ChannelDraft(
     registry: Registry,
     text: (Int) -> String,
 ) {
-    val sources = registry.sources.values
+    val original = id?.let { key -> settings.channels.find { it.id == key } }
+    val sources =
+        registry.sources.values.filter { source ->
+            !settings.agreed ||
+                source.id in settings.acceptedSources ||
+                source.id in original?.templateIds.orEmpty() ||
+                settings.templates.any { it.matches(source.id, type) }
+        }
     val automaticSources = sources.filter { source ->
         source.id in settings.acceptedSources &&
             source.sendAllWithoutRules &&
             settings.rules.none { it.source.id == source.id && it.enabled }
     }
-    val original = id?.let { key -> settings.channels.find { it.id == key } }
-    val usedBy = settings.rules.filter { id in it.targets }.map { it.name }
+    val usedBy =
+        settings.rules
+            .filter { id in it.targets }
+            .map {
+                if (registry.sources.size == 1) it.name else text(it.source.title) + " · " + it.name
+            }
     private val key = original?.id ?: UUID.randomUUID().toString()
     val channel = registry.channels.getValue(type)
 
@@ -58,12 +69,15 @@ internal class ChannelDraft(
         private set
 
     fun select(source: Source, id: String?) {
+        require(id == null || choices(source).any { it.id == id })
         templateIds = if (id == null) templateIds - source.id else templateIds + (source.id to id)
     }
 
+    fun choices(source: Source) = settings.templates.filter { it.matches(source.id, channel.id) }
+
     val missingTemplate
         get() = templateIds.any { (source, id) ->
-            settings.templates.none { it.sourceId == source && it.id == id }
+            settings.templates.none { it.matches(source, channel.id) && it.id == id }
         }
 
     val nameFocus = FocusRequester()
@@ -140,7 +154,7 @@ internal fun ChannelEditor(
                     stringResource(R.string.target_used),
                     stringResource(R.string.target_used_hint) +
                         "\n\n" +
-                        draft.usedBy.joinToString(", "),
+                        draft.usedBy.joinToString(stringResource(CoreR.string.list_separator)),
                 )
             }
         }
@@ -169,13 +183,11 @@ internal fun ChannelEditor(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TemplateChoice(draft: ChannelDraft, source: Source) {
-    val choices =
-        remember(draft, source) { draft.settings.templates.filter { it.sourceId == source.id } }
+    val choices = remember(draft, source) { draft.choices(source) }
     val current = draft.templateIds[source.id]
     val builtin = stringResource(R.string.template_builtin)
     val heading = stringResource(R.string.template_selection)
-    val title =
-        if (draft.sources.size == 1) heading else stringResource(source.title) + " · " + heading
+    val title = stringResource(source.title) + " · " + heading
     var expanded by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     ExposedDropdownMenuBox(

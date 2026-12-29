@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.MainActivity
 import dev.rin.simhato.R
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramFormatter
 import dev.rin.simhato.channel.telegram.telegramUpdatesClip
 import dev.rin.simhato.forward.*
@@ -105,7 +106,9 @@ class SystemControlsTest {
                 )
             assertEquals(name, ctx.getString(R.string.app_name))
             assertEquals(running, ctx.getString(status.title))
-            val forwarded = TelegramFormatter.parts(formatSms(message, ctx::getString)).single()
+            val forwarded =
+                TelegramFormatter.parts(formatSms(message, ctx::getString, Telegram.templateFormat))
+                    .single()
             assertTrue(forwarded.startsWith("*$from*  \\+1 234••••7890\n*$to*  SIM 1 · Test\n\n"))
             assertTrue(forwarded.endsWith("\n\n||原文 SMS||"))
         }

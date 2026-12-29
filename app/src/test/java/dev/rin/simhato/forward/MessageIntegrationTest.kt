@@ -1,5 +1,6 @@
 package dev.rin.simhato.forward
 
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramFormatter
 import dev.rin.simhato.source.sms.R as SmsR
 import java.time.Instant
@@ -40,7 +41,9 @@ class MessageIntegrationTest {
 
     @Test
     fun defaultFormatPreservesBothCardsAndAllTimestamps() {
-        val joined = TelegramFormatter.parts(formatSms(message("test"), ::label)).single()
+        val joined =
+            TelegramFormatter.parts(formatSms(message("test"), ::label, Telegram.templateFormat))
+                .single()
         assertTrue(
             joined.startsWith(
                 "*发*  SIM 2 · B\\_卡（eSIM） · \\+86 138••••2468\n" +
@@ -59,7 +62,9 @@ class MessageIntegrationTest {
     fun absentFieldsLeaveNoGapsOrDanglingSeparators() {
         fun parties(sender: String, sim: Sim, receiver: String? = null): String {
             val sms = ForwardMessage(sender, sim, null, 1L, 2L, "test", receiver = receiver)
-            return TelegramFormatter.parts(formatSms(sms, ::label)).single().substringBefore("\n\n")
+            return TelegramFormatter.parts(formatSms(sms, ::label, Telegram.templateFormat))
+                .single()
+                .substringBefore("\n\n")
         }
         assertEquals("*发*  10010\n*收*  SIM 2", parties("10010", Sim(2, "")))
         assertEquals("*发*  未知发件人\n*收*  未知 SIM", parties("", Sim(null, "")))
@@ -84,7 +89,7 @@ class MessageIntegrationTest {
         val pattern = SmsSource.variables.joinToString("\n") { it.token }
         val profile = SmsProfile(recordReceiver = true)
         val event = profile.prepare(sms, ::label, "13900001357", Sim(1, "A_卡", subscriptionId = 33))
-        val parts = event.render(received + 2000, pattern)
+        val parts = event.render(received + 2000, pattern, Telegram.templateFormat)
         assertEquals(
             listOf(
                 "SIM 1 · A_卡 · +86 138••••2468",
@@ -112,9 +117,11 @@ class MessageIntegrationTest {
         val full = SmsProfile(true, ReceiverDisplay.FULL).prepare(sms, ::label, "13900001357")
         assertEquals(
             "+86 138-0000-2468\n13900001357",
-            full.render(received, "{{sender_number}}\n{{receiver_number}}").joinToString("") {
-                it.value
-            },
+            full
+                .render(received, "{{sender_number}}\n{{receiver_number}}", Telegram.templateFormat)
+                .joinToString("") {
+                    it.value
+                },
         )
     }
 }

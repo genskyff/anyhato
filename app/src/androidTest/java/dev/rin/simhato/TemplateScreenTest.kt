@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.ChannelEditor
 import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.Settings
@@ -32,7 +33,7 @@ import org.junit.Test
 
 class TemplateScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val template = MessageTemplate("template", "sms", "Short", "{{body}}")
+    private val template = MessageTemplate("template", "sms", Telegram.id, "Short", "{{body}}")
     private val target =
         SavedChannel("a", "Test", TelegramConfig("123456789:" + "X".repeat(35), "123454321"))
     private val settings = Settings(channels = listOf(target), templates = listOf(template))
@@ -40,6 +41,7 @@ class TemplateScreenTest {
     private fun draft(id: String? = null, state: Settings = settings) =
         TemplateDraft(
             SmsSource,
+            Telegram,
             id,
             state,
         ) {
@@ -177,13 +179,21 @@ class TemplateScreenTest {
             AppTheme { Surface { ChannelEditor(draft, {}, { saved = it }, {}) } }
         }
         val builtin = resource(R.string.template_builtin)
+        fun openDropdown() =
+            compose
+                .onNodeWithText(
+                    resource(SmsSource.title) + " · " + resource(R.string.template_selection),
+                )
+                .performScrollTo()
+                .performClick()
+
         fun option(name: String) = compose.onNode(hasText(name) and isSelectable())
-        tap(R.string.template_selection)
+        openDropdown()
         option(last.name).assertIsSelected().assertIsDisplayed()
         option(builtin).assertIsNotDisplayed()
         pressBack()
         compose.runOnIdle { assertEquals(configured.templateIds, draft.templateIds) }
-        tap(R.string.template_selection)
+        openDropdown()
         val first = options.first()
         option(first.name).performScrollTo().assertIsDisplayed().performClick()
         compose.onNode(isPopup()).assertDoesNotExist()
@@ -196,7 +206,7 @@ class TemplateScreenTest {
             assertEquals(target.id, saved?.id)
             assertEquals(mapOf("sms" to first.id), saved?.templateIds)
         }
-        tap(R.string.template_selection)
+        openDropdown()
         option(first.name).assertIsSelected().assertIsDisplayed()
         option(builtin).performScrollTo().performClick()
         tap(CoreR.string.save)

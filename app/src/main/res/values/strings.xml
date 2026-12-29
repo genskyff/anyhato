@@ -96,7 +96,7 @@
     <string name="templates">Message templates</string>
     <string name="template_selection">Message template</string>
     <string name="template_builtin">Built-in template</string>
-    <string name="template_builtin_hint">Choose a template for each destination</string>
+    <string name="template_builtin_hint">Templates are grouped by source and channel type. Choose one for each destination</string>
     <string name="template_count">Custom templates · %1$d</string>
     <string name="template_add">Add template</string>
     <string name="template_edit">Edit template</string>
@@ -120,9 +120,12 @@
     <string name="template_more">More variables</string>
     <string name="template_fewer">Show fewer</string>
     <string name="template_hint">Use *text* for bold and ||text|| for spoilers. Lines with only empty variables are omitted</string>
+    <string name="template_hidden_hint">Use ||text|| for spoilers. Lines with only empty variables are omitted</string>
+    <string name="template_bold_hint">Use *text* for bold. Lines with only empty variables are omitted</string>
+    <string name="template_plain_hint">Plain text only. Lines with only empty variables are omitted</string>
     <string name="template_preview">Preview</string>
     <string name="template_sample_hint">Sample data with your current settings</string>
-    <string name="template_spoiler_hint">Sample data with your current settings. Tap a spoiler to reveal it, then tap again to hide it</string>
+    <string name="template_spoiler_hint">Sample data with your current settings. Tap a spoiler to reveal or hide it</string>
     <string name="template_preview_empty">Empty preview. No message would be sent</string>
     <string name="template_from_builtin">Create from built-in template</string>
     <string name="inactive_source">Not enabled</string>

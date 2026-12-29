@@ -82,19 +82,33 @@ internal data class Settings(
                 if (!type.granted(context)) Failure.Permission
                 else saved.config.open(context).send(parts)
             }
-            Target(saved.route, channel, patternFor(saved, source), type.requiresNetwork)
+            Target(
+                saved.route,
+                channel,
+                patternFor(saved, source),
+                type.requiresNetwork,
+                type.templateFormat,
+            )
         }
 
     fun patternFor(channel: SavedChannel, source: Source): String? {
         val id = channel.templateIds[source.id] ?: return null
         // 仅未指定模板时使用内置格式，失效的引用不能意外发出正文。
-        val pattern = templates.singleOrNull { it.id == id && it.sourceId == source.id }?.pattern
+        val pattern =
+            templates
+                .singleOrNull { it.id == id && it.matches(source.id, channel.config.channel.id) }
+                ?.pattern
         return pattern?.takeIf { source.patternError(it) == null }.orEmpty()
     }
 
     fun save(template: MessageTemplate, registry: Registry = installed): Settings {
         val source = registry.sources.getValue(template.sourceId)
-        require(templates.none { it.id == template.id && it.sourceId != template.sourceId })
+        require(template.channelType in registry.channels)
+        require(
+            templates.none {
+                it.id == template.id && !it.matches(template.sourceId, template.channelType)
+            },
+        )
         require(
             template.nameProblem(templates) == null &&
                 source.patternError(template.pattern) == null,
@@ -128,7 +142,7 @@ internal data class Settings(
         require(channelProblem(channel) == null)
         require(
             channel.templateIds.all { (source, id) ->
-                templates.any { it.id == id && it.sourceId == source }
+                templates.any { it.id == id && it.matches(source, channel.config.channel.id) }
             },
         )
         val changed = channels.replacing(channel) { it.id }
@@ -161,7 +175,7 @@ internal data class Settings(
 internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int? =
     when {
         name.isBlank() || name.length > 24 -> R.string.template_name_error
-        templates.any { it.id != id && it.sourceId == sourceId && it.name == name } ->
+        templates.any { it.id != id && it.matches(sourceId, channelType) && it.name == name } ->
             R.string.template_duplicate
         else -> null
     }

@@ -1,6 +1,7 @@
 package dev.rin.simhato.data
 
 import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.forward.*
 import org.junit.Assert.*
@@ -197,8 +198,36 @@ class SettingsTest {
     }
 
     @Test
+    fun existingTemplatesKeepTheirBindingsAndMoveToTelegramOnlyOnce() {
+        val legacy =
+            """{
+                "acceptedSources":["sms"],"enabled":true,
+                "channels":[
+                    {"id":"a","name":"Home","config":{"type":"telegram","token":"${config.token}","chatId":"${config.chatId}"},"templateIds":{"sms":"shared"}},
+                    {"id":"b","name":"Work","config":{"type":"telegram","token":"${other.token}","chatId":"${other.chatId}"},"templateIds":{"sms":"shared"},"enabled":false}
+                ],
+                "templates":[
+                    {"id":"shared","sourceId":"sms","name":"Short","pattern":"||{{body}}||"},
+                    {"id":"free","sourceId":"sms","name":"Unused","pattern":"{{sender_number}}"}
+                ]
+            }"""
+        val writes = mutableListOf<String>()
+        decodeSettings(legacy) { writes += settingsJson.encodeToString(it) }
+        val state = decodeSettings(writes.single()) { error("Repeated migration") }
+        assertEquals(
+            listOf(
+                MessageTemplate("shared", SmsSource.id, Telegram.id, "Short", "||{{body}}||"),
+                MessageTemplate("free", SmsSource.id, Telegram.id, "Unused", "{{sender_number}}"),
+            ),
+            state.templates,
+        )
+        assertTrue(state.channels.all { state.patternFor(it, SmsSource) == "||{{body}}||" })
+        assertEquals(listOf("a"), state.targetsFor(sms).map { it.id })
+    }
+
+    @Test
     fun templateSelectionFollowsIdsAcrossRenameReplacementAndRestart() {
-        val shared = MessageTemplate("t", SmsSource.id, "收件", "{{to}}")
+        val shared = MessageTemplate("t", SmsSource.id, Telegram.id, "收件", "{{to}}")
         val customized = ready.save(shared)
         val first = a.copy(templateIds = mapOf("sms" to "t"))
         val second = b.copy(enabled = false, templateIds = first.templateIds)
@@ -219,12 +248,15 @@ class SettingsTest {
 
     @Test
     fun wrongSourceBrokenReferencesAndNameCollisionsNeverSelectTheBuiltInTemplate() {
-        val t = MessageTemplate("custom", SmsSource.id, "Short", "{{body}}")
+        val t = MessageTemplate("custom", SmsSource.id, Telegram.id, "Short", "{{body}}")
         val saved = ready.save(t)
         val bound = a.copy(templateIds = mapOf(SmsSource.id to t.id))
         assertThrows(IllegalArgumentException::class.java) { saved.save(t.copy(id = "another")) }
         assertThrows(IllegalArgumentException::class.java) {
             saved.save(t.copy(pattern = "{{token}}"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ready.save(t.copy(channelType = "unknown"))
         }
         assertThrows(IllegalArgumentException::class.java) { ready.save(bound) }
         assertThrows(IllegalArgumentException::class.java) {

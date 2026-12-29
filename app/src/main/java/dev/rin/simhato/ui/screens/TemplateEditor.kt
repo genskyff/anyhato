@@ -62,6 +62,7 @@ internal fun TemplateEditor(
         back,
         discardHint = if (draft.changed) stringResource(R.string.template_discard_hint) else null,
     ) {
+        SectionLabel(templateScope(draft.source, draft.channel))
         if (editing) {
             TemplateFields(draft, nameFocus, contentFocus)
         }
@@ -153,7 +154,14 @@ private fun TemplateFields(
             )
         }
     }
-    Hint(stringResource(R.string.template_hint))
+    val hint =
+        when {
+            draft.format.supportsBold && draft.format.supportsSpoilers -> R.string.template_hint
+            draft.format.supportsBold -> R.string.template_bold_hint
+            draft.format.supportsSpoilers -> R.string.template_hidden_hint
+            else -> R.string.template_plain_hint
+        }
+    Hint(stringResource(hint))
 }
 
 @Composable
@@ -181,10 +189,12 @@ private fun TemplatePreview(draft: TemplateDraft, builtIn: Boolean) {
         }
     }
     if (!builtIn && draft.patternProblem != null) return
-    val pattern = if (builtIn) draft.source.defaultTemplate(resources::getString) else draft.pattern
+    val pattern =
+        if (builtIn) draft.source.defaultTemplate(draft.format, resources::getString)
+        else draft.pattern
     val parts =
         remember(draft, pattern, index, builtIn, LocalConfiguration.current.locales) {
-            draft.profile.preview(examples[index], pattern, resources::getString)
+            draft.profile.preview(examples[index], pattern, draft.format, resources::getString)
         }
     if (parts.all { it.value.isBlank() }) {
         Hint(stringResource(R.string.template_preview_empty), error = true)

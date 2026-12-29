@@ -1,8 +1,15 @@
 package dev.rin.simhato.ui.screens
 
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.channel.Channel
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Source
 import dev.rin.simhato.ui.EditorPage
@@ -11,18 +18,40 @@ import dev.rin.simhato.ui.SectionLabel
 import dev.rin.simhato.viewmodel.HomeState
 
 @Composable
+internal fun templateScope(source: Source, channel: Channel) =
+    stringResource(source.title) + " → " + stringResource(channel.title)
+
+@Composable
 internal fun TemplatesScreen(
     state: HomeState,
     back: () -> Unit,
-    open: (Source, String?, Boolean) -> Unit,
+    open: (Source, Channel, String?, Boolean) -> Unit,
 ) {
+    var selected by rememberSaveable {
+        mutableStateOf(state.configuredSources.first().state.source.id)
+    }
+    val source = state.registry.sources.getValue(selected)
     EditorPage(stringResource(R.string.templates), back) {
-        for (source in state.registry.sources.values) {
-            SectionLabel(stringResource(source.title), stringResource(R.string.template_add)) {
-                open(source, null, false)
+        if (state.multi) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.registry.sources.values.forEach { option ->
+                    FilterChip(
+                        selected = selected == option.id,
+                        onClick = { selected = option.id },
+                        label = { Text(stringResource(option.title)) },
+                    )
+                }
             }
-            val templates = state.templates.filter { it.sourceId == source.id }
-            val usage = state.routes.groupBy { it.templateIds[source.id] }
+        }
+        for (channel in state.registry.channels.values) {
+            SectionLabel(templateScope(source, channel), stringResource(R.string.template_add)) {
+                open(source, channel, null, false)
+            }
+            val templates = state.templates.filter { it.matches(source.id, channel.id) }
+            val usage =
+                state.routes
+                    .filter { it.channelType == channel.id }
+                    .groupBy { it.templateIds[source.id] }
             val separator = stringResource(CoreR.string.list_separator)
             (listOf(null) + templates).forEachIndexed { index, template ->
                 val names =
@@ -34,8 +63,8 @@ internal fun TemplatesScreen(
                         else stringResource(R.string.template_usage, names),
                     index = index,
                     size = templates.size + 1,
-                    icon = source.icon,
-                    click = { open(source, template?.id, template == null) },
+                    icon = channel.icon,
+                    click = { open(source, channel, template?.id, template == null) },
                 )
             }
         }

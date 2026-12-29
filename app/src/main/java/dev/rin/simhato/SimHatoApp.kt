@@ -58,8 +58,12 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object Templates : NavKey
 
 @Serializable
-internal data class EditTemplate(val sourceId: String, val id: String?, val previewOnly: Boolean) :
-    NavKey
+internal data class EditTemplate(
+    val sourceId: String,
+    val channelType: String,
+    val id: String?,
+    val previewOnly: Boolean,
+) : NavKey
 
 @Serializable internal data class Rules(val sourceId: String) : NavKey
 
@@ -284,15 +288,19 @@ private fun AppNavigation(
                     entry<Templates> {
                         TemplatesScreen(state, back = { backFrom(Templates) }) {
                             source,
+                            channel,
                             id,
                             previewOnly ->
-                            navigate(Templates, EditTemplate(source.id, id, previewOnly))
+                            navigate(
+                                Templates,
+                                EditTemplate(source.id, channel.id, id, previewOnly),
+                            )
                         }
                     }
                     entry<EditTemplate> { key ->
                         val draft by
                             produceState<TemplateDraft?>(null, key) {
-                                value = model.editTemplate(key.sourceId, key.id)
+                                value = model.editTemplate(key.sourceId, key.channelType, key.id)
                             }
                         draft?.let {
                             TemplateEditor(

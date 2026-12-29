@@ -9,6 +9,7 @@ import dev.rin.simhato.forward.Destination
 import dev.rin.simhato.forward.ForwardChannel
 import dev.rin.simhato.forward.PermissionKind
 import dev.rin.simhato.forward.PermissionUse
+import dev.rin.simhato.forward.TemplateFormat
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModuleBuilder
@@ -18,6 +19,7 @@ import kotlinx.serialization.modules.subclass
 object Telegram : Channel {
     override val id = "telegram"
     override val title = R.string.telegram_title
+    override val templateFormat = TemplateFormat(supportsBold = true, supportsSpoilers = true)
     override val permissions =
         listOf(
             PermissionUse(

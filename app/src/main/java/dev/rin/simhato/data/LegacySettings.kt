@@ -1,6 +1,7 @@
 package dev.rin.simhato.data
 
 import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.telegram.Telegram
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.forward.*
 import java.util.UUID
@@ -12,7 +13,8 @@ internal fun decodeSettings(
     migrate: (Settings) -> Unit,
 ): Settings {
     val json = registry.json
-    val root = json.parseToJsonElement(data).jsonObject
+    val original = json.parseToJsonElement(data).jsonObject
+    val root = original.bindTemplateChannels()
     var current = json.decodeFromJsonElement<Settings>(root)
     require(current.rules.all { it.isValid() })
     require(current.rules.distinctBy { it.source.id to it.id }.size == current.rules.size)
@@ -58,9 +60,22 @@ internal fun decodeSettings(
                 channel.getValue("id").jsonPrimitive.content to slots
             }
             .toMap()
-    if (ranges.isEmpty()) return if (previous) current.also(migrate) else current
+    if (ranges.isEmpty())
+        return if (previous || root !== original) current.also(migrate) else current
     if (ranges.values.all { it.isEmpty() }) return current.also(migrate)
     return current.moveSlotsToRules(ranges).also(migrate)
+}
+
+// 旧版只发布过 Telegram 渠道，未绑定目标的模板也归入同一类型。
+private fun JsonObject.bindTemplateChannels(): JsonObject {
+    val templates = get("templates")?.jsonArray ?: return this
+    if (templates.all { "channelType" in it.jsonObject }) return this
+    val migrated = templates.map { element ->
+        val template = element.jsonObject
+        if ("channelType" in template) template
+        else JsonObject(template + ("channelType" to JsonPrimitive(Telegram.id)))
+    }
+    return JsonObject(this + ("templates" to JsonArray(migrated)))
 }
 
 // 空集合表示不限卡槽，不能用来表示无交集。

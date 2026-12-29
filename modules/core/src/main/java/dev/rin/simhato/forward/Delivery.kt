@@ -12,6 +12,7 @@ class Target(
     val channel: ForwardChannel,
     val pattern: String? = null,
     val requiresNetwork: Boolean = true,
+    val format: TemplateFormat = TemplateFormat.Plain,
 )
 
 class Delivery(
@@ -46,7 +47,7 @@ class Delivery(
                     failure = Failure.Template
                     return@withTimeoutOrNull
                 }
-                val parts = event.render(now, target.pattern)
+                val parts = event.render(now, target.pattern, target.format)
                 failure =
                     if (parts.all { it.value.isBlank() }) Failure.Template
                     else target.channel.send(parts)

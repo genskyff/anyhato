@@ -11,6 +11,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.rin.simhato.channel.Channel
 import dev.rin.simhato.channel.ChannelConfig
+import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.SavedChannel
 import dev.rin.simhato.channel.fake.FakeChannel
 import dev.rin.simhato.channel.fake.FakeConfig
@@ -53,7 +54,8 @@ class ModuleIntegrationTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val modules = Registry(listOf(SmsSource, FakeSource), listOf(Telegram, FakeChannel))
     private lateinit var store: AppStore
-    private val format = MessageTemplate("sample", FakeSource.id, "Short", "Event {{value}}")
+    private val format =
+        MessageTemplate("sample", FakeSource.id, FakeChannel.id, "Short", "Event {{value}}")
     private val telegram =
         SavedChannel("chat", "Chat", TelegramConfig("123456789:" + "A".repeat(35), "123450000"))
 
@@ -356,6 +358,132 @@ class ModuleIntegrationTest {
     }
 
     @Test
+    fun templatesBelongToASourceAndChannelTypeNotAnIndividualTarget() {
+        val rich = format.copy(id = "rich", channelType = Telegram.id, pattern = "||{{value}}||")
+        val simple = rich.copy(id = "simple", name = "Other", pattern = "{{value}}")
+        val chat = telegram.copy(templateIds = mapOf(FakeSource.id to rich.id))
+        val work =
+            chat.copy(
+                id = "work",
+                name = "Work",
+                config = TelegramConfig("123456789:" + "A".repeat(35), "123450001"),
+            )
+        val archive =
+            SavedChannel(
+                "archive",
+                "Archive",
+                FakeConfig("local"),
+                templateIds = mapOf(FakeSource.id to format.id),
+            )
+        val shared =
+            store
+                .settings()
+                .save(rich, modules)
+                .save(simple, modules)
+                .save(chat)
+                .save(work)
+                .save(archive)
+                .accept(FakeSource.id, true)
+        fun draft(state: Settings) =
+            ChannelDraft(work.id, Telegram.id, state, modules, context::getString)
+        val referenced =
+            shared
+                .save(dev.rin.simhato.forward.Rule("a", "Same", setOf(work.id)))
+                .save(FakeRule("a", "Same", setOf(work.id)))
+        assertEquals(
+            listOf(SmsSource, FakeSource).map { resource(it.title) + " · Same" },
+            draft(referenced).usedBy,
+        )
+        val choice = draft(shared)
+        assertEquals(listOf(FakeSource), choice.sources)
+        val sms = MessageTemplate("sms", SmsSource.id, Telegram.id, rich.name, "{{body}}")
+        assertEquals(listOf(SmsSource, FakeSource), draft(shared.save(sms, modules)).sources)
+        assertEquals(listOf(rich, simple), choice.choices(FakeSource))
+        assertEquals(
+            listOf(chat.name, work.name),
+            TemplateDraft(FakeSource, Telegram, rich.id, shared, context::getString).usedBy,
+        )
+        assertThrows(IllegalArgumentException::class.java) { choice.select(FakeSource, format.id) }
+        choice.select(FakeSource, simple.id)
+        val updated = work.copy(templateIds = choice.templateIds)
+        val separate = shared.save(updated)
+        assertEquals(rich.pattern, separate.patternFor(chat, FakeSource))
+        assertEquals(simple.pattern, separate.patternFor(updated, FakeSource))
+        assertEquals(format.pattern, separate.patternFor(archive, FakeSource))
+        val invalid = work.copy(templateIds = archive.templateIds)
+        assertThrows(IllegalArgumentException::class.java) { shared.save(invalid) }
+        assertThrows(IllegalArgumentException::class.java) {
+            shared.save(format.copy(channelType = Telegram.id, name = "Moved"), modules)
+        }
+        assertTrue(draft(shared.copy(channels = listOf(invalid))).missingTemplate)
+        assertEquals("", shared.patternFor(invalid, FakeSource))
+    }
+
+    @Test
+    fun templateGroupsFollowTheSourceAndOpenTheMatchingChannelEditor() {
+        val local =
+            SavedChannel(
+                "archive",
+                "Archive",
+                FakeConfig("local"),
+                templateIds = mapOf(FakeSource.id to format.id),
+            )
+        store.update { it.save(telegram).save(local).accept(FakeSource.id, true) }
+        show()
+        val settings = resource(CoreR.string.settings)
+        compose.waitUntil(6000) {
+            compose.onAllNodesWithContentDescription(settings).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription(settings).performClick()
+        compose.onNodeWithText(resource(R.string.templates)).performScrollTo().performClick()
+        val topic = resource(FakeSource.title)
+        val sms = resource(SmsSource.title)
+        val channel = resource(FakeChannel.title)
+        compose.onNodeWithText("$topic → $channel").assertExists()
+        compose.onNodeWithText(resource(R.string.template_usage, local.name)).assertExists()
+        compose.onNodeWithText(resource(R.string.template_usage, telegram.name)).assertExists()
+        compose.onNodeWithText(sms).performClick()
+        compose.onNodeWithText(format.name).assertDoesNotExist()
+        compose.onNodeWithText("$sms → $channel").assertExists()
+        compose.onNodeWithText(topic).performClick()
+        compose.onNodeWithText(format.name).performScrollTo().performClick()
+        awaitText(resource(R.string.template_edit))
+        compose.onNodeWithText("$topic → $channel").assertExists()
+        compose.onNodeWithText(resource(R.string.template_plain_hint)).assertExists()
+        compose.onNodeWithText("Event sample").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun sameSmsUsesEachChannelsFormattingForPreviewAndDelivery() {
+        val archive = SavedChannel("archive", "Archive", FakeConfig("local"))
+        val settings =
+            Settings().save(telegram).save(archive).accept(SmsSource.id, true, startIfFirst = true)
+        val sms = IncomingSms("10010", Sim(1, "Test"), 100, "Sample")
+        val profile = SmsProfile()
+        val event = profile.prepare(sms, context::getString)
+        val targets = settings.deliveryTargets(context, sms)
+        assertEquals(listOf(telegram.id, archive.id), targets.map { it.route.id })
+        for (target in targets) {
+            val rich = target.route.id == telegram.id
+            val pattern = SmsSource.defaultTemplate(target.format, context::getString)
+            val preview =
+                profile.preview(
+                    SmsSource.examples.first(),
+                    pattern,
+                    target.format,
+                    context::getString,
+                )
+            val actual = event.render(200, target.pattern, target.format)
+            for (parts in listOf(preview, actual)) {
+                assertEquals(rich, parts.any { it.bold })
+                assertEquals(rich, parts.last().spoiler)
+                assertTrue(parts.none { '*' in it.value || "||" in it.value })
+            }
+            assertEquals("Sample", actual.last().value)
+        }
+    }
+
+    @Test
     fun smsAndAnotherSourceUseDifferentTemplatesForOneTarget() = runBlocking {
         val permission =
             object : ContextWrapper(context) {
@@ -364,7 +492,7 @@ class ModuleIntegrationTest {
                         android.content.pm.PackageManager.PERMISSION_GRANTED
                     else super.checkSelfPermission(permission)
             }
-        val sms = MessageTemplate("text", SmsSource.id, "Short", "SMS {{body}}")
+        val sms = MessageTemplate("text", SmsSource.id, FakeChannel.id, "Short", "SMS {{body}}")
         val out =
             SavedChannel(
                 "out",

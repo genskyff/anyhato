@@ -30,7 +30,7 @@ interface Source {
     val variables: List<TemplateVariable>
     val examples: List<Int>
 
-    fun defaultTemplate(text: (Int) -> String): String
+    fun defaultTemplate(format: TemplateFormat, text: (Int) -> String): String
 
     val sendAllWithoutRules: Boolean
         get() = false
@@ -52,7 +52,12 @@ interface SourceProfile {
 
     fun prepare(context: Context, event: SourceEvent): PreparedEvent
 
-    fun preview(example: Int, pattern: String, text: (Int) -> String): List<MessagePart>
+    fun preview(
+        example: Int,
+        pattern: String,
+        format: TemplateFormat,
+        text: (Int) -> String,
+    ): List<MessagePart>
 }
 
 interface EventHost {
@@ -74,7 +79,7 @@ class PreparedEvent(
     val details: LogDetails,
     val receivedAt: Long,
     val zone: ZoneId,
-    val render: (forwardedAt: Long, pattern: String?) -> List<MessagePart>,
+    val render: (forwardedAt: Long, pattern: String?, format: TemplateFormat) -> List<MessagePart>,
 )
 
 class MessagePart(val value: String, val bold: Boolean = false, val spoiler: Boolean = false)
