@@ -23,16 +23,11 @@ import dev.binwalker.anyhato.viewmodel.SmsUi
 internal fun SmsConsent(state: SmsUi) {
     val c = MaterialTheme.colorScheme
     Text(
-        stringResource(
-            R.string.consent_intro,
-            stringResource(
-                if (state.showFullSender) R.string.consent_full else R.string.consent_mask,
-            ),
-        ),
+        stringResource(R.string.consent_intro, stringResource(state.senderDisplay.senderHint)),
         style = Type.paragraph,
         color = c.onSurfaceVariant,
     )
-    if (state.receiverDisplay != ReceiverDisplay.HIDDEN) {
+    if (state.receiverDisplay != NumberDisplay.HIDDEN) {
         Text(
             state.receiverNumberHint(state.receiverDisplay),
             style = Type.paragraph,
@@ -54,38 +49,45 @@ internal fun SmsPreferences(state: SmsUi, change: ChangeProfile) {
     SectionLabel(stringResource(R.string.sms_settings))
     ChoiceSetting(
         title = stringResource(R.string.sender_number),
-        value = state.showFullSender,
-        options = listOf(false, true),
-        label = { stringResource(if (it) R.string.number_full else R.string.number_masked) },
-        change = { full -> change { (it as SmsProfile).copy(showFullSender = full) } },
+        value = state.senderDisplay,
+        options = NumberDisplay.entries,
+        label = { stringResource(it.label) },
+        change = { display -> change { (it as SmsProfile).copy(senderDisplay = display) } },
         icon = CoreR.drawable.ic_lock,
         size = 2,
-    ) { full ->
-        Hint(stringResource(if (full) R.string.consent_full else R.string.consent_mask))
+    ) { display ->
+        Hint(stringResource(display.senderHint))
     }
     ChoiceSetting(
         title = stringResource(R.string.receiving_number),
         value = state.receiverDisplay,
-        options = ReceiverDisplay.entries,
+        options = NumberDisplay.entries,
         label = { stringResource(it.label) },
         change = { display -> change { (it as SmsProfile).copy(receiverDisplay = display) } },
         icon = R.drawable.ic_sim_card,
         index = 1,
         size = 2,
         inactive =
-            state.receiverDisplay != ReceiverDisplay.HIDDEN &&
-                state.missingNumberPermission != null,
+            state.receiverDisplay != NumberDisplay.HIDDEN && state.missingNumberPermission != null,
     ) { display ->
         Hint(state.receiverNumberHint(display))
     }
 }
 
-private val ReceiverDisplay.label
+private val NumberDisplay.label
     get() =
         when (this) {
-            ReceiverDisplay.HIDDEN -> R.string.number_hidden
-            ReceiverDisplay.MASKED -> R.string.number_masked
-            ReceiverDisplay.FULL -> R.string.number_full
+            NumberDisplay.HIDDEN -> R.string.number_hidden
+            NumberDisplay.MASKED -> R.string.number_masked
+            NumberDisplay.FULL -> R.string.number_full
+        }
+
+private val NumberDisplay.senderHint
+    get() =
+        when (this) {
+            NumberDisplay.HIDDEN -> R.string.sender_hidden_hint
+            NumberDisplay.MASKED -> R.string.consent_mask
+            NumberDisplay.FULL -> R.string.consent_full
         }
 
 private val SmsUi.missingNumberPermission: Int?
@@ -98,12 +100,12 @@ private val SmsUi.missingNumberPermission: Int?
         }
 
 @Composable
-internal fun SmsUi.receiverNumberHint(display: ReceiverDisplay): String {
+internal fun SmsUi.receiverNumberHint(display: NumberDisplay): String {
     val description =
         when (display) {
-            ReceiverDisplay.HIDDEN -> return stringResource(R.string.receiver_hidden_hint)
-            ReceiverDisplay.MASKED -> stringResource(R.string.receiver_consent_mask)
-            ReceiverDisplay.FULL -> stringResource(R.string.receiver_consent_full)
+            NumberDisplay.HIDDEN -> return stringResource(R.string.receiver_hidden_hint)
+            NumberDisplay.MASKED -> stringResource(R.string.receiver_consent_mask)
+            NumberDisplay.FULL -> stringResource(R.string.receiver_consent_full)
         }
     val missing = missingNumberPermission ?: return description
     return stringResource(R.string.receiver_pending, description, stringResource(missing))

@@ -17,8 +17,8 @@ import dev.binwalker.anyhato.forward.Access
 import dev.binwalker.anyhato.forward.Destination
 import dev.binwalker.anyhato.forward.Failure
 import dev.binwalker.anyhato.forward.LogEntry
+import dev.binwalker.anyhato.forward.NumberDisplay
 import dev.binwalker.anyhato.forward.Receipt
-import dev.binwalker.anyhato.forward.ReceiverDisplay
 import dev.binwalker.anyhato.forward.Route
 import dev.binwalker.anyhato.forward.Rule as SendRule
 import dev.binwalker.anyhato.forward.Sim
@@ -245,7 +245,8 @@ class HomeScreenTest {
                     ready.copy(
                         access = Access(true, false),
                         cards = emptyList(),
-                        receiverDisplay = ReceiverDisplay.FULL,
+                        senderDisplay = NumberDisplay.HIDDEN,
+                        receiverDisplay = NumberDisplay.FULL,
                     ),
                 )
             }
@@ -259,6 +260,9 @@ class HomeScreenTest {
         }
         val toggle = compose.onNodeWithContentDescription(resource(CoreR.string.forwarding))
         toggle.performClick()
+        compose
+            .onNodeWithText(resource(SmsR.string.sender_hidden_hint), substring = true)
+            .assertExists()
         compose
             .onNodeWithText(
                 resource(
@@ -290,8 +294,8 @@ class HomeScreenTest {
                 enabled = true,
                 logs = listOf(LogEntry(1, saved, 122L, null, startedAt = 117L)),
                 currentSenderCards = mapOf(saved.sms.sender to Sim(2, "换卡后的运营商")),
-                showFullSender = true,
-                receiverDisplay = ReceiverDisplay.FULL,
+                senderDisplay = NumberDisplay.FULL,
+                receiverDisplay = NumberDisplay.FULL,
             )
         compose.setContent {
             AppTheme {

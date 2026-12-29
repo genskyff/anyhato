@@ -13,14 +13,14 @@ internal data class SmsScenario(
     val cards: List<Sim>,
     val logs: List<LogEntry>,
     val rules: List<Rule> = emptyList(),
-    val showFullSender: Boolean = false,
-    val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
-    val noticeMode: NoticeMode = NoticeMode.WITH_ICON,
+    val senderDisplay: NumberDisplay = SmsSource.defaultProfile.senderDisplay,
+    val receiverDisplay: NumberDisplay = SmsSource.defaultProfile.receiverDisplay,
+    val noticeMode: NoticeMode = NoticeMode.SHADE_ONLY,
     val recordReceiver: Boolean = false,
     val numberAccess: Boolean = false,
     val currentSenderCards: Map<String, Sim> = emptyMap(),
 ) {
-    private val profile = SmsProfile(showFullSender, receiverDisplay, recordReceiver)
+    private val profile = SmsProfile(senderDisplay, receiverDisplay, recordReceiver)
     val ui =
         SmsUi(
             SourceState(SmsSource, profile, routes, rules, logs, access.sms, agreed, enabled),
@@ -38,7 +38,7 @@ internal data class SmsScenario(
                     val updated = transform(profile) as SmsProfile
                     change(
                         copy(
-                            showFullSender = updated.showFullSender,
+                            senderDisplay = updated.senderDisplay,
                             receiverDisplay = updated.receiverDisplay,
                             recordReceiver = updated.recordReceiver,
                         ),

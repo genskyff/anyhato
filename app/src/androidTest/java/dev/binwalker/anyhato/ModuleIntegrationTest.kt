@@ -62,7 +62,7 @@ class ModuleIntegrationTest {
     @Before
     fun setup() {
         store = AppStore(context, folder.root, modules)
-        store.update { it.withNoticeMode(NoticeMode.OFF).save(format, modules) }
+        store.update { it.copy(noticeMode = NoticeMode.OFF).save(format, modules) }
     }
 
     @After
@@ -296,7 +296,7 @@ class ModuleIntegrationTest {
         try {
             val channel = SavedChannel("test", "Local", FakeConfig("out"))
             other.update {
-                it.withNoticeMode(NoticeMode.OFF)
+                it.copy(noticeMode = NoticeMode.OFF)
                     .save(channel)
                     .save(FakeRule("one", "Test", setOf(channel.id)))
                     .accept(FakeSource.id, true)
@@ -629,7 +629,7 @@ class ModuleIntegrationTest {
         val migrated = decodeSettings(legacy, modules) {}
         assertEquals(setOf(SmsSource.id), migrated.acceptedSources)
         assertEquals(
-            SmsProfile(true, ReceiverDisplay.MASKED, true, askedSms = true),
+            SmsProfile(NumberDisplay.FULL, NumberDisplay.MASKED, true, askedSms = true),
             migrated.profile(SmsSource),
         )
         assertEquals(FakeSource.defaultProfile, migrated.profile(FakeSource))

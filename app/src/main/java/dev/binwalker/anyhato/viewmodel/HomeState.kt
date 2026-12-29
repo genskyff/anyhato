@@ -20,7 +20,7 @@ internal data class HomeState(
     val registry: Registry,
     val sources: List<SourceUi>,
     val templates: List<MessageTemplate> = emptyList(),
-    val noticeMode: NoticeMode = NoticeMode.WITH_ICON,
+    val noticeMode: NoticeMode = NoticeMode.SHADE_ONLY,
     val askedNotifications: Boolean = false,
     val noticeAccess: NoticeAccess = NoticeAccess.ALLOWED,
     val incompleteHistory: Boolean = false,

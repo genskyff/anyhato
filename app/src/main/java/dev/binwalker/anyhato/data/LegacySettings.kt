@@ -20,28 +20,8 @@ internal fun decodeSettings(
     require(current.rules.distinctBy { it.source.id to it.id }.size == current.rules.size)
     require(current.profiles.distinctBy { it.sourceId }.size == current.profiles.size)
     require(current.acceptedSources.all { it in registry.sources })
-    val previous =
-        "profiles" !in root &&
-            "acceptedSources" !in root &&
-            listOf(
-                    "agreed",
-                    "showFullSender",
-                    "receiverDisplay",
-                    "recordReceiver",
-                    "askedSms",
-                    "askedPhone",
-                )
-                .any { it in root }
-    if (previous) {
-        // 升级前的同意只涵盖短信，不能授权后续新增的来源
-        current =
-            current.copy(
-                profiles = listOf(json.decodeFromJsonElement<SmsProfile>(root)),
-                acceptedSources =
-                    if (root["agreed"]?.jsonPrimitive?.boolean == true) setOf(SmsSource.id)
-                    else emptySet(),
-            )
-    }
+    val oldPreferences = "schemaVersion" !in root
+    if (oldPreferences) current = current.upgradePreferences(root, json)
     val old = root["telegram"]
     if ("channels" !in root && old != null && old !is JsonNull) {
         val config = json.decodeFromJsonElement<TelegramConfig>(old)
@@ -61,9 +41,58 @@ internal fun decodeSettings(
             }
             .toMap()
     if (ranges.isEmpty())
-        return if (previous || root !== original) current.also(migrate) else current
+        return if (oldPreferences || root !== original) current.also(migrate) else current
     if (ranges.values.all { it.isEmpty() }) return current.also(migrate)
     return current.moveSlotsToRules(ranges).also(migrate)
+}
+
+private fun Settings.upgradePreferences(root: JsonObject, json: Json): Settings {
+    // 旧版省略默认值，升级不能自动附带接收卡号码或改变通知方式
+    val mode =
+        when {
+            root["showStatus"]?.jsonPrimitive?.boolean == false -> NoticeMode.OFF
+            root["showStatusIcon"]?.jsonPrimitive?.boolean == false -> NoticeMode.SHADE_ONLY
+            else -> NoticeMode.WITH_ICON
+        }
+    val previous =
+        "profiles" !in root &&
+            "acceptedSources" !in root &&
+            listOf(
+                    "agreed",
+                    "showFullSender",
+                    "receiverDisplay",
+                    "recordReceiver",
+                    "askedSms",
+                    "askedPhone",
+                )
+                .any { it in root }
+    val saved =
+        if (previous) root
+        else
+            root["profiles"]
+                ?.jsonArray
+                ?.firstOrNull {
+                    it.jsonObject["type"]?.jsonPrimitive?.content == SmsSource.id
+                }
+                ?.jsonObject
+    val settings = copy(noticeMode = mode)
+    if (saved == null && SmsSource.id !in acceptedSources) return settings
+
+    // 早期的同意只涵盖短信，不能授权后续新增的来源
+    val accepted =
+        if (previous && root["agreed"]?.jsonPrimitive?.boolean == true) setOf(SmsSource.id)
+        else acceptedSources
+    return settings.copy(acceptedSources = accepted).updateProfile(SmsSource) {
+        val sms = if (previous) json.decodeFromJsonElement<SmsProfile>(root) else it as SmsProfile
+        sms.copy(
+            senderDisplay =
+                if (saved?.get("showFullSender")?.jsonPrimitive?.boolean == true) NumberDisplay.FULL
+                else NumberDisplay.MASKED,
+            receiverDisplay =
+                if (saved?.containsKey("receiverDisplay") == true) sms.receiverDisplay
+                else NumberDisplay.HIDDEN,
+        )
+    }
 }
 
 // 旧版只发布过 Telegram 渠道，未绑定目标的模板也归入同一类型

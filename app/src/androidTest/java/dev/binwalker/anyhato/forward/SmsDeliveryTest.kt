@@ -99,7 +99,7 @@ class SmsDeliveryTest {
         val sms = checkNotNull(intent.incomingSms(cards, 100L))
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val prepared =
-            SmsProfile(recordReceiver = true).prepare(sms, context::getString, "+15550143")
+            SmsProfile(recordReceiver = true).prepare(sms, context::getString, "+15551230143")
         Delivery(
                 log,
                 prepared,
@@ -109,11 +109,12 @@ class SmsDeliveryTest {
         val receipt = saved.single()
         assertEquals("+15551234567", receipt.sms.sender)
         assertEquals(Sim(2, "测试卡", true), receipt.sms.sim)
-        assertEquals("+15550143", receipt.sms.receiver)
+        assertEquals("+15551230143", receipt.sms.receiver)
         assertTrue(posted.single().contains("SIM 2 · 测试卡"))
         assertTrue(posted.single().endsWith("第一段第二段"))
         assertTrue(posted.single().contains("+1 555••••4567"))
-        assertFalse(posted.single().contains("+15550143"))
+        assertTrue(posted.single().contains("+1 555••••0143"))
+        assertFalse(posted.single().contains("+15551230143"))
         assertEquals(100L, receipt.receivedAt)
         assertEquals(
             java.time.Instant.parse("2026-12-27T14:32:06Z").toEpochMilli(),

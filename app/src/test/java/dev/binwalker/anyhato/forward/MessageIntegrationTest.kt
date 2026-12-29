@@ -75,6 +75,37 @@ class MessageIntegrationTest {
     }
 
     @Test
+    fun hiddenNumbersLeaveOnlyKnownSimDetailsInTemplatesAndPreviews() {
+        val profile = SmsProfile(NumberDisplay.HIDDEN, NumberDisplay.HIDDEN)
+        val pattern =
+            "From {{from}}\nNumber {{sender_number}}\nTo {{to}}\nNumber {{receiver_number}}\n{{body}}"
+        val sms = IncomingSms("10010", Sim(2, "Nagi"), received, "Sample")
+        fun render(card: Sim?) =
+            profile
+                .prepare(sms, ::label, "13900001357", card)
+                .render(received, pattern, Telegram.templateFormat)
+                .joinToString("") { it.value }
+        assertEquals("To SIM 2 · Nagi\nSample", render(null))
+        assertEquals("From SIM 1 · Sora\nTo SIM 2 · Nagi\nSample", render(Sim(1, "Sora")))
+        for (example in SmsSource.examples) {
+            val preview =
+                profile
+                    .preview(example, pattern, Telegram.templateFormat) {
+                        if (it == SmsR.string.carrier_esim) label(it) else "Sample"
+                    }
+                    .joinToString("") { it.value }
+            assertFalse(preview.contains("Number"))
+            assertFalse(
+                preview.contains("10010") || preview.contains("0123") || preview.contains("0198"),
+            )
+            assertEquals(
+                example == SmsR.string.sample_local_sms,
+                preview.startsWith("From SIM 1 · Sora\n"),
+            )
+        }
+    }
+
+    @Test
     fun variableListRespectsPrivacyAndNeverInterpretsSmsAsMarkup() {
         val payload = "{{sender_number}} *raw* [link](url) ||literal||"
         val sms =
@@ -93,11 +124,12 @@ class MessageIntegrationTest {
         assertEquals(
             listOf(
                 "SIM 1 · A_卡 · +86 138••••2468",
-                "SIM 2 · B_卡（eSIM）",
+                "SIM 2 · B_卡（eSIM） · 139••••1357",
                 payload,
                 "+86 138••••2468",
                 "SIM 1",
                 "A_卡",
+                "139••••1357",
                 "SIM 2",
                 "B_卡",
                 "2026-12-27 14:32:03 UTC+08:00",
@@ -112,9 +144,10 @@ class MessageIntegrationTest {
         assertFalse(encoded.contains("||"))
         assertTrue(encoded.contains("\\{\\{sender\\_number\\}\\}"))
         assertFalse(encoded.contains("0000"))
-        assertFalse(encoded.contains("1357"))
+        assertFalse(encoded.contains("13900001357"))
         assertFalse(event.details.toString().contains(payload))
-        val full = SmsProfile(true, ReceiverDisplay.FULL).prepare(sms, ::label, "13900001357")
+        val full =
+            SmsProfile(NumberDisplay.FULL, NumberDisplay.FULL).prepare(sms, ::label, "13900001357")
         assertEquals(
             "+86 138-0000-2468\n13900001357",
             full

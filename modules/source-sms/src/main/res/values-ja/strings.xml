@@ -155,6 +155,7 @@
     <string name="waiting_rules">SIM の有効化を待つルール</string>
     <string name="default_path">既定の転送</string>
     <string name="consent_intro">以下の転送先に送る新着 SMS には、認証コードや個人情報が含まれる場合があります。%1$s</string>
+    <string name="sender_hidden_hint">送信者の電話番号は表示しません。この端末から送信した場合は、わかる範囲で SIM スロットと通信事業者を表示します</string>
     <string name="consent_full">テンプレートでは送信者の電話番号をすべて表示します</string>
     <string name="consent_mask">テンプレートでは送信者の電話番号を一部隠します（例 090••••5678）。7 桁以下はすべて表示します</string>
     <string name="consent_no_rules">有効なルールがない場合、新着 SMS は有効なすべての転送先に送られます。外部サービスで SMS が送受信・保存されます。転送はいつでも停止できます</string>

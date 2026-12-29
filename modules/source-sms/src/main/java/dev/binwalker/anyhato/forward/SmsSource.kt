@@ -106,8 +106,8 @@ val Receipt.sms
 @Serializable
 @SerialName("sms")
 data class SmsProfile(
-    val showFullSender: Boolean = false,
-    val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
+    val senderDisplay: NumberDisplay = NumberDisplay.MASKED,
+    val receiverDisplay: NumberDisplay = NumberDisplay.MASKED,
     val recordReceiver: Boolean = false,
     val askedSms: Boolean = false,
     val askedPhone: Boolean = false,
@@ -163,7 +163,7 @@ data class SmsProfile(
                 receiver.takeIf { recordReceiver },
                 senderSim?.number,
             )
-        val number = receiverDisplay.format(receiver)
+        val number = receiverDisplay.formatReceiver(receiver)
         return PreparedEvent(details, sms.receivedAt, sms.zone) { now, pattern, format ->
             formatSms(
                 ForwardMessage(
@@ -174,7 +174,7 @@ data class SmsProfile(
                     now,
                     sms.body,
                     sms.zone,
-                    showFullSender,
+                    senderDisplay,
                     number,
                     senderSim,
                 ),

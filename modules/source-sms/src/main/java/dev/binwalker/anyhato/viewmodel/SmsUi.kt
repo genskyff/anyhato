@@ -21,8 +21,8 @@ class SmsUi(
     val observeCards
         get() = access.phone && (state.granted || state.agreed)
 
-    val showFullSender
-        get() = profile.showFullSender
+    val senderDisplay
+        get() = profile.senderDisplay
 
     val receiverDisplay
         get() = profile.receiverDisplay

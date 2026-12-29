@@ -155,6 +155,7 @@
     <string name="waiting_rules">Rules waiting for a SIM</string>
     <string name="default_path">Default forwarding</string>
     <string name="consent_intro">Matching SMS messages go to the destinations below and may include verification codes or personal information. %1$s</string>
+    <string name="sender_hidden_hint">Templates omit the sender’s number. For messages sent from this phone, the SIM slot and carrier still appear when known</string>
     <string name="consent_full">Templates show the full sender number</string>
     <string name="consent_mask">Templates mask sender numbers, e.g. 415••••0123. Numbers of 7 digits or fewer appear in full</string>
     <string name="consent_no_rules">With no active rules, all new texts go to every enabled destination. External services transmit and store these messages. You can stop forwarding anytime</string>

@@ -44,7 +44,8 @@ internal fun defaultSmsTemplate(format: TemplateFormat, text: (Int) -> String): 
 private class SmsValues(private val sms: ForwardMessage, private val text: (Int) -> String) {
     private fun time(ms: Long) = stamp.format(Instant.ofEpochMilli(ms).atZone(sms.zone))
 
-    private fun party(sim: Sim?, number: String?, unknown: Int): String {
+    private fun party(sim: Sim?, number: String?, unknown: Int): String? {
+        if (sim == null && number == null) return null
         val carrier =
             when {
                 sim == null -> null
@@ -61,7 +62,7 @@ private class SmsValues(private val sms: ForwardMessage, private val text: (Int)
         when (variable) {
             SmsVariable.FROM -> party(sms.senderSim, sms.sender, R.string.unknown_sender)
             SmsVariable.TO -> party(sms.sim, sms.receiver, R.string.unknown_sim)
-            SmsVariable.SENDER_NUMBER -> sms.sender.ifBlank { null }
+            SmsVariable.SENDER_NUMBER -> sms.sender?.ifBlank { null }
             SmsVariable.SENDER_SIM -> sms.senderSim?.label
             SmsVariable.SENDER_CARRIER -> sms.senderSim?.carrier?.ifBlank { null }
             SmsVariable.RECEIVER_NUMBER -> sms.receiver

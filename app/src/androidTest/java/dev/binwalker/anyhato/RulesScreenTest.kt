@@ -47,7 +47,6 @@ class RulesScreenTest {
                 mutableStateOf(
                     state.copy(
                         rules = listOf(rule),
-                        receiverDisplay = ReceiverDisplay.MASKED,
                         numberAccess = true,
                     ),
                 )
@@ -103,20 +102,23 @@ class RulesScreenTest {
         check(guideTop < permissions.getUnclippedBoundsInRoot().top)
         fun row(title: Int, value: Int) =
             compose.onNode(hasText(resource(title)) and hasText(resource(value)))
-        row(R.string.notice_option, R.string.notice_with_icon).performScrollTo().performClick()
+        row(R.string.notice_option, R.string.notice_shade_only).performScrollTo().performClick()
         compose
-            .onNode(hasText(resource(R.string.notice_with_icon)) and isSelectable())
+            .onNode(hasText(resource(R.string.notice_shade_only)) and isSelectable())
             .assertIsSelected()
         chooseOption(R.string.notice_off, CoreR.string.cancel)
-        row(R.string.notice_option, R.string.notice_with_icon).performScrollTo().performClick()
-        chooseOption(R.string.notice_shade_only)
         row(R.string.notice_option, R.string.notice_shade_only).performScrollTo().performClick()
+        chooseOption(R.string.notice_with_icon)
+        row(R.string.notice_option, R.string.notice_with_icon).performScrollTo().performClick()
         chooseOption(R.string.notice_off)
         row(R.string.notice_option, R.string.notice_off).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.notice_off_hint)).assertExists()
-        chooseOption(R.string.notice_with_icon)
-        row(R.string.notice_option, R.string.notice_with_icon).assertExists()
+        chooseOption(R.string.notice_shade_only)
+        row(R.string.notice_option, R.string.notice_shade_only).assertExists()
         row(SmsR.string.sender_number, SmsR.string.number_masked).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_hidden)
+        row(SmsR.string.sender_number, SmsR.string.number_hidden).performScrollTo().performClick()
+        compose.onNodeWithText(resource(SmsR.string.sender_hidden_hint)).assertExists()
         chooseOption(SmsR.string.number_full)
         row(SmsR.string.receiving_number, SmsR.string.number_masked)
             .performScrollTo()
@@ -176,7 +178,7 @@ class RulesScreenTest {
                 hasText(resource(SmsR.string.receiving_number)) and hasText(subtitle),
             )
         }
-        receiver(SmsR.string.number_hidden).performScrollTo().performClick()
+        receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
         chooseOption(SmsR.string.number_full)
         receiver(SmsR.string.number_full, inactive = true).assertExists()
         val numbers = hasText(resource(SmsR.string.read_numbers))

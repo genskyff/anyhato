@@ -7,6 +7,8 @@ import dev.binwalker.anyhato.channel.SavedChannel
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.forward.Target
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
 
@@ -24,13 +26,14 @@ internal data class Settings(
     val channels: List<SavedChannel> = emptyList(),
     val rules: List<@Polymorphic SourceRule> = emptyList(),
     val profiles: List<@Polymorphic SourceProfile> = emptyList(),
-    val showStatus: Boolean = true,
-    val showStatusIcon: Boolean = true,
+    val noticeMode: NoticeMode = NoticeMode.SHADE_ONLY,
     val askedNotifications: Boolean = false,
     val acceptedSources: Set<String> = emptySet(),
     val enabled: Boolean = false,
     val templates: List<MessageTemplate> = emptyList(),
 ) {
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault private val schemaVersion = 2
+
     val agreed
         get() = acceptedSources.isNotEmpty()
 
@@ -52,18 +55,6 @@ internal data class Settings(
             enabled = start || (enabled && accepted.isNotEmpty()),
         )
     }
-
-    val noticeMode: NoticeMode
-        get() =
-            when {
-                !showStatus -> NoticeMode.OFF
-                showStatusIcon -> NoticeMode.WITH_ICON
-                else -> NoticeMode.SHADE_ONLY
-            }
-
-    fun withNoticeMode(mode: NoticeMode): Settings =
-        if (mode == NoticeMode.OFF) copy(showStatus = false)
-        else copy(showStatus = true, showStatusIcon = mode.showIcon)
 
     fun targetsFor(event: SourceEvent, source: Source = event.source): List<SavedChannel> {
         if (!enabled || event.source.id !in acceptedSources) return emptyList()

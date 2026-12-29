@@ -89,11 +89,18 @@ class ForwardingTest {
 
     @Test
     fun pendingComesBeforeSendingAndOnlyOutboundNumbersAreMasked() = runBlocking {
-        for (full in listOf(false, true)) {
+        for (display in NumberDisplay.entries) {
             val log = MemoryLog()
             val channel = target { message ->
                 val text = message.joinToString("") { it.value }
-                assertTrue(text.contains(if (full) sms.sender else "+86 135••••5678"))
+                when (display) {
+                    NumberDisplay.HIDDEN -> {
+                        assertTrue(text.startsWith("收  SIM 2"))
+                        assertFalse(text.contains("5678"))
+                    }
+                    NumberDisplay.MASKED -> assertTrue(text.contains("+86 135••••5678"))
+                    NumberDisplay.FULL -> assertTrue(text.contains(sms.sender))
+                }
                 assertTrue(text.endsWith(sms.body))
                 assertFalse(message.toString().contains(sms.body))
                 null
@@ -101,7 +108,7 @@ class ForwardingTest {
             val job =
                 Delivery(
                     log,
-                    SmsProfile(showFullSender = full).prepare(sms, ::label),
+                    SmsProfile(senderDisplay = display).prepare(sms, ::label),
                     listOf(channel),
                 )
             assertEquals(sms.sender, log.receipts.single().sms.sender)
@@ -121,9 +128,9 @@ class ForwardingTest {
         for (record in listOf(false, true)) {
             for ((display, expected) in
                 listOf(
-                    ReceiverDisplay.HIDDEN to null,
-                    ReceiverDisplay.MASKED to "+81 901••••5678",
-                    ReceiverDisplay.FULL to number,
+                    NumberDisplay.HIDDEN to null,
+                    NumberDisplay.MASKED to "+81 901••••5678",
+                    NumberDisplay.FULL to number,
                 )) {
                 val log = MemoryLog()
                 var sent = ""
@@ -146,13 +153,13 @@ class ForwardingTest {
                             "\n",
                     ),
                 )
-                if (display != ReceiverDisplay.FULL) assertFalse(sent.contains(number))
+                if (display != NumberDisplay.FULL) assertFalse(sent.contains(number))
             }
         }
-        assertNull(ReceiverDisplay.FULL.format(null))
-        assertNull(ReceiverDisplay.MASKED.format(""))
-        assertEquals("10010", ReceiverDisplay.MASKED.format("10010"))
-        assertEquals("138••••5678", ReceiverDisplay.MASKED.format("13812345678"))
+        assertNull(NumberDisplay.FULL.formatReceiver(null))
+        assertNull(NumberDisplay.MASKED.formatReceiver(""))
+        assertEquals("10010", NumberDisplay.MASKED.formatReceiver("10010"))
+        assertEquals("138••••5678", NumberDisplay.MASKED.formatReceiver("13812345678"))
     }
 
     @Test

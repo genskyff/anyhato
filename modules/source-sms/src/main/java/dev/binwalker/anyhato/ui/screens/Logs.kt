@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.LogEntry
+import dev.binwalker.anyhato.forward.NumberDisplay
 import dev.binwalker.anyhato.forward.Receipt
-import dev.binwalker.anyhato.forward.ReceiverDisplay
 import dev.binwalker.anyhato.forward.Sim
 import dev.binwalker.anyhato.forward.UNKNOWN_CARRIER
 import dev.binwalker.anyhato.forward.maskedNumber
@@ -338,7 +338,7 @@ private fun LogRow(
             layout,
             isSender = false,
             card = receipt.sms.sim,
-            number = ReceiverDisplay.MASKED.format(receipt.sms.receiver),
+            number = NumberDisplay.MASKED.formatReceiver(receipt.sms.receiver),
             trailing = status,
         )
         Column(Modifier.padding(start = layout.directionWidth + logGap)) {

@@ -21,7 +21,7 @@ class SettingsTest {
     private val sms = IncomingSms("海雀快递", Sim(1, "测试"), 111L, "包裹已到")
 
     @Test
-    fun oldConfigurationKeepsCredentialsConsentAndSwitchButHidesSenderByDefault() {
+    fun oldConfigurationKeepsCredentialsConsentAndSwitchAndMasksSender() {
         var writes = 0
         val legacy =
             """{"telegram":{"token":"${config.token}","chatId":"${config.chatId}"},"agreed":true,"enabled":true,"askedPhone":true}"""
@@ -29,14 +29,52 @@ class SettingsTest {
         val again = decodeSettings(settingsJson.encodeToString(migrated)) { writes++ }
         assertEquals(1, writes)
         assertTrue(again.profile.askedPhone && again.agreed && again.enabled)
-        assertFalse(again.profile.showFullSender)
-        assertEquals(ReceiverDisplay.HIDDEN, again.profile.receiverDisplay)
-        assertTrue(again.showStatus)
-        assertTrue(again.showStatusIcon)
+        assertEquals(NumberDisplay.MASKED, again.profile.senderDisplay)
+        assertEquals(NumberDisplay.HIDDEN, again.profile.receiverDisplay)
+        assertEquals(NoticeMode.WITH_ICON, again.noticeMode)
         assertFalse(again.askedNotifications)
         assertEquals(config.token, (again.channels.single().config as TelegramConfig).token)
         assertEquals("original", again.targetsFor(sms).single().route.id)
         assertFalse(again.toString().contains(config.token))
+    }
+
+    @Test
+    fun newProfilesMaskBothNumbersAndPersistIndependentChoices() {
+        assertEquals(NumberDisplay.MASKED, Settings().profile.senderDisplay)
+        assertEquals(NumberDisplay.MASKED, Settings().profile.receiverDisplay)
+        for (sender in NumberDisplay.entries) {
+            for (receiver in NumberDisplay.entries) {
+                val profile = SmsProfile(sender, receiver)
+                val state = ready.updateProfile(SmsSource) { profile }
+                val restored = decodeSettings(settingsJson.encodeToString(state)) { fail() }
+                assertEquals(profile, restored.profile)
+            }
+        }
+    }
+
+    @Test
+    fun upgradingSmsPreferencesNeverOptsInToSendingTheReceivingNumber() {
+        fun upgrade(raw: String): SmsProfile {
+            val writes = mutableListOf<String>()
+            decodeSettings(raw) { writes += settingsJson.encodeToString(it) }
+            return decodeSettings(writes.single()) { fail() }.profile
+        }
+        val hidden = SmsProfile(receiverDisplay = NumberDisplay.HIDDEN)
+        assertEquals(hidden, upgrade("""{"acceptedSources":["sms"]}"""))
+        assertEquals(
+            hidden.copy(askedPhone = true, senderDisplay = NumberDisplay.FULL),
+            upgrade("""{"profiles":[{"type":"sms","showFullSender":true,"askedPhone":true}]}"""),
+        )
+        assertEquals(
+            SmsProfile(),
+            upgrade("""{"profiles":[{"type":"sms","receiverDisplay":"LAST_FOUR"}]}"""),
+        )
+        assertEquals(
+            SmsProfile(receiverDisplay = NumberDisplay.FULL),
+            upgrade(
+                """{"profiles":[{"type":"sms","showFullSender":false,"receiverDisplay":"FULL"}]}""",
+            ),
+        )
     }
 
     @Test
@@ -57,15 +95,21 @@ class SettingsTest {
 
     @Test
     fun notificationModesPreserveExistingPreferencesAndLeaveForwardingAlone() {
-        val shade = ready.copy(showStatusIcon = false)
-        assertEquals(NoticeMode.WITH_ICON, ready.noticeMode)
-        assertEquals(NoticeMode.SHADE_ONLY, shade.noticeMode)
-        for (current in listOf(ready, shade)) {
-            val off = current.copy(showStatus = false)
-            assertEquals(NoticeMode.OFF, off.noticeMode)
-            assertEquals(off, current.withNoticeMode(NoticeMode.OFF))
-            assertEquals(shade, off.withNoticeMode(NoticeMode.SHADE_ONLY))
-            assertEquals(ready, off.withNoticeMode(NoticeMode.WITH_ICON))
+        assertEquals(NoticeMode.SHADE_ONLY, Settings().noticeMode)
+        for ((legacy, mode) in
+            listOf(
+                """{}""" to NoticeMode.WITH_ICON,
+                """{"showStatusIcon":false}""" to NoticeMode.SHADE_ONLY,
+                """{"showStatus":false}""" to NoticeMode.OFF,
+                """{"showStatus":false,"showStatusIcon":false}""" to NoticeMode.OFF,
+            )) {
+            val updated = decodeSettings(legacy) {}
+            assertEquals(mode, updated.noticeMode)
+            val state = ready.copy(noticeMode = mode)
+            val restored = decodeSettings(settingsJson.encodeToString(state)) { fail() }
+            assertEquals(mode, restored.noticeMode)
+            assertEquals(ready.profile, restored.profile)
+            assertEquals(listOf("a", "b"), restored.targetsFor(sms).map { it.id })
         }
     }
 
@@ -106,23 +150,21 @@ class SettingsTest {
                     profiles =
                         listOf(
                             SmsProfile(
-                                showFullSender = true,
-                                receiverDisplay = ReceiverDisplay.MASKED,
+                                senderDisplay = NumberDisplay.FULL,
+                                receiverDisplay = NumberDisplay.MASKED,
                             ),
                         ),
-                    showStatus = false,
-                    showStatusIcon = false,
+                    noticeMode = NoticeMode.OFF,
                     askedNotifications = true,
                 )
         val encoded = settingsJson.encodeToString(state)
-        assertTrue(encoded.contains("\"LAST_FOUR\""))
+        assertFalse(encoded.contains("showFullSender"))
         val restored = decodeSettings(encoded) { error("unexpected migration") }
         assertEquals(rule, restored.rules.single())
-        assertTrue(restored.profile.showFullSender)
-        assertEquals(ReceiverDisplay.MASKED, restored.profile.receiverDisplay)
+        assertEquals(NumberDisplay.FULL, restored.profile.senderDisplay)
+        assertEquals(NumberDisplay.MASKED, restored.profile.receiverDisplay)
         assertFalse(restored.profile.recordReceiver)
-        assertFalse(restored.showStatus)
-        assertFalse(restored.showStatusIcon)
+        assertEquals(NoticeMode.OFF, restored.noticeMode)
         assertTrue(restored.askedNotifications)
         assertEquals(listOf("b"), restored.targetsFor(sms).map { it.route.id })
         assertThrows(IllegalArgumentException::class.java) { restored.removeChannel("a") }
@@ -189,7 +231,7 @@ class SettingsTest {
             decodeSettings(settingsJson.encodeToString(state)) { error("already migrated") }
         assertEquals(rule, current.rules.single())
         assertTrue(current.profile.recordReceiver)
-        assertEquals(ReceiverDisplay.HIDDEN, current.profile.receiverDisplay)
+        assertEquals(NumberDisplay.MASKED, current.profile.receiverDisplay)
         assertTrue(current.targetsFor(sms).isEmpty())
         assertEquals(
             listOf(b.id),

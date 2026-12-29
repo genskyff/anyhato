@@ -112,7 +112,7 @@ class TemplateScreenTest {
         tap(SmsR.string.sample_local_sms)
         compose.onNodeWithText("SIM 2 · Nagi Mobile", substring = true).assertExists()
         compose.onNodeWithText("SIM 1 · Sora", substring = true).assertExists()
-        compose.onNodeWithText("0198", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("+1 202••••0198", substring = true).assertExists()
         tap(R.string.template_from_builtin)
         val editor =
             compose.onNode(hasSetTextAction() and hasText(resource(R.string.template_text)))
@@ -120,6 +120,9 @@ class TemplateScreenTest {
         tap(CoreR.string.save)
         compose.onNodeWithText(resource(CoreR.string.template_unknown_variable)).assertExists()
         editor.performTextReplacement("{{receiver_number}}")
+        compose.onNodeWithText("+1 202••••0198").assertExists()
+        tap(SmsR.string.sample_sms)
+        editor.performTextReplacement("{{sender_sim}}")
         compose.onNodeWithText(resource(R.string.template_preview_empty)).assertExists()
     }
 

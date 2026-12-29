@@ -140,7 +140,7 @@ class AnyHatoAppTest {
             compose.onNodeWithText(resource(it)).getUnclippedBoundsInRoot().top
         }
         check(positions.zipWithNext().all { (above, below) -> above < below })
-        val mode = resource(R.string.notice_with_icon)
+        val mode = resource(R.string.notice_shade_only)
         val subtitle =
             if (granted(Manifest.permission.POST_NOTIFICATIONS)) mode
             else resource(CoreR.string.inactive_option, mode)
@@ -149,6 +149,15 @@ class AnyHatoAppTest {
             .assertExists()
         val phone = granted(Manifest.permission.READ_PHONE_STATE)
         val numbers = granted(Manifest.permission.READ_PHONE_NUMBERS)
+        val masked = resource(SmsR.string.number_masked)
+        val receiver =
+            if (phone && numbers) masked else resource(CoreR.string.inactive_option, masked)
+        compose
+            .onNode(hasText(resource(SmsR.string.sender_number)) and hasText(masked))
+            .assertExists()
+        compose
+            .onNode(hasText(resource(SmsR.string.receiving_number)) and hasText(receiver))
+            .assertExists()
         val record = compose.onNodeWithContentDescription(resource(SmsR.string.record_receiver))
         record.assertIsEnabled().assertIsOff()
         val locked = if (!phone && !numbers) 1 else 0

@@ -95,7 +95,7 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
         }
 
     fun setNoticeMode(mode: NoticeMode) {
-        update { it.withNoticeMode(mode) }
+        update { it.copy(noticeMode = mode) }
     }
 
     fun toggleChannel(id: String) {

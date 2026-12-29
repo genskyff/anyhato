@@ -59,7 +59,7 @@ class HomeViewModelTest {
         assertTrue(active.needsNotificationPrompt)
         assertFalse(state(sms = true, phone = true, agreed = true).needsNotificationPrompt)
         assertFalse(active.copy(noticeMode = NoticeMode.OFF).needsNotificationPrompt)
-        assertTrue(active.copy(noticeMode = NoticeMode.SHADE_ONLY).needsNotificationPrompt)
+        assertTrue(active.copy(noticeMode = NoticeMode.WITH_ICON).needsNotificationPrompt)
         assertFalse(active.copy(askedNotifications = true).needsNotificationPrompt)
         assertFalse(active.copy(noticeAccess = NoticeAccess.ALLOWED).needsNotificationPrompt)
         assertEquals(

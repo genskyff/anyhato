@@ -17,6 +17,7 @@ import dev.binwalker.anyhato.forward.ForwardChannel
 import dev.binwalker.anyhato.forward.IncomingSms
 import dev.binwalker.anyhato.forward.LogEntry
 import dev.binwalker.anyhato.forward.MessageTemplate
+import dev.binwalker.anyhato.forward.NumberDisplay
 import dev.binwalker.anyhato.forward.Receipt
 import dev.binwalker.anyhato.forward.Route
 import dev.binwalker.anyhato.forward.Rule
@@ -426,7 +427,7 @@ class AppStoreTest {
             val cfg = store.settings()
             assertTrue(cfg.enabled && cfg.agreed)
             assertTrue(file.readText().contains("\"channels\""))
-            assertFalse((cfg.profile(SmsSource) as SmsProfile).showFullSender)
+            assertEquals(NumberDisplay.MASKED, (cfg.profile(SmsSource) as SmsProfile).senderDisplay)
             val original = store.history.snapshot().entries.single()
             assertEquals("原记录", original.receipt.sms.sender)
             assertEquals(null, original.receipt.sms.receiver)
@@ -434,7 +435,7 @@ class AppStoreTest {
             assertFalse((cfg.profile(SmsSource) as SmsProfile).recordReceiver)
             assertEquals("••••4567", original.receipt.destination.maskedTarget)
             assertEquals("telegram.token", original.failure?.code)
-            assertTrue(cfg.showStatus)
+            assertEquals(NoticeMode.WITH_ICON, cfg.noticeMode)
             val dest = cfg.channels.single().route
             val row =
                 Receipt(

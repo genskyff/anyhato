@@ -155,6 +155,7 @@
     <string name="waiting_rules">等待 SIM 卡启用的规则</string>
     <string name="default_path">默认转发</string>
     <string name="consent_intro">以下目标会收到符合条件的新短信，可能包含验证码或个人信息。%1$s</string>
+    <string name="sender_hidden_hint">模板不附带发件人号码，本机互发时仍显示可识别的卡槽和运营商</string>
     <string name="consent_full">模板中的发件人号码会完整显示</string>
     <string name="consent_mask">模板中的发件人号码会脱敏，如 138••••5678。7 位及以下的号码完整显示</string>
     <string name="consent_no_rules">未开启规则，所有新短信发往每个已开启的目标。外部服务会传输并保存短信，可随时停止转发</string>

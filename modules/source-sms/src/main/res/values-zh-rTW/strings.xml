@@ -155,6 +155,7 @@
     <string name="waiting_rules">等待 SIM 卡啟用的規則</string>
     <string name="default_path">預設轉傳</string>
     <string name="consent_intro">下列目標會收到符合條件的新簡訊，可能包含驗證碼或個人資料。%1$s</string>
+    <string name="sender_hidden_hint">範本不附上寄件者號碼，本機雙卡互傳時仍顯示可辨識的卡槽和電信業者</string>
     <string name="consent_full">範本中的寄件者號碼會完整顯示</string>
     <string name="consent_mask">範本中的寄件者號碼會部分遮蔽，如 091••••6789。7 碼以下的號碼會完整顯示</string>
     <string name="consent_no_rules">未啟用規則，所有新簡訊轉傳至每個已啟用的目標。外部服務會傳輸並儲存簡訊，可隨時停止轉傳</string>

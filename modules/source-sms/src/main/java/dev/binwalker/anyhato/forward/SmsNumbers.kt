@@ -5,15 +5,20 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class ReceiverDisplay {
+enum class NumberDisplay {
     HIDDEN,
     @SerialName("LAST_FOUR") MASKED,
     FULL;
 
-    fun format(number: String?): String? {
-        if (this == HIDDEN || number == null || number.none(Char::isDigit)) return null
-        return if (this == FULL) number else number.maskedNumber()
-    }
+    fun format(address: String): String? =
+        when (this) {
+            HIDDEN -> null
+            MASKED -> address.maskedNumber()
+            FULL -> address
+        }
+
+    fun formatReceiver(number: String?): String? =
+        number?.takeIf { it.any(Char::isDigit) }?.let(::format)
 }
 
 private val numberInName = Regex("""\+?\d(?:[\d() .-]*\d)?""")
@@ -60,9 +65,9 @@ class ForwardMessage(
     val forwardedAt: Long,
     val body: String,
     val zone: ZoneId = ZoneId.systemDefault(),
-    showFullSender: Boolean = false,
+    senderDisplay: NumberDisplay = NumberDisplay.MASKED,
     val receiver: String? = null,
     val senderSim: Sim? = null,
 ) {
-    val sender = if (showFullSender) sender else sender.maskedNumber()
+    val sender = senderDisplay.format(sender)
 }
