@@ -22,6 +22,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "SimHato"
 
-include(":app", ":core", ":source:sms", ":channel:telegram")
+include(":app")
 
-include(":source:fake", ":channel:fake")
+for (name in listOf("core", "source-sms", "channel-telegram", "source-fake", "channel-fake")) {
+    include(":$name")
+    project(":$name").projectDir = file("modules/$name")
+}

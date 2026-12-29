@@ -42,8 +42,8 @@ android {
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":source:sms"))
-    implementation(project(":channel:telegram"))
+    implementation(project(":source-sms"))
+    implementation(project(":channel-telegram"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -60,8 +60,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
-    androidTestImplementation(project(":source:fake"))
-    androidTestImplementation(project(":channel:fake"))
+    androidTestImplementation(project(":source-fake"))
+    androidTestImplementation(project(":channel-fake"))
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)

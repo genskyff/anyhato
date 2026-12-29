@@ -8,22 +8,11 @@ plugins {
 
 spotless {
     kotlin {
-        target(
-            "app/src/**/*.kt",
-            "core/src/**/*.kt",
-            "source/*/src/**/*.kt",
-            "channel/*/src/**/*.kt",
-        )
+        target("app/src/**/*.kt", "modules/*/src/**/*.kt")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
     kotlinGradle {
-        target(
-            "*.gradle.kts",
-            "app/*.gradle.kts",
-            "core/*.gradle.kts",
-            "source/*/*.gradle.kts",
-            "channel/*/*.gradle.kts",
-        )
+        target("*.gradle.kts", "app/*.gradle.kts", "modules/*/*.gradle.kts")
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
 }
