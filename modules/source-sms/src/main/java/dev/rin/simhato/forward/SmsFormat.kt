@@ -37,7 +37,7 @@ internal fun defaultSmsTemplate(text: (Int) -> String): String = buildString {
     line(R.string.received_time, SmsVariable.RECEIVED_TIME)
     line(R.string.forward_time, SmsVariable.FORWARDED_TIME)
     appendLine()
-    append(SmsVariable.BODY.token)
+    append("||").append(SmsVariable.BODY.token).append("||")
 }
 
 private class SmsValues(private val sms: ForwardMessage, private val text: (Int) -> String) {

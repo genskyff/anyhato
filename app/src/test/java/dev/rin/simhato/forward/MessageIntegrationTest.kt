@@ -47,6 +47,8 @@ class MessageIntegrationTest {
                     "*收*  SIM 1 · A\\_卡 · 139••••1357\n",
             ),
         )
+        assertEquals("||test||", joined.substringAfterLast("\n\n"))
+        assertFalse(joined.substringBeforeLast("\n\n").contains("||"))
         assertFalse(joined.contains("0000"))
         assertTrue(joined.contains("*短信中心时间*  2026\\-12\\-27 14:32:03 UTC\\+08:00"))
         assertTrue(joined.contains("*接收时间*  2026\\-12\\-27 14:32:06 UTC\\+08:00"))
@@ -69,7 +71,7 @@ class MessageIntegrationTest {
 
     @Test
     fun variableListRespectsPrivacyAndNeverInterpretsSmsAsMarkup() {
-        val payload = "{{sender_number}} *raw* [link](url)"
+        val payload = "{{sender_number}} *raw* [link](url) ||literal||"
         val sms =
             IncomingSms(
                 "+86 138-0000-2468",
@@ -101,6 +103,8 @@ class MessageIntegrationTest {
         )
         val encoded = TelegramFormatter.parts(parts).single()
         assertTrue(encoded.contains("\\*raw\\*"))
+        assertTrue(encoded.contains("\\|\\|literal\\|\\|"))
+        assertFalse(encoded.contains("||"))
         assertTrue(encoded.contains("\\{\\{sender\\_number\\}\\}"))
         assertFalse(encoded.contains("0000"))
         assertFalse(encoded.contains("1357"))

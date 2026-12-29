@@ -107,7 +107,7 @@ class SystemControlsTest {
             assertEquals(running, ctx.getString(status.title))
             val forwarded = TelegramFormatter.parts(formatSms(message, ctx::getString)).single()
             assertTrue(forwarded.startsWith("*$from*  \\+1 234••••7890\n*$to*  SIM 1 · Test\n\n"))
-            assertTrue(forwarded.endsWith("\n\n原文 SMS"))
+            assertTrue(forwarded.endsWith("\n\n||原文 SMS||"))
         }
     }
 }
