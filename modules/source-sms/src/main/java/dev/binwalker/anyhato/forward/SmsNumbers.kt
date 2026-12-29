@@ -1,13 +1,12 @@
 package dev.binwalker.anyhato.forward
 
 import java.time.ZoneId
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 enum class NumberDisplay {
     HIDDEN,
-    @SerialName("LAST_FOUR") MASKED,
+    MASKED,
     FULL;
 
     fun format(address: String): String? =

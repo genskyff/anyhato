@@ -85,7 +85,7 @@ internal class AppStore(
                 throw SettingsFailure(R.string.settings_error)
             }
         return try {
-            decodeSettings(content, registry, ::write).also { cached = it }
+            registry.decodeSettings(content).also { cached = it }
         } catch (_: IllegalArgumentException) {
             // 解析异常可能包含凭据，不能把原文带出存储层
             throw SettingsFailure(R.string.settings_corrupt)

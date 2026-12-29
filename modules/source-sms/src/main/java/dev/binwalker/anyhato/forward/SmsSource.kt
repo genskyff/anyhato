@@ -66,11 +66,7 @@ object SmsSource : Source {
     override fun register(builder: SerializersModuleBuilder) {
         builder.polymorphic(SourceProfile::class) { subclass(SmsProfile::class) }
         builder.polymorphic(LogDetails::class) { subclass(SmsDetails::class) }
-        builder.polymorphic(SourceRule::class) {
-            subclass(Rule::class)
-            // 首版规则没有类型标识，只接受明确缺省的旧记录
-            defaultDeserializer { if (it == null) Rule.serializer() else null }
-        }
+        builder.polymorphic(SourceRule::class) { subclass(Rule::class) }
     }
 }
 

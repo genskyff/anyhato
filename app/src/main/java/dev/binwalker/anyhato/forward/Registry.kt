@@ -27,7 +27,6 @@ internal class Registry(sources: List<Source>, channels: List<Channel>) {
     }
 
     val json = Json {
-        ignoreUnknownKeys = true
         serializersModule = SerializersModule {
             sources.forEach { it.register(this) }
             channels.forEach { it.register(this) }

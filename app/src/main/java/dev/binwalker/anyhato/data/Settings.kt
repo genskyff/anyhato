@@ -7,10 +7,11 @@ import dev.binwalker.anyhato.channel.SavedChannel
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.forward.Target
-import kotlinx.serialization.EncodeDefault
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Polymorphic
+import kotlinx.serialization.Required
 import kotlinx.serialization.Serializable
+
+private const val SETTINGS_VERSION = 2
 
 internal enum class NoticeMode {
     OFF,
@@ -32,7 +33,11 @@ internal data class Settings(
     val enabled: Boolean = false,
     val templates: List<MessageTemplate> = emptyList(),
 ) {
-    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault private val schemaVersion = 2
+    @Required private val schemaVersion = SETTINGS_VERSION
+
+    init {
+        require(schemaVersion == SETTINGS_VERSION)
+    }
 
     val agreed
         get() = acceptedSources.isNotEmpty()
@@ -162,6 +167,14 @@ internal data class Settings(
         return if (index < 0) this + item else toMutableList().also { it[index] = item }
     }
 }
+
+internal fun Registry.decodeSettings(data: String): Settings =
+    json.decodeFromString<Settings>(data).apply {
+        require(rules.all { it.isValid() })
+        require(rules.distinctBy { it.source.id to it.id }.size == rules.size)
+        require(profiles.distinctBy { it.sourceId }.size == profiles.size)
+        require(acceptedSources.all { it in sources })
+    }
 
 internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int? =
     when {

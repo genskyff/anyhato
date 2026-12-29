@@ -255,8 +255,7 @@ class ModuleIntegrationTest {
         store.update { it.save(target.copy(enabled = false)) }
         assertFalse(store.settings().enabled)
         assertFalse(
-            decodeSettings(File(folder.root, "channel.json").readText(), modules) { fail() }
-                .enabled,
+            modules.decodeSettings(File(folder.root, "channel.json").readText()).enabled,
         )
         store.update { it.copy(enabled = true) }
         assertFalse(store.settings().enabled)
@@ -348,8 +347,7 @@ class ModuleIntegrationTest {
             listeners(1)
             controls.update { it.accept(FakeSource.id, false) }
             listeners(0)
-            val restored =
-                decodeSettings(File(folder, "channel.json").readText(), registry) { fail() }
+            val restored = registry.decodeSettings(File(folder, "channel.json").readText())
             assertEquals(other.settings(), restored)
         } finally {
             withTimeout(5000) { scope.coroutineContext.job.cancelAndJoin() }
@@ -623,21 +621,14 @@ class ModuleIntegrationTest {
     }
 
     @Test
-    fun legacyConsentNeverEnablesAnotherSource() {
-        val legacy =
-            """{"agreed":true,"enabled":true,"showFullSender":true,"recordReceiver":true,"askedSms":true,"receiverDisplay":"LAST_FOUR"}"""
-        val migrated = decodeSettings(legacy, modules) {}
-        assertEquals(setOf(SmsSource.id), migrated.acceptedSources)
-        assertEquals(
-            SmsProfile(NumberDisplay.FULL, NumberDisplay.MASKED, true, askedSms = true),
-            migrated.profile(SmsSource),
-        )
-        assertEquals(FakeSource.defaultProfile, migrated.profile(FakeSource))
-        val paused = migrated.copy(enabled = false).accept(FakeSource.id, true, startIfFirst = true)
+    fun acceptingOneSourceNeverEnablesAnother() {
+        val settings = Settings().accept(SmsSource.id, true, startIfFirst = true)
+        assertEquals(FakeSource.defaultProfile, settings.profile(FakeSource))
+        val paused = settings.copy(enabled = false).accept(FakeSource.id, true, startIfFirst = true)
         assertFalse(paused.enabled)
         assertEquals(setOf(SmsSource.id, FakeSource.id), paused.acceptedSources)
         assertTrue(
-            migrated
+            settings
                 .save(telegram)
                 .save(FakeRule("event", "event", setOf(telegram.id)))
                 .targetsFor(FakeEvent("skip"))
