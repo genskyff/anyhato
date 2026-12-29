@@ -25,12 +25,14 @@
 
 准备 JBR 25、Android SDK Platform 37.1 和 Build Tools 36.0.0，在仓库根目录运行以下命令。
 
-```sh
+```shell
 mise run check
 mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 设备测试请在独立模拟器上运行 `mise run test-device`。
+
+升级依赖后运行 `mise run deps-lock`，核对 `*.lockfile` 和 `gradle/verification-metadata.xml` 的变化。升级 AGP 时要同时核对 Windows 和 Linux 版 AAPT2。
 
 `:app` 是唯一的应用入口。`build-logic/` 的 `simhato.android` 插件统一 Android 构建配置。库模块集中在 `modules/` 下，`:core` 负责规则路由、模板渲染和投递。`:source-sms` 提供短信来源，`:channel-telegram` 提供 Telegram Bot 渠道。两者只依赖 `:core`。
 
