@@ -1,0 +1,515 @@
+package dev.rin.simhato
+
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
+import dev.rin.simhato.forward.Access
+import dev.rin.simhato.forward.Destination
+import dev.rin.simhato.forward.Failure
+import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.Receipt
+import dev.rin.simhato.forward.ReceiverDisplay
+import dev.rin.simhato.forward.Route
+import dev.rin.simhato.forward.Rule as SendRule
+import dev.rin.simhato.forward.Sim
+import dev.rin.simhato.ui.screens.ForwardPathsScreen
+import dev.rin.simhato.ui.screens.HomeScreen
+import dev.rin.simhato.ui.theme.AppTheme
+import dev.rin.simhato.viewmodel.HomeState
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Rule
+import org.junit.Test
+
+class HomeScreenTest {
+    @get:Rule val compose = createComposeRule()
+    private val target = Destination("测试渠道", "会话 ••••1234")
+    private val sim = Sim(2, "澄湾通信", true)
+    private val ready =
+        HomeState(
+            listOf(Route("a", target)),
+            Access(true, true),
+            false,
+            false,
+            listOf(sim),
+            emptyList(),
+        )
+
+    @Test
+    fun homeShowsRulesAndOnlyTheOverviewOpensFromTheRoute() {
+        val carrier = "KDDI — 中国移动"
+        val state =
+            ready.copy(
+                agreed = true,
+                enabled = true,
+                cards = listOf(Sim(1, carrier), sim),
+                rules = listOf(SendRule("r", "出行通知", setOf("a"))),
+            )
+        var opens = 0
+        var edits = 0
+        compose.setContent {
+            AppTheme {
+                Surface {
+                    HomeScreen(state, {}, { edits++ }, {}, { opens++ }, {})
+                }
+            }
+        }
+        val name = compose.onNodeWithText(carrier, useUnmergedTree = true)
+        name.assertIsDisplayed()
+        val lines = mutableListOf<TextLayoutResult>()
+        name.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { check(it(lines)) }
+        val text = lines.single()
+        assertFalse(text.multiParagraph.didExceedMaxLines)
+        assertEquals(carrier.length, text.getLineEnd(text.lineCount - 1))
+        name.performTouchInput { click() }
+        compose.onNodeWithText("出行通知").assertIsDisplayed()
+        compose.onNodeWithText(target.name).assertHasNoClickAction()
+        val header = compose.onNodeWithText(resource(R.string.forward_paths))
+        header.performClick()
+        compose.onNodeWithText("出行通知").assertDoesNotExist()
+        val summary = compose.onNode(hasText(carrier) and hasText(target.name))
+        summary.assertHasClickAction()
+        name.performTouchInput { click() }
+        summary.performTouchInput { click() }
+        compose.onNodeWithText(target.name, useUnmergedTree = true).performTouchInput { click() }
+        compose
+            .onNodeWithText(resource(R.string.targets), useUnmergedTree = true)
+            .performTouchInput {
+                click()
+            }
+        compose.onNodeWithText(resource(R.string.open_paths)).performClick()
+        header.performClick()
+        compose.runOnIdle {
+            assertEquals(6, opens)
+            assertEquals(0, edits)
+        }
+    }
+
+    @Test
+    fun pathsAndHistoryRememberCollapseIndependentlyAcrossReopening() {
+        val state =
+            ready.copy(
+                agreed = true,
+                enabled = true,
+                rules = listOf(SendRule("r", "订单提醒", setOf("a"))),
+                logs = listOf(LogEntry(1, Receipt("物流中心", sim, 10L, target), 20L, null)),
+            )
+        var launch by mutableStateOf(0)
+        compose.setContent {
+            key(launch) {
+                AppTheme { Surface { HomeScreen(state, {}, {}, {}, {}, {}) } }
+            }
+        }
+        fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
+        val row = compose.onNodeWithText("物流中心")
+        val rule = compose.onNodeWithText("订单提醒")
+        row.assertExists()
+        rule.assertExists()
+        click(R.string.log_heading)
+        row.assertDoesNotExist()
+        compose.onNodeWithContentDescription(resource(R.string.filter_logs)).assertDoesNotExist()
+        rule.assertExists()
+        click(R.string.forward_paths)
+        compose.runOnIdle { launch++ }
+        row.assertDoesNotExist()
+        rule.assertDoesNotExist()
+        click(R.string.log_heading)
+        row.assertExists()
+        rule.assertDoesNotExist()
+        click(R.string.forward_paths)
+        rule.assertExists()
+    }
+
+    @Test
+    fun pathFilterShowsSelectedSimAndLinksToTheRightRuleAndDestination() {
+        val state =
+            ready.copy(
+                agreed = true,
+                enabled = true,
+                cards = listOf(Sim(1, "澄海通信"), sim),
+                routes = ready.routes + Route("b", Destination("归档", "••••2345")),
+                rules =
+                    listOf(
+                        SendRule("one", "取件", setOf("a"), setOf(1)),
+                        SendRule("two", "订阅", setOf("b"), setOf(2)),
+                    ),
+            )
+        var rule: String? = null
+        var destination: String? = null
+        compose.setContent {
+            AppTheme {
+                Surface { ForwardPathsScreen(state, {}, { rule = it }, { destination = it }) }
+            }
+        }
+        compose.onNodeWithText("取件").assertExists()
+        compose.onNode(hasText("SIM 2") and hasClickAction()).performClick()
+        compose.onNodeWithText("取件").assertDoesNotExist()
+        compose.onNodeWithText(target.name).assertDoesNotExist()
+        compose.onNodeWithText("订阅").performScrollTo().performClick()
+        compose.onNodeWithText("归档").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals("two", rule)
+            assertEquals("b", destination)
+        }
+        compose.onNodeWithText(resource(R.string.all_sims)).performScrollTo().performClick()
+        compose.onNodeWithText("取件").assertExists()
+    }
+
+    @Test
+    fun everyDestinationCanBeEditedFromDetailsEvenWithoutAnActiveSim() {
+        val other = Route("b", Destination("备用目标", "••••6789"), enabled = false)
+        val state = ready.copy(cards = emptyList(), routes = ready.routes + other)
+        val edited = mutableListOf<String?>()
+        compose.setContent {
+            AppTheme {
+                Surface { ForwardPathsScreen(state, {}, {}, { edited.add(it) }) }
+            }
+        }
+        compose.onNodeWithText(target.name).performScrollTo().performClick()
+        compose.onNodeWithText(other.destination.name).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(listOf("a", "b"), edited) }
+    }
+
+    @Test
+    fun consentIsRequiredOnlyForFirstEnableWithSmsAccessAlone() {
+        compose.setContent {
+            var state by remember {
+                mutableStateOf(
+                    ready.copy(
+                        access = Access(true, false),
+                        cards = emptyList(),
+                        receiverDisplay = ReceiverDisplay.FULL,
+                    ),
+                )
+            }
+            AppTheme {
+                Surface {
+                    HomeScreen(state, {}, {}, {}, {}) {
+                        state = state.copy(agreed = true, enabled = it)
+                    }
+                }
+            }
+        }
+        val toggle = compose.onNodeWithContentDescription(resource(R.string.forwarding))
+        toggle.performClick()
+        compose
+            .onNodeWithText(
+                resource(R.string.receiver_pending, resource(R.string.receiver_consent_full)),
+            )
+            .assertExists()
+        compose.onNodeWithText(resource(R.string.consent_later)).performScrollTo().performClick()
+        toggle.assertIsOff()
+        compose.onNodeWithText(resource(R.string.start)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(R.string.consent_accept)).performScrollTo().performClick()
+        toggle.assertIsOn().performClick().assertIsOff().performClick().assertIsOn()
+        compose.onNodeWithText(resource(R.string.empty_log)).assertExists()
+    }
+
+    @Test
+    fun listMasksBothNumbersAndDetailsShowTheOriginalNumbersAndSlots() {
+        val saved =
+            Receipt(
+                "13812345678",
+                sim,
+                111L,
+                target,
+                receiver = "13989995678",
+                senderSlot = 1,
+            )
+        val state =
+            ready.copy(
+                agreed = true,
+                enabled = true,
+                logs = listOf(LogEntry(1, saved, 122L, null, startedAt = 117L)),
+                currentSenderCards = mapOf(saved.sender to Sim(2, "换卡后的运营商")),
+                showFullSender = true,
+                receiverDisplay = ReceiverDisplay.FULL,
+            )
+        compose.setContent {
+            AppTheme {
+                Surface { HomeScreen(state, {}, {}, {}, {}, {}) }
+            }
+        }
+        compose.onNodeWithText(saved.sender, substring = true).assertDoesNotExist()
+        compose.onNodeWithText(checkNotNull(saved.receiver), substring = true).assertDoesNotExist()
+        val sent = resource(R.string.log_from)
+        val received = resource(R.string.log_to)
+        val row =
+            hasText(resource(R.string.sender)) and
+                hasText(resource(R.string.sim)) and
+                hasText("138••••5678") and
+                hasText("139••••5678", substring = true) and
+                hasText(sent) and
+                hasText(received) and
+                hasText("SIM 1") and
+                hasText("SIM 2")
+        compose.onNode(row).performScrollTo()
+        compose.onNodeWithText("换卡后的运营商").assertDoesNotExist()
+        val inLog = hasAnyAncestor(hasClickAction() and hasAnyDescendant(hasText("138••••5678")))
+        fun bounds(label: String) =
+            compose
+                .onNode(hasText(label) and inLog, useUnmergedTree = true)
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val from = bounds(sent)
+        val to = bounds(received)
+        val sender = bounds("138••••5678")
+        val receiver = bounds("139••••5678")
+        assertEquals(from.center.x, to.center.x, 1f)
+        check(from.right < sender.left)
+        assertEquals(sender.left, receiver.left)
+        assertEquals(sender.left, bounds(target.name + " · " + target.maskedTarget).left)
+        assertEquals(from.center.y, bounds("SIM 1").center.y, 1f)
+        assertEquals(to.center.y, bounds("SIM 2").center.y, 1f)
+        check(from.top < sender.top && sender.top < to.top && to.top < receiver.top)
+        compose.onNode(row).performClick()
+        compose.onNode(hasText(saved.sender) and hasText("SIM 1")).assertExists()
+        compose.onNode(hasText(checkNotNull(saved.receiver)) and hasText("SIM 2")).assertExists()
+        compose.onNodeWithText(resource(R.string.finish_time)).assertDoesNotExist()
+        compose.onNodeWithText(resource(R.string.forward_time)).assertExists()
+        compose.onNodeWithText(resource(R.string.sender_current_slot)).assertDoesNotExist()
+    }
+
+    @Test
+    fun missingSenderSnapshotShowsOnlyTheCurrentMatch() {
+        val local = Receipt("8613812345678", sim, 111L, target)
+        val other = local.copy(sender = "8613999995678")
+        val state =
+            ready.copy(
+                agreed = true,
+                enabled = true,
+                logs =
+                    listOf(
+                        LogEntry(1, local, 112L, null),
+                        LogEntry(2, other, 113L, Failure.Timeout),
+                        LogEntry(3, other.copy(sender = "12306", sim = Sim(null, "")), 114L, null),
+                    ),
+                numberAccess = true,
+                currentSenderCards = mapOf(local.sender to Sim(1, "发件运营商")),
+            )
+        compose.setContent {
+            AppTheme {
+                Surface { HomeScreen(state, {}, {}, {}, {}, {}) }
+            }
+        }
+        val localRow = hasText("861••••5678") and hasText(resource(R.string.success))
+        val otherRow = hasText("861••••5678") and hasText(resource(R.string.failed))
+        val directions = hasText(resource(R.string.log_from)) and hasText(resource(R.string.log_to))
+        compose
+            .onNode(otherRow and directions and hasText("SIM 2") and !hasText("SIM 1"))
+            .performScrollTo()
+        compose
+            .onNode(hasText("12306") and directions and hasText(resource(R.string.unknown_sim)))
+            .performScrollTo()
+        compose
+            .onNode(
+                localRow and
+                    directions and
+                    hasText("SIM 1") and
+                    hasText("发件运营商") and
+                    hasText("SIM 2"),
+            )
+            .performScrollTo()
+            .performClick()
+        compose
+            .onNode(
+                hasText(resource(R.string.sender_current_slot)) and
+                    hasText("SIM 1") and
+                    hasText("发件运营商") and
+                    hasText(local.sender),
+            )
+            .assertExists()
+    }
+
+    private fun openFilters() {
+        compose
+            .onNodeWithContentDescription(resource(R.string.filter_logs))
+            .performScrollTo()
+            .performClick()
+    }
+
+    private fun backFromFilters() {
+        compose.onNodeWithContentDescription(resource(R.string.back)).performClick()
+    }
+
+    @Test
+    fun filterAndDetailShowTheSnapshotFromDeliveryTime() {
+        val saved =
+            Receipt("甲", sim.copy(carrier = "原运营商"), 111L, Destination("原渠道", "会话 ••••4321"))
+        val logs =
+            listOf(
+                LogEntry(1, saved, 222L, null),
+                LogEntry(2, saved.copy(sender = "乙"), 333L, Failure.Timeout),
+            )
+        compose.setContent {
+            AppTheme {
+                Surface {
+                    HomeScreen(
+                        ready.copy(agreed = true, enabled = true, logs = logs),
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                    )
+                }
+            }
+        }
+        openFilters()
+        compose
+            .onNode(
+                hasText(resource(R.string.failed)) and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
+            )
+            .performClick()
+        backFromFilters()
+        val heading = compose.onNodeWithText(resource(R.string.log_heading))
+        heading.performClick()
+        compose.onNodeWithText("乙").assertDoesNotExist()
+        heading.performClick()
+        compose.onNodeWithText("甲").assertDoesNotExist()
+        compose.onNodeWithText("乙").performScrollTo().performClick()
+        compose.onNodeWithText("原渠道").assertExists()
+        compose.onNodeWithText("会话 ••••4321").assertExists()
+        compose
+            .onNode(
+                !hasClickAction() and
+                    hasText(resource(R.string.sim)) and
+                    hasText(resource(R.string.carrier_esim, "原运营商")),
+            )
+            .assertExists()
+        compose.onNodeWithText(resource(R.string.check_destination)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(resource(R.string.close_detail)).performClick()
+        compose.onNodeWithText("原渠道").assertDoesNotExist()
+        compose.onNodeWithText(resource(R.string.reset_filters)).performClick()
+    }
+
+    @Test
+    fun quickDatesAndSimChipsComposeAndPersistAfterReopening() {
+        val now = System.currentTimeMillis()
+        val first = Receipt("10086", sim, now, target)
+        val logs =
+            listOf(
+                LogEntry(1, first, now, null),
+                LogEntry(
+                    2,
+                    first.copy(sender = "10010", sim = Sim(1, "A"), receivedAt = now - 86_400_000L),
+                    now,
+                    null,
+                ),
+            )
+        var launch by mutableStateOf(0)
+        compose.setContent {
+            key(launch) {
+                AppTheme {
+                    Surface {
+                        HomeScreen(
+                            ready.copy(agreed = true, enabled = true, logs = logs),
+                            {},
+                            {},
+                            {},
+                            {},
+                            {},
+                        )
+                    }
+                }
+            }
+        }
+        fun date(label: Int) = compose.onNode(hasText(resource(label)) and isSelectable())
+        fun slot(n: Int) = compose.onNode(hasText("SIM $n") and isToggleable())
+        date(R.string.today).performClick()
+        compose.onNodeWithText("10010").assertDoesNotExist()
+        date(R.string.yesterday).performClick()
+        date(R.string.today).assertIsNotSelected()
+        compose.onNodeWithText("10086").assertDoesNotExist()
+        compose.onNodeWithText("10010").assertExists()
+        compose.runOnIdle { launch++ }
+        date(R.string.yesterday).assertIsSelected()
+        date(R.string.last_seven_days).performClick()
+        date(R.string.yesterday).assertIsNotSelected()
+        slot(1).performClick()
+        compose.onNodeWithText("10086").assertDoesNotExist()
+        compose.onNodeWithText("10010").assertExists()
+        slot(2).performClick()
+        compose.runOnIdle { launch++ }
+        slot(1).assertIsOn()
+        slot(2).assertIsOn()
+        date(R.string.last_seven_days).assertIsSelected()
+        compose.onNodeWithText("10086").assertExists()
+        compose.onNodeWithText("10010").assertExists()
+        date(R.string.last_seven_days).performClick().assertIsNotSelected()
+        compose.onNodeWithText(resource(R.string.reset_filters)).performClick()
+        compose.runOnIdle { launch++ }
+        slot(1).assertIsOff()
+        slot(2).assertIsOff()
+    }
+
+    @Test
+    fun filtersCanCombineWithStatusAndResetWithoutChangingStoredHistory() {
+        val now = System.currentTimeMillis()
+        val first = Receipt("10086", sim, now, Destination("工作", "••••4580"), receiver = "5550123")
+        val entries =
+            listOf(
+                LogEntry(1, first, now + 1, Failure.Timeout),
+                LogEntry(2, first.copy(sender = "10010", receiver = null), now + 1, null),
+            )
+        compose.setContent {
+            AppTheme {
+                Surface {
+                    HomeScreen(
+                        ready.copy(agreed = true, enabled = true, logs = entries),
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                    )
+                }
+            }
+        }
+        fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
+        fun field(id: Int) =
+            compose.onNode(hasSetTextAction() and hasText(resource(id))).performScrollTo()
+        openFilters()
+        field(R.string.keyword).performTextReplacement("工作")
+        field(R.string.sender_number).performTextReplacement("100")
+        field(R.string.receiving_number).performTextReplacement("0123")
+        backFromFilters()
+        compose.onNodeWithText("0123").assertDoesNotExist()
+        compose.onNodeWithText("10010").assertDoesNotExist()
+        compose.onNodeWithText("10086").performScrollTo().performClick()
+        compose
+            .onNode(
+                !hasClickAction() and
+                    hasText(resource(R.string.sim)) and
+                    hasText("5550123") and
+                    hasText("SIM 2"),
+            )
+            .assertExists()
+        compose.onNodeWithContentDescription(resource(R.string.close_detail)).performClick()
+        openFilters()
+        field(R.string.receiving_number).assertTextContains("0123")
+        compose
+            .onNode(
+                hasText(resource(R.string.success)) and
+                    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
+            )
+            .performScrollTo()
+            .performClick()
+        backFromFilters()
+        compose.onNodeWithText(resource(R.string.log_no_match)).assertExists()
+        click(R.string.reset_filters)
+        compose.onNodeWithText("10086").assertExists()
+        compose.onNodeWithText("10010").assertExists()
+        compose.onNodeWithText(resource(R.string.reset_filters)).assertDoesNotExist()
+    }
+}

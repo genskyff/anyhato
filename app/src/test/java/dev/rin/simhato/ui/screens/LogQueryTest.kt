@@ -1,0 +1,114 @@
+package dev.rin.simhato.ui.screens
+
+import dev.rin.simhato.forward.Destination
+import dev.rin.simhato.forward.Failure
+import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.Receipt
+import dev.rin.simhato.forward.Sim
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.ObjectInputStream
+import java.io.ObjectOutputStream
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Test
+
+class LogQueryTest {
+    private val midnight = Instant.parse("2026-12-27T15:00:00Z").toEpochMilli()
+    private val day = LocalDate.of(2026, 12, 28)
+    private val receipt =
+        Receipt(
+            "+1 (555) 0101",
+            Sim(2, "Nagi", true),
+            midnight,
+            Destination("个人", "••••1234"),
+            zone = ZoneId.of("Asia/Tokyo"),
+            receiver = "+81 555-0123",
+        )
+    private val history =
+        listOf(
+            LogEntry(
+                3,
+                receipt.copy(
+                    sender = "商店",
+                    sim = Sim(null, ""),
+                    receivedAt = midnight + 86_400_000L,
+                    receiver = null,
+                ),
+                midnight + 86_401_000L,
+                null,
+            ),
+            LogEntry(2, receipt, midnight + 1, Failure.Timeout),
+            LogEntry(
+                1,
+                receipt.copy(
+                    sim = Sim(1, "A"),
+                    zone = ZoneId.of("America/New_York"),
+                    receiver = null,
+                ),
+                midnight + 4,
+                null,
+            ),
+        )
+
+    private fun results(query: LogQuery, today: LocalDate = day) =
+        groupLogs(history, query, today) { "网络连接超时" }.values.flatten().map { it.id }
+
+    @Test
+    fun contentResultsIntersectOtherFiltersAndStayOutOfSavedState() {
+        val body = BodyMatch("secret term", setOf(2L, 3L))
+        val query = LogQuery(slots = setOf(2), body = body)
+        assertEquals(listOf(2L), results(query))
+        assertEquals(emptyList<Long>(), results(query.copy(status = LogFilter.SUCCESS)))
+        assertEquals(emptyList<Long>(), results(query.copy(body = BodyMatch("none", emptySet()))))
+        val bytes =
+            ByteArrayOutputStream()
+                .apply { ObjectOutputStream(this).use { it.writeObject(query) } }
+                .toByteArray()
+        assertFalse(bytes.decodeToString().contains(body.term))
+        val restored = ObjectInputStream(ByteArrayInputStream(bytes)).use { it.readObject() }
+        assertEquals(query.copy(body = null), restored)
+    }
+
+    @Test
+    fun relativeDaysRollOverAndIntersectTheUnionOfSelectedSlots() {
+        val today = LogQuery(from = day.minusDays(3)).withPeriod(LogPeriod.TODAY)
+        assertEquals(listOf(2L), results(today))
+        assertEquals(listOf(3L), results(today, day.plusDays(1)))
+        assertEquals(listOf(1L), results(today.withPeriod(LogPeriod.YESTERDAY)))
+        val week = today.withPeriod(LogPeriod.LAST_SEVEN)
+        assertEquals(listOf(2L, 1L), results(week))
+        assertEquals(listOf(3L, 2L), results(week, day.plusDays(6)))
+        assertEquals(listOf(3L), results(week, day.plusDays(7)))
+        val both = week.toggleSlot(1).toggleSlot(2)
+        assertEquals(listOf(2L, 1L), results(both, day.plusDays(1)))
+        assertEquals(listOf(1L), results(both.toggleSlot(2)))
+        assertEquals(listOf(3L, 2L, 1L), results(both.toggleSlot(1).toggleSlot(2).withPeriod(null)))
+    }
+
+    @Test
+    fun selectsOneDayOrAnInclusiveRangeInEachReceiptTimeZone() {
+        assertEquals(listOf(2L), results(LogQuery(from = day)))
+        assertEquals(listOf(3L, 2L), results(LogQuery(from = day, through = day.plusDays(1))))
+        assertEquals(listOf(1L), results(LogQuery(from = day.minusDays(1))))
+        assertEquals(listOf(3L, 2L, 1L), results(LogQuery()))
+    }
+
+    @Test
+    fun combinesStatusMetadataNumbersAndHistoricalSlotWithoutGuessingMissingNumbers() {
+        val query = LogQuery(LogFilter.FAILED, "nAgI", "555-010", "81 (555)", setOf(2), day)
+        assertEquals(listOf(2L), results(query))
+        assertEquals(emptyList<Long>(), results(query.copy(status = LogFilter.SUCCESS)))
+        assertEquals(emptyList<Long>(), results(query.copy(slots = setOf(1))))
+        assertEquals(listOf(2L), results(LogQuery(receiver = "0123")))
+        assertEquals(listOf(1L), results(LogQuery(slots = setOf(1))))
+        assertEquals(listOf(3L), results(LogQuery(slots = setOf(UNKNOWN_SLOT), keyword = "商店")))
+        assertEquals(listOf(3L, 1L), results(LogQuery(LogFilter.SUCCESS, "个人")))
+        assertEquals(listOf(2L), results(LogQuery(keyword = "超时")))
+        assertEquals(listOf(2L, 1L), results(LogQuery(sender = "+1 55", keyword = "1234")))
+        assertEquals(emptyList<Long>(), results(LogQuery(keyword = "正文")))
+    }
+}
