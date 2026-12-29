@@ -4,30 +4,40 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.forward.MessagePart
 import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
 import dev.rin.simhato.viewmodel.TemplateDraft
+import kotlin.random.Random
 
 @Composable
 internal fun TemplateEditor(
@@ -173,28 +183,103 @@ private fun TemplatePreview(draft: TemplateDraft, builtIn: Boolean) {
     if (!builtIn && draft.patternProblem != null) return
     val pattern = if (builtIn) draft.source.defaultTemplate(resources::getString) else draft.pattern
     val parts =
-        remember(draft, pattern, index, LocalConfiguration.current.locales) {
+        remember(draft, pattern, index, builtIn, LocalConfiguration.current.locales) {
             draft.profile.preview(examples[index], pattern, resources::getString)
         }
-    val c = MaterialTheme.colorScheme
     if (parts.all { it.value.isBlank() }) {
         Hint(stringResource(R.string.template_preview_empty), error = true)
     } else {
-        val content = buildAnnotatedString {
-            for (part in parts) {
-                if (part.bold)
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(part.value) }
-                else append(part.value)
+        PreviewMessage(parts)
+    }
+    Hint(
+        stringResource(
+            if (parts.any { it.spoiler }) R.string.template_spoiler_hint
+            else R.string.template_sample_hint,
+        ),
+    )
+}
+
+@Composable
+private fun PreviewMessage(parts: List<MessagePart>) {
+    val c = MaterialTheme.colorScheme
+    val revealed = remember(parts) { mutableStateSetOf<Int>() }
+    val content =
+        remember(parts) {
+            buildAnnotatedString {
+                var hidden = false
+                for (part in parts) {
+                    if (part.spoiler != hidden) {
+                        hidden = part.spoiler
+                        if (hidden) {
+                            val start = length
+                            pushLink(
+                                LinkAnnotation.Clickable("spoiler-$start") {
+                                    if (!revealed.add(start)) revealed.remove(start)
+                                },
+                            )
+                        } else pop()
+                    }
+                    if (part.bold)
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(part.value) }
+                    else append(part.value)
+                }
+                if (hidden) pop()
             }
         }
-        Text(
-            content,
-            Modifier.fillMaxWidth()
-                .padding(vertical = 6.dp)
-                .background(c.surfaceContainer, RoundedCornerShape(16.dp))
-                .padding(16.dp),
-            style = Type.paragraph.digits,
+    var layout by remember(content) { mutableStateOf<TextLayoutResult?>(null) }
+    val density = LocalDensity.current
+    val dust by remember(density, c.onSurface) { lazy { density.spoilerBrush(c.onSurface) } }
+    BasicText(
+        content,
+        Modifier.fillMaxWidth()
+            .padding(vertical = 6.dp)
+            .background(c.surfaceContainer, RoundedCornerShape(16.dp))
+            .padding(16.dp)
+            .drawWithCache {
+                val mask = layout?.spoilerMask(revealed)
+                if (mask == null || mask.isEmpty)
+                    return@drawWithCache onDrawWithContent { drawContent() }
+                onDrawWithContent {
+                    drawContent()
+                    drawPath(mask, c.surfaceContainer)
+                    drawPath(mask, dust)
+                }
+            },
+        style = Type.paragraph.digits.copy(color = c.onSurface),
+        onTextLayout = { layout = it },
+    )
+}
+
+// 平铺固定大小的纹理，避免输入时反复创建位图或持续重绘。
+private fun Density.spoilerBrush(ink: Color): Brush {
+    val width = 168.dp.roundToPx()
+    val height = 39.dp.roundToPx()
+    val tile = ImageBitmap(width, height)
+    val canvas = Canvas(tile)
+    val paint = Paint()
+    val random = Random(0)
+    repeat(980) {
+        paint.color = ink.copy(alpha = 0.16f + random.nextFloat() * 0.84f)
+        canvas.drawCircle(
+            Offset(random.nextFloat() * width, random.nextFloat() * height),
+            (0.4f + random.nextFloat() * 0.6f).dp.toPx(),
+            paint,
         )
     }
-    Hint(stringResource(R.string.template_sample_hint))
+    return ShaderBrush(ImageShader(tile, TileMode.Mirror, TileMode.Repeated))
+}
+
+private fun TextLayoutResult.spoilerMask(revealed: Set<Int>): Path {
+    val mask = Path()
+    val text = layoutInput.text
+    for (link in text.getLinkAnnotations(0, text.length)) {
+        if (link.start in revealed) continue
+        // 分行裁掉末尾空白，避免换行符把遮罩拉到整行末端。
+        for (line in getLineForOffset(link.start)..getLineForOffset(link.end - 1)) {
+            val start = maxOf(link.start, getLineStart(line))
+            val end = minOf(link.end, getLineEnd(line, visibleEnd = true))
+            if (start < end) mask.addPath(getPathForRange(start, end))
+        }
+    }
+    return mask
 }

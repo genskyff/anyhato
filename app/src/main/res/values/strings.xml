@@ -119,9 +119,10 @@
     <string name="template_variables">Insert variable</string>
     <string name="template_more">More variables</string>
     <string name="template_fewer">Show fewer</string>
-    <string name="template_hint">Use *text* for bold. A line is omitted if all its variables are empty</string>
+    <string name="template_hint">Use *text* for bold and ||text|| for spoilers. Lines with only empty variables are omitted</string>
     <string name="template_preview">Preview</string>
     <string name="template_sample_hint">Sample data with your current settings</string>
+    <string name="template_spoiler_hint">Sample data with your current settings. Tap a spoiler to reveal it, then tap again to hide it</string>
     <string name="template_preview_empty">Empty preview. No message would be sent</string>
     <string name="template_from_builtin">Create from built-in template</string>
     <string name="inactive_source">Not enabled</string>

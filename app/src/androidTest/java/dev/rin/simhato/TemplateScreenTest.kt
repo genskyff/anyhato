@@ -4,6 +4,7 @@ import android.content.res.Configuration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -118,6 +119,28 @@ class TemplateScreenTest {
         compose.onNodeWithText(resource(CoreR.string.template_unknown_variable)).assertExists()
         editor.performTextReplacement("{{receiver_number}}")
         compose.onNodeWithText(resource(R.string.template_preview_empty)).assertExists()
+    }
+
+    @Test
+    fun previewTogglesSpoilersSeparatelyWithoutChangingTheTemplate() {
+        val pattern = "||123456|| and ||*7890*||"
+        val draft =
+            draft(template.id, Settings(templates = listOf(template.copy(pattern = pattern))))
+        compose.setContent {
+            AppTheme { Surface { TemplateEditor(draft, false, {}, {}, {}) } }
+        }
+        val preview = compose.onNodeWithText("123456 and 7890").performScrollTo()
+        fun image() = preview.captureToImage().asAndroidBitmap()
+        val hidden = image()
+        preview.performFirstLinkClick()
+        val first = image()
+        assertFalse(hidden.sameAs(first))
+        preview.performFirstLinkClick { it.start > 0 }
+        assertFalse(first.sameAs(image()))
+        preview.performFirstLinkClick()
+        preview.performFirstLinkClick { it.start > 0 }
+        assertTrue(hidden.sameAs(image()))
+        compose.runOnIdle { assertFalse(draft.changed) }
     }
 
     @Test

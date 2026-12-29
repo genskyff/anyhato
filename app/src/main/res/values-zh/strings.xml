@@ -119,9 +119,10 @@
     <string name="template_variables">插入变量</string>
     <string name="template_more">更多变量</string>
     <string name="template_fewer">收起</string>
-    <string name="template_hint">用 *文字* 加粗，一行中的变量都为空时会省略该行</string>
+    <string name="template_hint">用 *文字* 加粗，用 ||文字|| 隐藏。行内变量都为空时省略该行</string>
     <string name="template_preview">预览</string>
     <string name="template_sample_hint">使用示例数据和当前转发设置</string>
+    <string name="template_spoiler_hint">使用示例数据和当前转发设置，点按遮罩可查看，再点可隐藏</string>
     <string name="template_preview_empty">此示例生成的消息为空，不会发送</string>
     <string name="template_from_builtin">从内置模板创建</string>
     <string name="inactive_source">未启用</string>

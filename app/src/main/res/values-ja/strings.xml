@@ -119,9 +119,10 @@
     <string name="template_variables">変数を挿入</string>
     <string name="template_more">他の変数を表示</string>
     <string name="template_fewer">折りたたむ</string>
-    <string name="template_hint">*文字* で太字にできます。変数がすべて空の行は省略されます</string>
+    <string name="template_hint">*文字* で太字、||文字|| でネタバレ防止。変数がすべて空の行は省略されます</string>
     <string name="template_preview">プレビュー</string>
     <string name="template_sample_hint">現在の設定を適用したサンプルです</string>
+    <string name="template_spoiler_hint">現在の設定を適用したサンプルです。隠れた部分をタップすると表示され、もう一度タップすると隠れます</string>
     <string name="template_preview_empty">この例ではメッセージが空のため送信されません</string>
     <string name="template_from_builtin">標準テンプレートから作成</string>
     <string name="inactive_source">無効</string>
