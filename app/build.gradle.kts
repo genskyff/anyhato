@@ -1,21 +1,13 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
+    id("simhato.android")
 }
 
 android {
     namespace = "dev.rin.simhato"
-    compileSdk {
-        version =
-            release(37) {
-                minorApiLevel = 1
-            }
-    }
 
     defaultConfig {
         applicationId = "dev.rin.simhato"
-        minSdk = 35
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -30,13 +22,6 @@ android {
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_25
-        targetCompatibility = JavaVersion.VERSION_25
-    }
-    buildFeatures {
-        compose = true
     }
 }
 

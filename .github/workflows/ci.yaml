@@ -32,7 +32,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0"
 
       - name: Check formatting, lint, test and build
-        run: sh ./gradlew check :app:assembleDebug :app:assembleRelease
+        run: sh ./gradlew check :build-logic:check :app:assembleDebug :app:assembleRelease
 
       - name: Allow the runner to use KVM
         run: sudo chown "$USER" /dev/kvm

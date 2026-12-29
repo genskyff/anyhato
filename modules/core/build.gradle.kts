@@ -1,21 +1,9 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
+    id("simhato.android")
 }
 
-android {
-    namespace = "dev.rin.simhato.core"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig { minSdk = 35 }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_25
-        targetCompatibility = JavaVersion.VERSION_25
-    }
-    buildFeatures { compose = true }
-}
+android { namespace = "dev.rin.simhato.core" }
 
 dependencies {
     api(platform(libs.androidx.compose.bom))

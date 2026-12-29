@@ -12,7 +12,13 @@ spotless {
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
     kotlinGradle {
-        target("*.gradle.kts", "app/*.gradle.kts", "modules/*/*.gradle.kts")
+        target(
+            "*.gradle.kts",
+            "app/*.gradle.kts",
+            "modules/*/*.gradle.kts",
+            "build-logic/*.gradle.kts",
+            "build-logic/src/**/*.gradle.kts",
+        )
         ktfmt(libs.versions.ktfmt.get()).kotlinlangStyle()
     }
 }

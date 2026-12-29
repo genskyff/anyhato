@@ -32,9 +32,9 @@ mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 设备测试请在独立模拟器上运行 `mise run test-device`。
 
-`:app` 是唯一的应用入口。库模块集中在 `modules/` 下，`:core` 负责规则路由、模板渲染和投递。`:source-sms` 提供短信来源，`:channel-telegram` 提供 Telegram Bot 渠道。两者只依赖 `:core`。
+`:app` 是唯一的应用入口。`build-logic/` 的 `simhato.android` 插件统一 Android 构建配置。库模块集中在 `modules/` 下，`:core` 负责规则路由、模板渲染和投递。`:source-sms` 提供短信来源，`:channel-telegram` 提供 Telegram Bot 渠道。两者只依赖 `:core`。
 
-扩展时在 `modules/` 下新建 Android Library，实现 `Source` 或 `Channel`。在 `settings.gradle.kts` 和 `app/build.gradle.kts` 接入模块，再把实例加入 `Registry.kt` 的 `installed`。模块自行声明 Android 组件与权限，来源通过 `EventHost` 提交事件。`SourceListener` 支持进程存活期间的动态监听。模块 ID 和序列化名称须保持稳定。
+扩展时在 `modules/` 下新建 Android Library，应用 `simhato.android` 插件并实现 `Source` 或 `Channel`。在 `settings.gradle.kts` 和 `app/build.gradle.kts` 接入模块，再把实例加入 `Registry.kt` 的 `installed`。模块自行声明 Android 组件与权限，来源通过 `EventHost` 提交事件。`SourceListener` 支持进程存活期间的动态监听。模块 ID 和序列化名称须保持稳定。
 
 `:source-fake` 和 `:channel-fake` 只供 `ModuleIntegrationTest` 验证，不随应用发布。
 
