@@ -4,14 +4,18 @@ import dev.rin.simhato.R
 import dev.rin.simhato.channel.SavedChannel
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ForwardChannel
+import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.forward.ReceiverDisplay
 import dev.rin.simhato.forward.Rule
+import dev.rin.simhato.forward.Source
 import dev.rin.simhato.forward.SourceEvent
 import dev.rin.simhato.forward.SourceRule
 import dev.rin.simhato.forward.Target
 import dev.rin.simhato.forward.matchingTargets
 import dev.rin.simhato.forward.originalChannel
+import dev.rin.simhato.forward.patternError
 import dev.rin.simhato.forward.settingsJson
+import dev.rin.simhato.forward.sources
 import java.util.UUID
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNull
@@ -43,6 +47,7 @@ internal data class Settings(
     val enabled: Boolean = false,
     val askedSms: Boolean = false,
     val askedPhone: Boolean = false,
+    val templates: List<MessageTemplate> = emptyList(),
 ) {
     val smsRules
         get() = rules.filterIsInstance<Rule>()
@@ -68,8 +73,30 @@ internal data class Settings(
     fun deliveryTargets(event: SourceEvent): List<Target> =
         targetsFor(event).map { saved ->
             val channel = ForwardChannel { parts -> saved.config.open().send(parts) }
-            Target(saved.route, channel)
+            Target(saved.route, channel, patternFor(saved, event.source))
         }
+
+    fun patternFor(channel: SavedChannel, source: Source): String? {
+        val id = channel.templateIds[source.id] ?: return null
+        // 仅未指定模板时使用内置格式，失效的引用不能意外发出正文。
+        val pattern = templates.singleOrNull { it.id == id && it.sourceId == source.id }?.pattern
+        return pattern?.takeIf { source.patternError(it) == null }.orEmpty()
+    }
+
+    fun save(template: MessageTemplate): Settings {
+        val source = sources.keys.single { it.id == template.sourceId }
+        require(templates.none { it.id == template.id && it.sourceId != template.sourceId })
+        require(
+            template.nameProblem(templates) == null &&
+                source.patternError(template.pattern) == null,
+        )
+        return copy(templates = templates.replacing(template) { it.id })
+    }
+
+    fun removeTemplate(id: String): Settings {
+        require(channels.none { id in it.templateIds.values })
+        return copy(templates = templates.filterNot { it.id == id })
+    }
 
     fun nameProblem(id: String, name: String): Int? =
         when {
@@ -86,6 +113,11 @@ internal data class Settings(
 
     fun save(channel: SavedChannel): Settings {
         require(channelProblem(channel) == null)
+        require(
+            channel.templateIds.all { (source, id) ->
+                templates.any { it.id == id && it.sourceId == source }
+            },
+        )
         val changed = channels.replacing(channel) { it.id }
         return copy(channels = changed)
     }
@@ -111,6 +143,14 @@ internal data class Settings(
         return if (index < 0) this + item else toMutableList().also { it[index] = item }
     }
 }
+
+internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int? =
+    when {
+        name.isBlank() || name.length > 24 -> R.string.template_name_error
+        templates.any { it.id != id && it.sourceId == sourceId && it.name == name } ->
+            R.string.template_duplicate
+        else -> null
+    }
 
 internal fun decodeSettings(data: String, migrate: (Settings) -> Unit): Settings {
     val root = settingsJson.parseToJsonElement(data).jsonObject

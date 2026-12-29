@@ -44,6 +44,7 @@ data class SavedChannel(
     val name: String,
     @Polymorphic val config: ChannelConfig,
     val enabled: Boolean = true,
+    val templateIds: Map<String, String> = emptyMap(),
 ) {
     val route
         get() =
@@ -52,5 +53,6 @@ data class SavedChannel(
                 config.destination.copy(name = name),
                 enabled,
                 config.channel.icon,
+                templateIds,
             )
 }

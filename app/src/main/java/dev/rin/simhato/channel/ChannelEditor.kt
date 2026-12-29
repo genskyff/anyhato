@@ -1,6 +1,7 @@
 package dev.rin.simhato.channel
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
@@ -16,8 +17,12 @@ import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.Settings
+import dev.rin.simhato.forward.Source
 import dev.rin.simhato.forward.availableChannels
+import dev.rin.simhato.forward.sources
 import dev.rin.simhato.ui.*
+import dev.rin.simhato.ui.screens.ChoiceOption
+import dev.rin.simhato.ui.screens.SettingRow
 import dev.rin.simhato.ui.theme.Type
 import java.util.UUID
 
@@ -33,6 +38,13 @@ internal class ChannelDraft(id: String?, val settings: Settings) {
             }
             .first { candidate -> settings.channels.none { it.name == candidate } }
     var name by mutableStateOf(original?.name ?: defaultName)
+    var templateIds by mutableStateOf(original?.templateIds.orEmpty())
+        private set
+
+    fun select(source: Source, id: String?) {
+        templateIds = if (id == null) templateIds - source.id else templateIds + (source.id to id)
+    }
+
     val nameFocus = FocusRequester()
     var problem by mutableStateOf<Int?>(null)
 
@@ -47,8 +59,14 @@ internal class ChannelDraft(id: String?, val settings: Settings) {
             nameFocus.requestFocus()
             return null
         }
+        if (
+            templateIds.any { (source, id) ->
+                settings.templates.none { it.sourceId == source && it.id == id }
+            }
+        )
+            return null
         return config?.let {
-            SavedChannel(key, trimmed, it, original?.enabled ?: true)
+            SavedChannel(key, trimmed, it, original?.enabled ?: true, templateIds)
         }
     }
 }
@@ -99,6 +117,10 @@ internal fun ChannelEditor(
         )
         Spacer(Modifier.height(20.dp))
         draft.form.Fields(::submit)
+        Spacer(Modifier.height(16.dp))
+        for (source in sources.keys) {
+            TemplateChoice(draft, source)
+        }
         Action(
             stringResource(CoreR.string.save),
             ::submit,
@@ -141,6 +163,47 @@ internal fun ChannelEditor(
                 stringResource(CoreR.string.got_it),
                 { deleting = false },
             )
+        }
+    }
+}
+
+@Composable
+private fun TemplateChoice(draft: ChannelDraft, source: Source) {
+    val choices = draft.settings.templates.filter { it.sourceId == source.id }
+    val current = draft.templateIds[source.id]
+    val builtin = stringResource(R.string.template_builtin)
+    val heading = stringResource(R.string.template_selection)
+    val title = if (sources.size == 1) heading else stringResource(source.title) + " · " + heading
+    var expanded by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    SettingRow(
+        title,
+        if (current == null) builtin
+        else choices.find { it.id == current }?.name ?: stringResource(R.string.template_missing),
+        icon = R.drawable.ic_sms,
+        click = {
+            focus.clearFocus()
+            expanded = true
+        },
+    )
+    if (expanded) {
+        var selected by remember { mutableStateOf(current) }
+        AppDialog(
+            title,
+            stringResource(CoreR.string.ok),
+            { expanded = false },
+            {
+                draft.select(source, selected)
+                expanded = false
+            },
+        ) {
+            Column(Modifier.selectableGroup()) {
+                ChoiceOption(builtin, selected == null) { selected = null }
+                choices.forEach { value ->
+                    ChoiceOption(value.name, selected == value.id) { selected = value.id }
+                }
+            }
+            if (choices.isEmpty()) Hint(stringResource(R.string.template_create_hint))
         }
     }
 }

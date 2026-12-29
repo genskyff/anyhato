@@ -4,6 +4,7 @@ import dev.rin.simhato.control.NoticeAccess
 import dev.rin.simhato.data.NoticeMode
 import dev.rin.simhato.forward.Access
 import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.forward.ReceiverDisplay
 import dev.rin.simhato.forward.Route
 import dev.rin.simhato.forward.Routing
@@ -33,6 +34,7 @@ internal data class HomeState(
     val numberAccess: Boolean = false,
     val inboxAccess: Boolean = false,
     val currentSenderCards: Map<String, Sim> = emptyMap(),
+    val templates: List<MessageTemplate> = emptyList(),
 ) : SmsRuleState {
     override val routing = Routing(routes, rules)
     override val slots =

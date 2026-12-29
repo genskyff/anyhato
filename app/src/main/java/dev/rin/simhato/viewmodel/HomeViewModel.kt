@@ -15,12 +15,14 @@ import dev.rin.simhato.data.Settings
 import dev.rin.simhato.data.SettingsFailure
 import dev.rin.simhato.data.canReadInbox
 import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.forward.ReceiverDisplay
 import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.access
 import dev.rin.simhato.forward.canReadNumbers
 import dev.rin.simhato.forward.currentSenderCards
+import dev.rin.simhato.forward.sources
 import dev.rin.simhato.forward.subscriptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +79,7 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
                     settings.askedSms,
                     settings.askedPhone,
                     rules = settings.smsRules,
+                    templates = settings.templates,
                     showFullSender = settings.showFullSender,
                     recordReceiver = settings.recordReceiver,
                     receiverDisplay = settings.receiverDisplay,
@@ -177,7 +180,17 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
             .also { ruleDraft = it }
     }
 
+    private var templateDraft: TemplateDraft? = null
+
+    suspend fun editTemplate(sourceId: String, id: String?): TemplateDraft {
+        templateDraft?.let { if (it.source.id == sourceId && it.original?.id == id) return it }
+        val source = sources.keys.single { it.id == sourceId }
+        val saved = app.controls.settings()
+        return TemplateDraft(source, id, saved, app::getString).also { templateDraft = it }
+    }
+
     fun discardDraft() {
+        templateDraft = null
         draft = null
         ruleDraft = null
     }
@@ -189,6 +202,10 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
             val current = settings.rules.find { it.id == rule.id }
             settings.save(rule.copy(enabled = current?.enabled ?: rule.enabled))
         }
+
+    suspend fun save(template: MessageTemplate) = app.controls.update { it.save(template) }
+
+    suspend fun deleteTemplate(id: String) = app.controls.update { it.removeTemplate(id) }
 
     suspend fun deleteChannel(id: String) = app.controls.update { it.removeChannel(id) }
 

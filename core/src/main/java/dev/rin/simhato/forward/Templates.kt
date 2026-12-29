@@ -2,6 +2,15 @@ package dev.rin.simhato.forward
 
 import androidx.annotation.StringRes
 import dev.rin.simhato.core.R
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class MessageTemplate(
+    val id: String,
+    val sourceId: String,
+    val name: String,
+    val pattern: String,
+)
 
 interface TemplateVariable {
     val token: String

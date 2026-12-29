@@ -39,9 +39,12 @@ import dev.rin.simhato.ui.screens.HomeScreen
 import dev.rin.simhato.ui.screens.RuleEditor
 import dev.rin.simhato.ui.screens.RulesScreen
 import dev.rin.simhato.ui.screens.SettingsScreen
+import dev.rin.simhato.ui.screens.TemplateEditor
+import dev.rin.simhato.ui.screens.TemplatesScreen
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.viewmodel.HomeState
 import dev.rin.simhato.viewmodel.HomeViewModel
+import dev.rin.simhato.viewmodel.TemplateDraft
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -53,6 +56,12 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object Preferences : NavKey
 
 @Serializable internal data class Channel(val id: String?) : NavKey
+
+@Serializable internal data object Templates : NavKey
+
+@Serializable
+internal data class EditTemplate(val sourceId: String, val id: String?, val previewOnly: Boolean) :
+    NavKey
 
 @Serializable internal data object Rules : NavKey
 
@@ -124,6 +133,7 @@ private fun AppNavigation(
         if (!saving && stack.size > 1) {
             when (stack.removeAt(stack.lastIndex)) {
                 is Channel,
+                is EditTemplate,
                 is EditRule -> model.discardDraft()
             }
         }
@@ -192,6 +202,7 @@ private fun AppNavigation(
                             back = { backFrom(Preferences) },
                             configure = configure,
                             openRules = { navigate(Preferences, Rules) },
+                            openTemplates = { navigate(Preferences, Templates) },
                             toggleChannel = model::toggleChannel,
                             toggleSender = model::toggleSender,
                             setReceiverDisplay = model::setReceiverDisplay,
@@ -231,6 +242,35 @@ private fun AppNavigation(
                                         commit(key, R.string.target_deleted) {
                                             model.deleteChannel(id)
                                         }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    entry<Templates> {
+                        TemplatesScreen(state, back = { backFrom(Templates) }) {
+                            source,
+                            id,
+                            previewOnly ->
+                            navigate(Templates, EditTemplate(source.id, id, previewOnly))
+                        }
+                    }
+                    entry<EditTemplate> { key ->
+                        val draft by
+                            produceState<TemplateDraft?>(null, key) {
+                                value = model.editTemplate(key.sourceId, key.id)
+                            }
+                        draft?.let {
+                            TemplateEditor(
+                                it,
+                                previewOnly = key.previewOnly,
+                                back = { backFrom(key) },
+                                save = { template ->
+                                    commit(key, R.string.template_saved) { model.save(template) }
+                                },
+                                delete = { id ->
+                                    commit(key, R.string.template_deleted) {
+                                        model.deleteTemplate(id)
                                     }
                                 },
                             )

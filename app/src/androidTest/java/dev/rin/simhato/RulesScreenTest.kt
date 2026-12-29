@@ -80,6 +80,7 @@ class RulesScreenTest {
                         deleteLogs = {},
                         clearAppData = {},
                         refreshPermissions = {},
+                        openTemplates = {},
                     )
                 }
             }
@@ -176,6 +177,7 @@ class RulesScreenTest {
                     deleteLogs = {},
                     clearAppData = {},
                     refreshPermissions = {},
+                    openTemplates = {},
                 )
             }
         }
@@ -265,6 +267,7 @@ class RulesScreenTest {
                     deleteLogs = { model = model.copy(logs = emptyList()) },
                     clearAppData = { resets++ },
                     refreshPermissions = {},
+                    openTemplates = {},
                 )
             }
         }

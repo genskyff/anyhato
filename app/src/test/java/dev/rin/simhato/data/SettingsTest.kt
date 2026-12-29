@@ -183,4 +183,51 @@ class SettingsTest {
             current.targetsFor(IncomingSms("B", Sim(2, "test", true, 10), 22, "Hi")).map { it.id },
         )
     }
+
+    @Test
+    fun templateSelectionFollowsIdsAcrossRenameReplacementAndRestart() {
+        val shared = MessageTemplate("t", SmsSource.id, "收件", "{{to}}")
+        val customized = ready.save(shared)
+        val first = a.copy(templateIds = mapOf("sms" to "t"))
+        val second = b.copy(enabled = false, templateIds = first.templateIds)
+        val state = customized.save(first).save(second)
+        assertEquals("{{to}}", state.patternFor(first, SmsSource))
+        assertNull(ready.patternFor(a, SmsSource))
+        val renamed = state.save(shared.copy(name = "名称已变", pattern = "{{sender_number}}"))
+        val again =
+            decodeSettings(settingsJson.encodeToString(renamed)) { error("unexpected migration") }
+        assertTrue(again.channels.all { again.patternFor(it, SmsSource) == "{{sender_number}}" })
+        val oneLeft = again.save(a)
+        assertNull(oneLeft.patternFor(oneLeft.channels.first(), SmsSource))
+        assertThrows(IllegalArgumentException::class.java) { oneLeft.removeTemplate("t") }
+        val replaced = oneLeft.removeChannel("b").save(b.copy(id = "c")).removeTemplate("t")
+        assertTrue(replaced.templates.isEmpty())
+        assertNull(replaced.patternFor(replaced.channels.last(), SmsSource))
+    }
+
+    @Test
+    fun wrongSourceBrokenReferencesAndNameCollisionsNeverSelectTheBuiltInTemplate() {
+        val t = MessageTemplate("custom", SmsSource.id, "Short", "{{body}}")
+        val saved = ready.save(t)
+        val bound = a.copy(templateIds = mapOf(SmsSource.id to t.id))
+        assertThrows(IllegalArgumentException::class.java) { saved.save(t.copy(id = "another")) }
+        assertThrows(IllegalArgumentException::class.java) {
+            saved.save(t.copy(pattern = "{{token}}"))
+        }
+        assertThrows(IllegalArgumentException::class.java) { ready.save(bound) }
+        assertThrows(IllegalArgumentException::class.java) {
+            saved.save(a.copy(templateIds = mapOf("other" to t.id)))
+        }
+        assertEquals("", ready.patternFor(bound, SmsSource))
+        assertEquals(
+            "",
+            ready.copy(templates = listOf(t.copy(sourceId = "other"))).patternFor(bound, SmsSource),
+        )
+        assertEquals(
+            "",
+            ready
+                .copy(templates = listOf(t.copy(pattern = "{{bad}}")))
+                .patternFor(bound, SmsSource),
+        )
+    }
 }

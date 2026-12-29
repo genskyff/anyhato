@@ -54,6 +54,7 @@ internal fun SettingsScreen(
     deleteLogs: () -> Unit,
     clearAppData: () -> Unit,
     refreshPermissions: () -> Unit,
+    openTemplates: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     var guide by rememberSaveable { mutableStateOf(false) }
@@ -119,9 +120,18 @@ internal fun SettingsScreen(
                             state.rules.size,
                         )
                 },
-                size = 3,
+                size = 4,
                 icon = R.drawable.ic_tune,
                 click = if (state.routes.isEmpty()) null else openRules,
+            )
+            SettingRow(
+                stringResource(R.string.templates),
+                if (state.templates.isEmpty()) stringResource(R.string.template_builtin_hint)
+                else stringResource(R.string.template_count, state.templates.size),
+                index = 1,
+                size = 4,
+                icon = R.drawable.ic_sms,
+                click = openTemplates,
             )
             SenderDisplayRow(state.showFullSender, toggleSender)
             ReceiverDisplayRow(state, setReceiverDisplay)
@@ -275,8 +285,8 @@ private fun SenderDisplayRow(full: Boolean, toggle: () -> Unit) {
     SettingRow(
         title,
         stringResource(if (full) R.string.number_full else R.string.number_masked),
-        index = 1,
-        size = 3,
+        index = 2,
+        size = 4,
         icon = CoreR.drawable.ic_lock,
         click = { selection = full },
     )
@@ -332,8 +342,8 @@ private fun ReceiverDisplayRow(state: HomeState, change: (ReceiverDisplay) -> Un
     SettingRow(
         title,
         if (inactive) stringResource(R.string.inactive_option, label) else label,
-        index = 2,
-        size = 3,
+        index = 3,
+        size = 4,
         icon = R.drawable.ic_sim_card,
         click = { prompt = display },
     )

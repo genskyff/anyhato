@@ -10,6 +10,7 @@ data class Route(
     val destination: Destination,
     val enabled: Boolean = true,
     @androidx.annotation.DrawableRes val icon: Int? = null,
+    val templateIds: Map<String, String> = emptyMap(),
 )
 
 data class Failure(

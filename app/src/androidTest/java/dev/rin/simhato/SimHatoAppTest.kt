@@ -41,6 +41,20 @@ class SimHatoAppTest {
     }
 
     @Test
+    fun templatesOpenBeforeTheFirstTargetAndDiscardReturnsToSettings() {
+        home()
+        compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
+        compose.onNodeWithText(resource(R.string.templates)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(R.string.template_add)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(SmsR.string.message_body)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.discard)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(R.string.template_builtin)).assertExists()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithText(resource(R.string.targets)).assertExists()
+    }
+
+    @Test
     fun firstLaunchValidatesRequiredFieldsInDisplayOrder() {
         home()
         compose

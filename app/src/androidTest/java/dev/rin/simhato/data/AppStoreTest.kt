@@ -11,13 +11,16 @@ import dev.rin.simhato.forward.Failure
 import dev.rin.simhato.forward.ForwardChannel
 import dev.rin.simhato.forward.IncomingSms
 import dev.rin.simhato.forward.LogEntry
+import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.forward.Receipt
 import dev.rin.simhato.forward.Route
+import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.SmsDetails
 import dev.rin.simhato.forward.SmsProfile
 import dev.rin.simhato.forward.Target
 import dev.rin.simhato.forward.sms
+import dev.rin.simhato.forward.sources
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -172,6 +175,74 @@ class AppStoreTest {
             next.close()
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun savedTemplatesAreIsolatedPerTargetAndContentIsNeverLogged() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val template =
+            MessageTemplate("short", "sms", "Metadata", "{{sender_number}} → {{receiver_sim}}")
+        val token = "123456789:" + "A".repeat(35)
+        val first =
+            SavedChannel(
+                "one",
+                "First",
+                TelegramConfig(token, "12345000"),
+                templateIds = mapOf("sms" to "short"),
+            )
+        val second = SavedChannel("two", "Second", TelegramConfig(token, "12345001"))
+        val sms =
+            IncomingSms(
+                "13812345678",
+                Sim(2, "Test", subscriptionId = 16),
+                100L,
+                "SMS_PAYLOAD_{{from}}",
+            )
+        val writer = AppStore(context, root)
+        val reader = AppStore(context, root)
+        try {
+            writer.update {
+                it.save(template)
+                    .save(first)
+                    .save(second)
+                    .save(Rule("both", "Both", setOf("one", "two")))
+                    .save(Rule("extra", "Extra", setOf("one")))
+                    .copy(agreed = true, enabled = true)
+            }
+            writer.close()
+            val settings = reader.settings()
+            val sent = mutableMapOf<String, String>()
+            val targets =
+                settings.deliveryTargets(sms).map { plan ->
+                    val fake = ForwardChannel { parts ->
+                        sent[plan.route.id] = parts.joinToString("") { it.value }
+                        null
+                    }
+                    Target(plan.route, fake, plan.pattern)
+                }
+            val event = sources.getValue(sms.source)(settings).prepare(context, sms)
+            Delivery(reader.history, event, targets).send(2000)
+            assertEquals("138••••5678 → SIM 2", sent["one"])
+            assertTrue(sent.getValue("two").endsWith(sms.body))
+            assertEquals(2, reader.history.logs().size)
+            assertFalse(File(root, "channel.json").readText().contains(sms.body))
+            reader.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use {
+                rows ->
+                while (rows.moveToNext()) {
+                    val value = rows.getString(0)
+                    assertFalse(value.contains("subscriptionId"))
+                    assertFalse(value.contains(sms.body))
+                    assertFalse(value.contains(token))
+                    assertFalse(value.contains("12345000"))
+                }
+            }
+        } finally {
+            writer.close()
+            reader.close()
+            root.deleteRecursively()
+        }
+        Unit
     }
 
     @Test
