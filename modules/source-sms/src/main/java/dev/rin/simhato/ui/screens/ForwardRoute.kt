@@ -40,13 +40,19 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
     val cards = if (state.access.phone) state.cards else emptyList()
     val sources = cards.size.coerceAtLeast(1)
     val targets = state.routes.size.coerceAtLeast(1)
+    val needsSlot =
+        remember(state.access.phone, state.routes, state.rules) {
+            if (state.access.phone) emptySet() else state.routing.slotDependentTargets()
+        }
     val connected =
-        remember(cards, state.routes, state.rules) {
+        remember(cards, state.routes, state.rules, needsSlot) {
             (0 until sources).map { i ->
                 if (state.routes.isEmpty()) listOf(0)
                 else {
                     val ids = state.routing.possible(cards.getOrNull(i))
-                    state.routes.mapIndexedNotNull { j, route -> j.takeIf { route.id in ids } }
+                    state.routes.mapIndexedNotNull { j, route ->
+                        j.takeIf { route.id in ids || route.id in needsSlot }
+                    }
                 }
             }
         }
@@ -159,6 +165,7 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                                 !route.enabled -> stringResource(CoreR.string.disabled)
                                 !route.granted ->
                                     stringResource(CoreR.string.missing_channel_permission)
+                                route.id in needsSlot -> stringResource(R.string.slot_unverified)
                                 connected.none { index in it } ->
                                     stringResource(R.string.disconnected)
                                 else -> null
@@ -174,7 +181,9 @@ internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
                                 Text(
                                     target.name,
                                     style = Type.label,
-                                    color = if (note == null) c.onSurface else c.onSurfaceVariant,
+                                    color =
+                                        if (note == null || route.id in needsSlot) c.onSurface
+                                        else c.onSurfaceVariant,
                                 )
                                 Text(
                                     note ?: target.maskedTarget,

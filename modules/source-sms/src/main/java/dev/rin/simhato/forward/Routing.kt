@@ -49,6 +49,8 @@ data class ForwardPath(
 class Routing(val routes: List<Route>, val rules: List<Rule>) {
     // 缺卡时保留启用的规则，防止回退到全量转发。
     val activeRules = rules.filter { it.enabled }
+    internal val rulesWithoutPhone
+        get() = activeRules.filter { it.subscriptions.isEmpty() }
 
     fun matches(sms: IncomingSms): Set<String> = matchingTargets(sms, routes, rules)
 
@@ -57,6 +59,12 @@ class Routing(val routes: List<Route>, val rules: List<Rule>) {
             if (activeRules.isEmpty()) null
             else activeRules.filter { it.accepts(sim) }.flatMapTo(mutableSetOf()) { it.targets }
         return activeTargets(selected).mapTo(linkedSetOf()) { it.id }
+    }
+
+    internal fun slotDependentTargets(): Set<String> {
+        // 广播可能携带卡槽。已有不限卡规则的目标无需等待卡槽信息。
+        val selected = rulesWithoutPhone.flatMapTo(mutableSetOf()) { it.targets }
+        return activeTargets(selected).mapTo(mutableSetOf()) { it.id } - possible(null)
     }
 
     fun paths(cards: List<Sim>): List<ForwardPath> {

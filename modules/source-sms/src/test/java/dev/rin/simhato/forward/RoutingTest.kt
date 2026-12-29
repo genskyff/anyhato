@@ -56,6 +56,7 @@ class RoutingTest {
         val slot = Rule("1", "卡槽", setOf("a"), setOf(2))
         val bound = Rule("2", "订阅", setOf("b"), subscriptions = mapOf(20 to "KDDI"))
         val routing = Routing(routes, listOf(slot, bound))
+        assertEquals(setOf("a"), routing.slotDependentTargets())
         val replacement = sim2.copy(subscriptionId = 30)
         val moved = sim2.copy(number = 1)
         assertEquals(setOf("a", "b"), routing.possible(sim2))

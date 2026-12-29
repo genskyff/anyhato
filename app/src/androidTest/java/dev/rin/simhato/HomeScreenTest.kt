@@ -184,6 +184,37 @@ class HomeScreenTest {
     }
 
     @Test
+    fun slotOnlyPathIsConditionalWithoutPhoneAccess() {
+        val slot = SendRule("slot", "按卡槽", setOf("a"), setOf(2))
+        var state by
+            mutableStateOf(
+                ready.copy(
+                    agreed = true,
+                    enabled = true,
+                    access = Access(true, false),
+                    cards = emptyList(),
+                    rules = listOf(slot),
+                ),
+            )
+        compose.setContent {
+            AppTheme { Surface { HomeScreen(state.home, {}, {}, {}, {}, {}, {}) } }
+        }
+        val hint = compose.onNodeWithText(resource(SmsR.string.slot_unverified))
+        val disconnected = compose.onNodeWithText(resource(SmsR.string.disconnected))
+        compose.onNodeWithText(resource(CoreR.string.running)).assertIsDisplayed()
+        hint.assertIsDisplayed()
+        disconnected.assertDoesNotExist()
+        compose.runOnIdle {
+            state = state.copy(rules = listOf(slot, SendRule("all", "不限", setOf("a"))))
+        }
+        hint.assertDoesNotExist()
+        compose.onNodeWithText(target.maskedTarget).assertIsDisplayed()
+        compose.runOnIdle { state = state.copy(rules = listOf(slot), access = Access(true, true)) }
+        hint.assertDoesNotExist()
+        disconnected.assertIsDisplayed()
+    }
+
+    @Test
     fun unavailablePathsDisableTheSwitchWithoutImplyingAutomaticRecovery() {
         var state by mutableStateOf(ready.copy(agreed = true, enabled = true))
         var requested: String? = null

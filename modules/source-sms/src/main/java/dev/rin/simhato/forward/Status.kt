@@ -10,9 +10,8 @@ fun Routing.summary(
     enabled: Boolean,
     cards: List<Sim>,
 ): ForwardingSummary {
-    val available = activeRules.filter { rule ->
-        if (access.phone) !rule.waiting(cards) else rule.subscriptions.isEmpty()
-    }
+    val available =
+        if (access.phone) activeRules.filterNot { it.waiting(cards) } else rulesWithoutPhone
     return forwardingSummary(routes, access.sms, agreed, enabled, R.string.no_routes) { route ->
         activeRules.isEmpty() || available.any { route.id in it.targets }
     }

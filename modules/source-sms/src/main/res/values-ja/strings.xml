@@ -2,7 +2,7 @@
     <string name="no_routes">現在の受信 SIM に転送先がありません</string>
     <string name="need_phone">SIM の指定にはデバイス情報と ID の読み取りが必要です</string>
     <string name="sim_pending">受信 SIM の識別が未許可</string>
-    <string name="slot_unverified">スロットがわかる場合のみ適用します</string>
+    <string name="slot_unverified">スロットがわかる場合のみ適用</string>
     <string name="all_sims">指定なし</string>
     <string name="all_sims_hint">今後追加する SIM や受信スロットが不明な SMS も含みます</string>
     <string name="selected_sims_hint">スロットで判定し、差し替え後の SIM にも適用します</string>
