@@ -36,4 +36,6 @@ mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 扩展时新建 Android Library，实现 `Source` 或 `Channel`。在 `settings.gradle.kts` 和 `app/build.gradle.kts` 接入模块，再把实例加入 `Registry.kt` 的 `installed`。模块自行声明 Android 组件与权限，来源通过 `EventHost` 提交事件。`SourceListener` 支持进程存活期间的动态监听。模块 ID 和序列化名称须保持稳定。
 
+`:source:fake` 和 `:channel:fake` 只供 `ModuleIntegrationTest` 验证，不随应用发布。
+
 [AGPL-3.0](LICENSE) · [Google Sans Flex 字体许可](core/src/main/assets/OFL.txt)

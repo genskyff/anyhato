@@ -1,0 +1,457 @@
+package dev.rin.simhato
+
+import android.Manifest
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager.PERMISSION_DENIED
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.rin.simhato.channel.Channel
+import dev.rin.simhato.channel.ChannelConfig
+import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.channel.fake.FakeChannel
+import dev.rin.simhato.channel.fake.FakeConfig
+import dev.rin.simhato.channel.telegram.Telegram
+import dev.rin.simhato.channel.telegram.TelegramConfig
+import dev.rin.simhato.control.Controls
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.data.*
+import dev.rin.simhato.forward.*
+import dev.rin.simhato.forward.fake.*
+import dev.rin.simhato.ui.screens.permissionGroups
+import dev.rin.simhato.ui.theme.AppTheme
+import dev.rin.simhato.viewmodel.*
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.rules.TemporaryFolder
+
+class ModuleIntegrationTest {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context =
+        object : ContextWrapper(app) {
+            override fun getApplicationContext(): Context = this
+
+            override fun checkSelfPermission(permission: String): Int =
+                when (permission) {
+                    Manifest.permission.RECEIVE_SMS,
+                    Manifest.permission.READ_SMS,
+                    Manifest.permission.READ_PHONE_STATE,
+                    Manifest.permission.READ_PHONE_NUMBERS -> PERMISSION_DENIED
+                    else -> super.checkSelfPermission(permission)
+                }
+        }
+
+    @get:org.junit.Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:org.junit.Rule val folder = TemporaryFolder(app.cacheDir)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val modules = Registry(listOf(SmsSource, FakeSource), listOf(Telegram, FakeChannel))
+    private lateinit var store: AppStore
+    private val format = MessageTemplate("sample", FakeSource.id, "Short", "Event {{value}}")
+    private val telegram =
+        SavedChannel("chat", "Chat", TelegramConfig("123456789:" + "A".repeat(35), "123450000"))
+
+    @Before
+    fun setup() {
+        store = AppStore(context, folder.root, modules)
+        store.update { it.withNoticeMode(NoticeMode.OFF).save(format, modules) }
+    }
+
+    @After
+    fun close() {
+        val job = scope.coroutineContext.job
+        job.cancel()
+        try {
+            compose.waitUntil(5000) { job.isCompleted }
+        } finally {
+            store.close()
+            FakeChannel.sent.clear()
+        }
+    }
+
+    private fun host(data: AppStore = store) =
+        Forwarder(context, data, scope) { delivery, deadline ->
+            delivery.send(deadline - android.os.SystemClock.elapsedRealtime())
+        }
+
+    private fun show() {
+        val controls = Controls(context, store, scope)
+        val activity = compose.activity
+        compose.setContent {
+            val model = viewModel { HomeViewModel(controls) }
+            AppTheme { SimHatoContent(model, activity) }
+        }
+    }
+
+    private fun awaitText(label: String) {
+        compose.waitUntil(6000) {
+            compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun addSecondChannelAndRouteWithoutSmsAccess() {
+        show()
+        val type = resource(FakeChannel.title)
+        val topic = resource(FakeSource.title)
+        val rules = topic + " · " + resource(CoreR.string.rules)
+        awaitText(resource(R.string.open_setup))
+        compose.onNodeWithText(resource(R.string.open_setup)).performClick()
+        compose.onNodeWithText("Telegram Bot").assertExists()
+        compose.onNodeWithText(type).performClick()
+        compose.onNode(hasSetTextAction() and hasText(type)).performTextReplacement("Archive")
+        compose.onNode(hasSetTextAction() and hasText("Fake address")).performTextInput("local")
+        compose
+            .onNodeWithText(topic + " · " + resource(R.string.template_selection))
+            .performScrollTo()
+            .performClick()
+        compose.onNode(hasText("Short") and isSelectable()).performClick()
+        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
+        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
+        awaitText(resource(R.string.start))
+        compose.onNodeWithText(resource(R.string.start)).performScrollTo().performClick()
+        compose.onNodeWithText("Local test only").assertExists()
+        compose.onNodeWithText(resource(R.string.consent_accept)).performScrollTo().performClick()
+        compose.waitUntil(6000) { store.settings().enabled }
+        assertEquals(setOf(FakeSource.id), store.settings().acceptedSources)
+        runBlocking { FakeSource.emit(host(), "no rule") }
+        assertTrue(store.history.snapshot().entries.isEmpty())
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
+        compose.onNodeWithText("Uppercase").performScrollTo().performClick()
+        compose.onNodeWithText(rules).performScrollTo().performClick()
+        compose.onNodeWithText("New fake rule").performClick()
+        compose.onNodeWithText("Route to Archive").performClick()
+        awaitText("Fake rule")
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        runBlocking {
+            host().submit(SmsSource.id) { throw AssertionError("SMS must not be read") }
+            FakeSource.emit(host(), "ok")
+        }
+        assertEquals(listOf("local" to "Event OK"), FakeChannel.sent.toList())
+        awaitText("test · ok")
+        compose.onNodeWithText("test · ok").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("local")).assertExists()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
+        compose.onNodeWithText(resource(R.string.delete_logs)).performScrollTo().assertIsEnabled()
+    }
+
+    @Test
+    fun mixedRulesTemplatesSuccessAndFailureSurviveReopen() = runBlocking {
+        val local =
+            SavedChannel(
+                "a",
+                "Archive",
+                FakeConfig("local"),
+                templateIds = mapOf(FakeSource.id to format.id),
+            )
+        val error = SavedChannel("b", "Error", FakeConfig("reject"))
+        store.update {
+            it.save(telegram)
+                .save(local)
+                .save(error)
+                .save(dev.rin.simhato.forward.Rule("same", "SMS", setOf(telegram.id)))
+                .save(FakeRule("same", "Event", setOf(local.id, error.id)))
+                .updateProfile(FakeSource) { FakeProfile(true) }
+                .accept(SmsSource.id, true)
+                .accept(FakeSource.id, true)
+                .copy(enabled = true)
+        }
+        val controls = Controls(context, store, scope)
+        assertEquals(Status.RUNNING, controls.current().status)
+        assertEquals(R.string.some_sources_paused, controls.current().detail)
+        assertEquals(QuickAction.STOP, controls.current().action)
+        host().submit(SmsSource.id) { throw AssertionError("Permission gate must run first") }
+        FakeSource.emit(host(), "skip", "other")
+        assertTrue(store.history.snapshot().entries.isEmpty())
+        val sms = IncomingSms("12345", Sim(1, "Carrier"), 10, "PRIVATE_TEXT")
+        assertEquals(listOf(telegram.id), store.settings().targetsFor(sms).map { it.id })
+        val receipt =
+            Receipt(SmsDetails(sms.sender, sms.sim), 10, telegram.route.destination, telegram.id)
+        store.history.finish(checkNotNull(store.history.begin(listOf(receipt))).single(), 20L, null)
+        FakeSource.emit(host(), "private_text")
+        assertEquals(listOf("local" to "Event PRIVATE_TEXT"), FakeChannel.sent.toList())
+        store.close()
+        val reverse = Registry(listOf(FakeSource, SmsSource), listOf(FakeChannel, Telegram))
+        store = AppStore(context, folder.root, reverse)
+        val saved = store.settings()
+        assertEquals(FakeProfile(true), saved.profile(FakeSource))
+        assertEquals(setOf(SmsSource.id, FakeSource.id), saved.acceptedSources)
+        assertEquals(
+            listOf(Telegram.id, FakeChannel.id, FakeChannel.id),
+            saved.channels.map { it.config.channel.id },
+        )
+        assertEquals(listOf("a", "b"), saved.targetsFor(FakeEvent("hello")).map { it.id })
+        assertEquals(format.pattern, saved.patternFor(saved.channels[1], FakeSource))
+        val logs = store.history.snapshot().entries
+        assertEquals(3, logs.size)
+        assertEquals(FakeChannel.rejected, logs.single { it.receipt.channelId == "b" }.failure)
+        assertNull(logs.single { it.receipt.channelId == "a" }.failure)
+        val pages = saved.sourceStates(context, reverse, logs)
+        assertEquals(listOf(2, 1), pages.map { it.state.logs.size })
+        assertTrue(pages.first().state.logs.all { it.receipt.details == FakeDetails("test") })
+        assertEquals(receipt, pages.last().state.logs.single().receipt)
+        assertFalse(File(folder.root, "channel.json").readText().contains("PRIVATE_TEXT", true))
+        store.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use { rows ->
+            while (rows.moveToNext()) assertFalse(rows.getString(0).contains("PRIVATE_TEXT", true))
+        }
+        val model = HomeViewModel(Controls(context, store, scope))
+        model.toggleRule(FakeSource.id, "same")
+        compose.waitUntil(5000) {
+            !store.settings().rules.single { it.source.id == FakeSource.id }.enabled
+        }
+        assertEquals(listOf(telegram.id), store.settings().targetsFor(sms).map { it.id })
+        assertEquals(Status.INTERRUPTED, Controls(context, store, scope).current().status)
+        model.deleteRule(FakeSource.id, "same")
+        assertEquals(SmsSource.id, store.settings().rules.single().source.id)
+        store.update { it.accept(FakeSource.id, false) }
+        assertEquals(Status.INTERRUPTED, Controls(context, store, scope).current().status)
+        host().submit(FakeSource.id) { throw AssertionError("Disabled source") }
+        store.history.deleteLogs()
+        assertTrue(store.history.snapshot().entries.isEmpty())
+    }
+
+    @Test
+    fun fakeModulesWorkAloneWithoutProductionRegistrations() = runBlocking {
+        val allowed = AtomicBoolean(true)
+        val failOnce = AtomicBoolean(true)
+        val source =
+            object : Source by FakeSource {
+                override fun granted(context: Context) = allowed.get()
+
+                override val listener = SourceListener { context, host, profile ->
+                    if (failOnce.getAndSet(false)) error("sensitive")
+                    FakeSource.listener.listen(context, host, profile)
+                }
+            }
+        val registry = Registry(listOf(source), listOf(FakeChannel))
+        val folder = folder.newFolder()
+        val other = AppStore(context, folder, registry)
+        try {
+            val channel = SavedChannel("test", "Local", FakeConfig("out"))
+            other.update {
+                it.withNoticeMode(NoticeMode.OFF)
+                    .save(channel)
+                    .save(FakeRule("one", "Test", setOf(channel.id)))
+                    .accept(FakeSource.id, true)
+                    .copy(enabled = true)
+            }
+            val controls = Controls(context, other, scope)
+            assertEquals(Status.RUNNING, controls.current().status)
+            host(other).submit(SmsSource.id) { throw AssertionError("Unregistered source") }
+            val queue = (app.applicationContext as SimHato).queue
+            val ingress = Forwarder(context, other, scope, queue::enqueue)
+            other.startListeners(context, ingress, controls::publishStatus)
+            suspend fun listeners(count: Int) {
+                withTimeout(5000) { FakeSource.events.subscriptionCount.first { it == count } }
+            }
+            withTimeout(5000) { other.listenerFailures.first { it.contains(FakeSource.id) } }
+            assertEquals(Status.STOPPED, controls.current().status)
+            assertEquals(R.string.listener_unavailable, controls.current().detail)
+            controls.refresh()
+            listeners(1)
+            assertEquals(Status.RUNNING, controls.current().status)
+            FakeSource.events.emit("test")
+            withTimeout(9000) { other.history.changes.first { it > 0 } }
+            assertEquals("out" to "test", FakeChannel.sent.single())
+            assertEquals(
+                FakeDetails("test"),
+                other.history.snapshot().entries.single().receipt.details,
+            )
+            assertEquals(
+                FakeSource.id,
+                other.settings().sourceStates(context, registry).single().state.source.id,
+            )
+            allowed.set(false)
+            controls.refresh()
+            listeners(0)
+            ingress.submit(FakeSource.id) { throw AssertionError("revoked") }
+            allowed.set(true)
+            controls.refresh()
+            listeners(1)
+            controls.update { it.copy(enabled = false) }
+            listeners(0)
+            controls.update { it.copy(enabled = true) }
+            listeners(1)
+            controls.update { it.accept(FakeSource.id, false) }
+            listeners(0)
+            val restored =
+                decodeSettings(File(folder, "channel.json").readText(), registry) { fail() }
+            assertEquals(other.settings(), restored)
+        } finally {
+            withTimeout(5000) { scope.coroutineContext.job.cancelAndJoin() }
+            other.close()
+        }
+    }
+
+    @Test
+    fun smsAndAnotherSourceUseDifferentTemplatesForOneTarget() = runBlocking {
+        val permission =
+            object : ContextWrapper(context) {
+                override fun checkSelfPermission(permission: String): Int =
+                    if (permission == Manifest.permission.RECEIVE_SMS)
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    else super.checkSelfPermission(permission)
+            }
+        val sms = MessageTemplate("text", SmsSource.id, "Short", "SMS {{body}}")
+        val out =
+            SavedChannel(
+                "out",
+                "Out",
+                FakeConfig("shared"),
+                templateIds = mapOf(SmsSource.id to sms.id, FakeSource.id to format.id),
+            )
+        store.update {
+            it.save(sms, modules)
+                .save(out)
+                .save(FakeRule("event", "Events", setOf(out.id)))
+                .accept(SmsSource.id, true)
+                .accept(FakeSource.id, true)
+                .copy(enabled = true)
+        }
+        val host = Forwarder(permission, store, scope) { delivery, _ -> delivery.send(3000) }
+        host.submit(SmsSource.id) { IncomingSms("10010", Sim(2, "Test"), 100, "{{value}}") }
+        FakeSource.emit(host, "{{body}}")
+        assertEquals(
+            listOf("shared" to "SMS {{value}}", "shared" to "Event {{body}}"),
+            FakeChannel.sent.toList(),
+        )
+        assertEquals(
+            setOf(SmsSource.id, FakeSource.id),
+            store.history.snapshot().entries.map { it.receipt.details.sourceId }.toSet(),
+        )
+    }
+
+    @Test
+    fun unknownLogRowsAndSourceFailuresDoNotBreakOtherDeliveries() = runBlocking {
+        val dest = SavedChannel("local", "Local", FakeConfig("local"))
+        store.update {
+            it.save(dest)
+                .save(FakeRule("one", "Test", setOf(dest.id)))
+                .accept(FakeSource.id, true)
+                .copy(enabled = true)
+        }
+        val host = host()
+        host.submit(FakeSource.id) { error("private payload") }
+        assertEquals(R.string.event_error, withTimeout(3000) { store.problems.first() })
+        try {
+            host.submit(FakeSource.id) { throw CancellationException("cancelled") }
+            fail("Cancellation must propagate")
+        } catch (_: CancellationException) {}
+        FakeSource.emit(host, "first")
+        val db = store.history.writableDatabase
+        db.execSQL("UPDATE delivery SET metadata = ?", arrayOf("""{"type":"removed"}"""))
+        val unknown = store.history.snapshot()
+        assertTrue(unknown.incomplete && unknown.entries.isEmpty())
+        assertEquals(R.string.history_error, withTimeout(3000) { store.problems.first() })
+        FakeSource.emit(host, "second")
+        val history = store.history.snapshot()
+        assertTrue(history.incomplete)
+        assertEquals(FakeDetails("test"), history.entries.single().receipt.details)
+        db.rawQuery("SELECT COUNT(*) FROM delivery", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(2, it.getInt(0))
+        }
+        store.history.deleteLogs()
+        assertEquals(HistorySnapshot(emptyList(), false), store.history.snapshot())
+    }
+
+    @Test
+    fun sharedPermissionsAreMergedAndDenialAffectsOnlyOneChannel() = runBlocking {
+        val phone =
+            PermissionUse(
+                Manifest.permission.READ_PHONE_STATE,
+                android.R.string.ok,
+                CoreR.string.missing_access,
+            )
+        val internet =
+            PermissionUse(
+                Manifest.permission.INTERNET,
+                android.R.string.ok,
+                CoreR.string.forwarding,
+                PermissionKind.AUTOMATIC,
+            )
+        val restricted =
+            object : Channel by FakeChannel {
+                override val permissions = listOf(internet, phone)
+
+                override fun granted(context: Context) = permissions.granted(context)
+            }
+        for (channels in listOf(listOf(Telegram, restricted), listOf(restricted, Telegram))) {
+            val groups = permissionGroups(Registry(listOf(SmsSource, FakeSource), channels)).toMap()
+            val required = groups.getValue(R.string.permissions).single { it.name == phone.name }
+            assertEquals(2, required.purposes.size)
+            val automatic =
+                groups.getValue(R.string.automatic_permissions).single { it.name == internet.name }
+            assertEquals(2, automatic.purposes.size)
+            assertFalse(
+                groups.getValue(CoreR.string.optional_permission).any { it.name == phone.name },
+            )
+        }
+        val blocked =
+            object : ChannelConfig by FakeConfig("blocked") {
+                override val channel = restricted
+
+                override fun open(context: Context): ForwardChannel =
+                    throw AssertionError("Missing permission")
+            }
+        val targets =
+            listOf(SavedChannel("a", "One", blocked), SavedChannel("b", "Two", FakeConfig("ok")))
+        val settings =
+            Settings(
+                channels = targets,
+                acceptedSources = setOf(FakeSource.id),
+                enabled = true,
+                rules = listOf(FakeRule("one", "Test", setOf("a", "b"))),
+            )
+        val event = FakeEvent("content")
+        val delivery =
+            Delivery(
+                store.history,
+                FakeProfile().prepare(context, event),
+                settings.deliveryTargets(context, event),
+            )
+        assertFalse(delivery.requiresNetwork)
+        delivery.send(3000)
+        assertEquals("ok" to "content", FakeChannel.sent.single())
+        val logs = store.history.snapshot().entries.associateBy { it.receipt.channelId }
+        assertEquals(Failure.Permission, logs.getValue("a").failure)
+        assertNull(logs.getValue("b").failure)
+    }
+
+    @Test
+    fun legacyConsentNeverEnablesAnotherSource() {
+        val legacy =
+            """{"agreed":true,"enabled":true,"showFullSender":true,"recordReceiver":true,"askedSms":true,"receiverDisplay":"LAST_FOUR"}"""
+        val migrated = decodeSettings(legacy, modules) {}
+        assertEquals(setOf(SmsSource.id), migrated.acceptedSources)
+        assertEquals(
+            SmsProfile(true, ReceiverDisplay.MASKED, true, askedSms = true),
+            migrated.profile(SmsSource),
+        )
+        assertEquals(FakeSource.defaultProfile, migrated.profile(FakeSource))
+        val paused = migrated.copy(enabled = false).accept(FakeSource.id, true, startIfFirst = true)
+        assertFalse(paused.enabled)
+        assertEquals(setOf(SmsSource.id, FakeSource.id), paused.acceptedSources)
+        assertTrue(
+            migrated
+                .save(telegram)
+                .save(FakeRule("event", "event", setOf(telegram.id)))
+                .targetsFor(FakeEvent("skip"))
+                .isEmpty(),
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            Registry(listOf(SmsSource, SmsSource), listOf(Telegram))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Registry(listOf(SmsSource), listOf(Telegram, Telegram))
+        }
+    }
+}
