@@ -17,7 +17,8 @@ import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.AppDialog
-import dev.rin.simhato.ui.Choice
+import dev.rin.simhato.ui.ChoiceGroup
+import dev.rin.simhato.ui.CompactChoice
 import dev.rin.simhato.ui.Hint
 import dev.rin.simhato.ui.SectionLabel
 import dev.rin.simhato.ui.theme.Type
@@ -51,7 +52,7 @@ internal fun Rule.activeCards(state: SmsRuleState): String? {
         if (items.isEmpty()) return null
         return stringResource(R.string.by_subscription) + " · " + items.joinToString(join)
     }
-    if (slots.isEmpty()) return stringResource(R.string.all_sims)
+    if (slots.isEmpty()) return null
     val present =
         slots.sorted().filter { n -> !state.access.phone || state.cards.any { it.number == n } }
     return present.takeIf { it.isNotEmpty() }?.joinToString(join) { "SIM $it" }
@@ -62,22 +63,31 @@ internal fun RuleCards(state: SmsRuleState, rule: Rule, change: (Rule) -> Unit) 
     var picking by rememberSaveable { mutableStateOf(false) }
     val selected = rule.slots
     val bound = rule.subscriptions.isNotEmpty()
-    SectionLabel(stringResource(R.string.sim))
-    FlowRow(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Choice(stringResource(R.string.all_sims), !bound && selected.isEmpty(), first = true) {
-            change(rule.copy(slots = emptySet(), subscriptions = emptyMap()))
-        }
-        (state.slots + selected).distinct().sorted().forEach { slot ->
-            Choice("SIM $slot", slot in selected) {
-                if (slot !in selected)
-                    change(rule.copy(slots = selected + slot, subscriptions = emptyMap()))
-                else if (selected.size > 1) change(rule.copy(slots = selected - slot))
+    val slots = (state.slots + selected).distinct().sorted()
+    val labels =
+        listOf(stringResource(R.string.all_sims)) +
+            slots.map { "SIM $it" } +
+            stringResource(R.string.by_subscription)
+    SectionLabel(stringResource(R.string.rule_cards))
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ChoiceGroup(labels) { index, label, modifier ->
+            when (index) {
+                0 ->
+                    CompactChoice(label, !rule.restrictsCards, modifier, first = true) {
+                        change(rule.copy(slots = emptySet(), subscriptions = emptyMap()))
+                    }
+                labels.lastIndex ->
+                    CompactChoice(label, bound, modifier, last = true) { picking = true }
+                else -> {
+                    val slot = slots[index - 1]
+                    CompactChoice(label, slot in selected, modifier, multiple = true) {
+                        if (slot !in selected)
+                            change(rule.copy(slots = selected + slot, subscriptions = emptyMap()))
+                        else if (selected.size > 1) change(rule.copy(slots = selected - slot))
+                    }
+                }
             }
         }
-        Choice(stringResource(R.string.by_subscription), bound, last = true) { picking = true }
     }
     when {
         bound -> {

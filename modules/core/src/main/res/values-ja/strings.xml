@@ -23,6 +23,7 @@
     <string name="template_unavailable">メッセージを作成できません</string>
     <string name="template_unavailable_hint">テンプレートが無効かメッセージが空です。転送先のテンプレートを確認してください</string>
     <string name="rules">ルール</string>
+    <string name="source_rules">%1$s のルール</string>
     <string name="add_target">転送先を追加</string>
     <string name="settings">設定</string>
     <string name="targets">転送先</string>

@@ -34,8 +34,10 @@ data class Rule(
             else -> true
         }
 
-    fun waiting(cards: List<Sim>): Boolean =
-        (slots.isNotEmpty() || subscriptions.isNotEmpty()) && cards.none(::accepts)
+    val restrictsCards
+        get() = slots.isNotEmpty() || subscriptions.isNotEmpty()
+
+    fun waiting(cards: List<Sim>): Boolean = restrictsCards && cards.none(::accepts)
 }
 
 data class ForwardPath(

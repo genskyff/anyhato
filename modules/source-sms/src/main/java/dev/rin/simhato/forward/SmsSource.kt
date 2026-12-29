@@ -49,10 +49,7 @@ object SmsSource : Source {
     override fun backgroundSummary(context: Context, state: SourceState): ForwardingSummary {
         val routing = Routing(state.routes, state.rules.map { it as Rule })
         val access = context.access()
-        val needsCards =
-            access.sms &&
-                access.phone &&
-                routing.activeRules.any { it.slots.isNotEmpty() || it.subscriptions.isNotEmpty() }
+        val needsCards = access.sms && access.phone && routing.activeRules.any { it.restrictsCards }
         val cards = if (needsCards) context.subscriptions().map { it.sim } else emptyList()
         return routing.summary(access, state.agreed, state.enabled, cards)
     }

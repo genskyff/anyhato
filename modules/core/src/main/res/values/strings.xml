@@ -23,6 +23,7 @@
     <string name="template_unavailable">Could not generate message</string>
     <string name="template_unavailable_hint">Template unavailable or message empty. Check the destination’s template</string>
     <string name="rules">Rules</string>
+    <string name="source_rules">%1$s rules</string>
     <string name="add_target">Add destination</string>
     <string name="settings">Settings</string>
     <string name="targets">Destinations</string>

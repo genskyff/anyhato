@@ -23,6 +23,7 @@
     <string name="template_unavailable">範本無法產生訊息</string>
     <string name="template_unavailable_hint">範本無法使用或訊息為空白，請檢查目標的範本</string>
     <string name="rules">規則</string>
+    <string name="source_rules">%1$s規則</string>
     <string name="add_target">新增轉傳目標</string>
     <string name="settings">設定</string>
     <string name="targets">轉傳目標</string>

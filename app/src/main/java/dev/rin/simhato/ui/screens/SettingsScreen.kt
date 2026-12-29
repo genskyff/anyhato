@@ -131,10 +131,8 @@ internal fun SettingsScreen(
                     }
                     if (ui in state.configuredSources) {
                         val active = page.rules.count { it.enabled }
-                        val title = stringResource(CoreR.string.rules)
                         SettingRow(
-                            if (state.multi) stringResource(source.title) + " · " + title
-                            else title,
+                            stringResource(CoreR.string.source_rules, stringResource(source.title)),
                             when {
                                 state.routes.isEmpty() -> stringResource(R.string.rules_setup)
                                 active > 0 ->

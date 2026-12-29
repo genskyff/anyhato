@@ -23,6 +23,7 @@
     <string name="template_unavailable">模板无法生成消息</string>
     <string name="template_unavailable_hint">模板不可用或消息为空，请检查目标的模板</string>
     <string name="rules">规则</string>
+    <string name="source_rules">%1$s规则</string>
     <string name="add_target">添加转发目标</string>
     <string name="settings">设置</string>
     <string name="targets">转发目标</string>

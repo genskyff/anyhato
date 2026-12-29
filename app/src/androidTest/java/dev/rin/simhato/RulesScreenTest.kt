@@ -349,6 +349,7 @@ class RulesScreenTest {
             .assertIsOff()
         compose.onNodeWithText(resource(SmsR.string.rules_default)).assertExists()
         search.performTextReplacement("自用 22")
+        compose.onNodeWithText(resource(SmsR.string.any_message)).assertExists()
         compose
             .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "自用 22"))
             .assertIsOff()
@@ -620,7 +621,9 @@ class RulesScreenTest {
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
         compose.onNodeWithText(resource(SmsR.string.match_all)).assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.add_group)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.all_sims)).assertIsSelected()
         click("SIM 1")
+        compose.onNodeWithText("SIM 1").assertIsOn()
         compose.onNodeWithText(resource(SmsR.string.selected_sims_hint)).assertExists()
         click(resource(SmsR.string.all_sims))
         click("SIM 2")

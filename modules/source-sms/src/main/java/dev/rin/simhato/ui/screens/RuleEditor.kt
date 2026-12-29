@@ -52,8 +52,8 @@ fun RuleEditor(
                 label = stringResource(R.string.rule_name),
                 imeAction = ImeAction.Default,
             )
-            RuleCards(state, rule, ::change)
             RuleConditions(rule.filter) { change(rule.copy(filter = it)) }
+            RuleCards(state, rule, ::change)
             SectionLabel(stringResource(R.string.send_to))
             state.routes.forEachIndexed { index, target ->
                 val selected = target.id in rule.targets

@@ -100,7 +100,7 @@ class ModuleIntegrationTest {
         show()
         val type = resource(FakeChannel.title)
         val topic = resource(FakeSource.title)
-        val rules = topic + " · " + resource(CoreR.string.rules)
+        val rules = resource(CoreR.string.source_rules, topic)
         awaitText(resource(R.string.open_setup))
         compose.onNodeWithText(resource(R.string.open_setup)).performClick()
         compose.onNodeWithText("Telegram Bot").assertExists()

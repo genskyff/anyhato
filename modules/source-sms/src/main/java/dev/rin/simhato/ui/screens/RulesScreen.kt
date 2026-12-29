@@ -67,7 +67,10 @@ fun RulesScreen(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageBar(stringResource(CoreR.string.rules), back) {
+        PageBar(
+            stringResource(CoreR.string.source_rules, stringResource(R.string.sms_source)),
+            back,
+        ) {
             if (state.rules.isNotEmpty())
                 TextButton(onClick = ::add) {
                     Text(stringResource(R.string.add_rule), style = Type.label)
@@ -165,7 +168,7 @@ fun RulesScreen(
                             overflow = TextOverflow.Ellipsis,
                         )
                         val active = rule.activeCards(state)
-                        if (active != null || rule.filter != null) {
+                        if (!rule.restrictsCards || active != null || rule.filter != null) {
                             Text(
                                 listOfNotNull(active, rule.filter.summary()).joinToString(" · "),
                                 style = Type.description,
