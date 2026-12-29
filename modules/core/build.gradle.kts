@@ -7,13 +7,14 @@ android { namespace = "dev.rin.simhato.core" }
 
 dependencies {
     api(platform(libs.androidx.compose.bom))
-    api(libs.androidx.core.ktx)
-    implementation(libs.androidx.activity.compose)
-    constraints { api(libs.androidx.lifecycle.runtime.compose) }
-    api(libs.androidx.compose.material3)
-    api(libs.androidx.compose.ui)
-    api(libs.androidx.compose.ui.graphics)
+    api(libs.androidx.annotation)
+    api(libs.bundles.compose)
     api(libs.kotlinx.serialization.core)
-    api(libs.kotlinx.coroutines.android)
+    api(libs.kotlinx.coroutines.core)
+    constraints { api(libs.androidx.lifecycle.runtime.compose) }
+
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.compose.animation.core)
+    implementation(libs.androidx.core.ktx)
     testImplementation(libs.junit)
 }

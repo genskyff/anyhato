@@ -6,5 +6,5 @@ plugins {
 android { namespace = "dev.rin.simhato.channel.fake" }
 
 dependencies {
-    implementation(project(":core"))
+    api(project(":core"))
 }

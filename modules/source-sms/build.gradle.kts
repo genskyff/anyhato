@@ -8,7 +8,9 @@ android { namespace = "dev.rin.simhato.source.sms" }
 dependencies {
     api(project(":core"))
     implementation(libs.androidx.activity.compose)
-    implementation(libs.re2j)
+    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.re2j)
     testImplementation(libs.junit)
 }
