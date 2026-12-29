@@ -207,7 +207,11 @@ class RulesScreenTest {
         receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
         compose
             .onNodeWithText(
-                resource(SmsR.string.receiver_pending, resource(SmsR.string.receiver_consent_full)),
+                resource(
+                    SmsR.string.receiver_pending,
+                    resource(SmsR.string.receiver_consent_full),
+                    resource(SmsR.string.number_needs_both),
+                ),
             )
             .assertExists()
         chooseOption(SmsR.string.number_masked)
@@ -218,6 +222,15 @@ class RulesScreenTest {
             .assertExists()
         record.assertIsEnabled().assertIsOn()
         receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                resource(
+                    SmsR.string.receiver_pending,
+                    resource(SmsR.string.receiver_consent_mask),
+                    resource(SmsR.string.number_needs_read),
+                ),
+            )
+            .assertExists()
         chooseOption(SmsR.string.number_full)
         receiver(SmsR.string.number_full, inactive = true).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = true) }

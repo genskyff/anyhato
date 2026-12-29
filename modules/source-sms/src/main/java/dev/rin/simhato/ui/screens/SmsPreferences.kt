@@ -71,7 +71,9 @@ internal fun SmsPreferences(state: SmsUi, change: ChangeProfile) {
         icon = R.drawable.ic_sim_card,
         index = 1,
         size = 2,
-        inactive = state.receiverDisplay != ReceiverDisplay.HIDDEN && !state.hasNumberPermissions,
+        inactive =
+            state.receiverDisplay != ReceiverDisplay.HIDDEN &&
+                state.missingNumberPermission != null,
     ) { display ->
         Hint(state.receiverNumberHint(display))
     }
@@ -85,8 +87,14 @@ private val ReceiverDisplay.label
             ReceiverDisplay.FULL -> R.string.number_full
         }
 
-private val SmsUi.hasNumberPermissions
-    get() = access.phone && numberAccess
+private val SmsUi.missingNumberPermission: Int?
+    get() =
+        when {
+            !access.phone && !numberAccess -> R.string.number_needs_both
+            !access.phone -> R.string.number_needs_sim
+            !numberAccess -> R.string.number_needs_read
+            else -> null
+        }
 
 @Composable
 internal fun SmsUi.receiverNumberHint(display: ReceiverDisplay): String {
@@ -96,23 +104,18 @@ internal fun SmsUi.receiverNumberHint(display: ReceiverDisplay): String {
             ReceiverDisplay.MASKED -> stringResource(R.string.receiver_consent_mask)
             ReceiverDisplay.FULL -> stringResource(R.string.receiver_consent_full)
         }
-    return if (hasNumberPermissions) description
-    else stringResource(R.string.receiver_pending, description)
+    val missing = missingNumberPermission ?: return description
+    return stringResource(R.string.receiver_pending, description, stringResource(missing))
 }
 
 @Composable
 internal fun RecordReceiverRow(state: SmsUi, change: (Boolean) -> Unit) {
     val title = stringResource(R.string.record_receiver)
+    val missing = state.missingNumberPermission
     val description =
-        if (state.recordReceiver && !state.hasNumberPermissions) {
-            val missing =
-                when {
-                    !state.access.phone && !state.numberAccess -> R.string.number_needs_both
-                    !state.access.phone -> R.string.number_needs_sim
-                    else -> R.string.number_needs_read
-                }
+        if (state.recordReceiver && missing != null)
             stringResource(R.string.number_inactive, stringResource(missing))
-        } else stringResource(R.string.record_receiver_hint)
+        else stringResource(R.string.record_receiver_hint)
     SettingRow(title, description, icon = R.drawable.ic_sim_card) {
         ForwardSwitch(state.recordReceiver, true, false, { change(!state.recordReceiver) }, title)
     }

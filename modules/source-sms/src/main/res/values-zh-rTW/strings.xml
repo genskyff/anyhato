@@ -168,7 +168,7 @@
     <string name="number_hidden">無</string>
     <string name="receiver_consent_mask">範本中的接收卡門號會部分遮蔽，例如 092••••1234。7 碼以內的短號碼會完整顯示</string>
     <string name="receiver_consent_full">能讀取時，範本中的接收卡門號會完整顯示</string>
-    <string name="receiver_pending">%1$s\n在「選用權限」中允許讀取手機狀態和電話號碼後自動生效</string>
+    <string name="receiver_pending">%1$s\n%2$s，授權後自動生效</string>
     <string name="record_receiver">記錄接收卡門號</string>
     <string name="number_needs_both">需允許讀取手機狀態和電話號碼</string>
     <string name="number_needs_sim">需先允許讀取手機狀態和身分</string>

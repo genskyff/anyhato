@@ -168,11 +168,11 @@
     <string name="number_hidden">None</string>
     <string name="receiver_consent_mask">Receiving SIM numbers in the template are masked, for example 415••••0123. Numbers up to 7 digits are shown in full</string>
     <string name="receiver_consent_full">Receiving SIM numbers included in the template are shown in full when available</string>
-    <string name="receiver_pending">%1$s\nTakes effect automatically when you allow phone status and phone number access under “Optional access”</string>
+    <string name="receiver_pending">%1$s\n%2$s. Applies automatically once granted</string>
     <string name="record_receiver">Log SIM number</string>
-    <string name="number_needs_both">Allow phone status and phone number access</string>
+    <string name="number_needs_both">Phone status and phone number access required</string>
     <string name="number_needs_sim">Allow phone status access first</string>
-    <string name="number_needs_read">Allow phone number access</string>
+    <string name="number_needs_read">Phone number access required</string>
     <string name="number_inactive">Inactive · %1$s</string>
     <string name="record_receiver_hint">Save numbers in new entries for filtering</string>
     <string name="not_granted">Not allowed</string>

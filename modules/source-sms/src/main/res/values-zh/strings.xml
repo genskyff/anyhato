@@ -168,7 +168,7 @@
     <string name="number_hidden">无</string>
     <string name="receiver_consent_mask">模板中的接收卡号码会脱敏，例如 139••••1234。7 位及以内的短号完整显示</string>
     <string name="receiver_consent_full">能读取时，模板中的接收卡号码会完整显示</string>
-    <string name="receiver_pending">%1$s\n在「可选权限」中允许读取手机状态和电话号码后自动生效</string>
+    <string name="receiver_pending">%1$s\n%2$s，授权后自动生效</string>
     <string name="record_receiver">记录接收卡号码</string>
     <string name="number_needs_both">需允许读取手机状态和电话号码</string>
     <string name="number_needs_sim">需先允许读取手机状态和身份</string>

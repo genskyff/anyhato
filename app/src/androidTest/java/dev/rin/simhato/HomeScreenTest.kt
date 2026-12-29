@@ -206,7 +206,11 @@ class HomeScreenTest {
         toggle.performClick()
         compose
             .onNodeWithText(
-                resource(SmsR.string.receiver_pending, resource(SmsR.string.receiver_consent_full)),
+                resource(
+                    SmsR.string.receiver_pending,
+                    resource(SmsR.string.receiver_consent_full),
+                    resource(SmsR.string.number_needs_both),
+                ),
             )
             .assertExists()
         compose.onNodeWithText(resource(R.string.consent_later)).performScrollTo().performClick()

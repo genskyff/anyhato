@@ -168,7 +168,7 @@
     <string name="number_hidden">なし</string>
     <string name="receiver_consent_mask">テンプレートでは受信 SIM の電話番号を 080••••1234 のように一部隠します。7 桁以下の番号はすべて表示します</string>
     <string name="receiver_consent_full">テンプレートに受信 SIM の電話番号を含める場合、取得できた番号をすべて表示します</string>
-    <string name="receiver_pending">%1$s\n「任意の権限」でデバイス情報と電話番号の読み取りを許可すると自動で反映されます</string>
+    <string name="receiver_pending">%1$s\n%2$s。許可すると自動で反映されます</string>
     <string name="record_receiver">受信 SIM の電話番号を記録</string>
     <string name="number_needs_both">デバイス情報と電話番号の読み取りが必要です</string>
     <string name="number_needs_sim">先にデバイス情報と ID の読み取りを許可してください</string>
