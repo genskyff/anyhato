@@ -173,8 +173,8 @@
     <string name="number_inactive">Inactive · %1$s</string>
     <string name="record_receiver_hint">Record numbers in new entries for filtering</string>
     <string name="not_granted">Not allowed</string>
-    <string name="guide_service">Check business messages</string>
-    <string name="guide_service_hint">If only business messages are missing, check their type. Service messages and RCS use data. Only SMS is forwarded</string>
+    <string name="guide_service">Check the message type</string>
+    <string name="guide_service_hint">Verification codes and business alerts may arrive as service messages or via RCS. Only SMS messages can be forwarded</string>
     <string name="guide_protection">Verification code protection can stay on. Senders may not switch to SMS if you turn off service messages</string>
     <string name="guide_service_path">Try turning off “Service messages” in your messaging app’s settings</string>
 </resources>

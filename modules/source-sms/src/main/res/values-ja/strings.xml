@@ -173,8 +173,8 @@
     <string name="number_inactive">未反映 · %1$s</string>
     <string name="record_receiver_hint">絞り込み用に新しい履歴にだけ番号を記録します</string>
     <string name="not_granted">未許可</string>
-    <string name="guide_service">企業からのメッセージを確認</string>
-    <string name="guide_service_hint">企業のメッセージだけ転送されない場合は種類を確認してください。転送は SMS のみで、データ通信のサービスメッセージや RCS は対象外です</string>
+    <string name="guide_service">メッセージの種類を確認</string>
+    <string name="guide_service_hint">認証コードや企業からのお知らせは、サービスメッセージや RCS で届くことがあります。転送できるのは SMS のみです</string>
     <string name="guide_protection">認証コードの保護はオンのままで構いません。サービスメッセージをオフにしても SMS に切り替わらない場合があります</string>
     <string name="guide_service_path">メッセージアプリの設定で「サービスメッセージ」をオフにしてみてください</string>
 </resources>

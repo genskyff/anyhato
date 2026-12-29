@@ -173,8 +173,8 @@
     <string name="number_inactive">尚未生效 · %1$s</string>
     <string name="record_receiver_hint">只在新紀錄中儲存門號，方便篩選</string>
     <string name="not_granted">未授權</string>
-    <string name="guide_service">檢查商家訊息</string>
-    <string name="guide_service_hint">若只有商家訊息未轉傳，請確認訊息類型。服務訊息和 RCS 透過網路傳送，本應用程式只轉傳簡訊</string>
-    <string name="guide_protection">驗證碼防護可保持開啟。關閉服務訊息後，商家不一定會改傳簡訊</string>
+    <string name="guide_service">確認訊息類型</string>
+    <string name="guide_service_hint">驗證碼或商家通知有時會透過服務訊息或 RCS 傳送。本應用程式只轉傳簡訊（SMS）</string>
+    <string name="guide_protection">驗證碼防護可保持開啟。關閉服務訊息後，寄件者不一定會改傳簡訊</string>
     <string name="guide_service_path">在簡訊設定中試著關閉「服務訊息」</string>
 </resources>

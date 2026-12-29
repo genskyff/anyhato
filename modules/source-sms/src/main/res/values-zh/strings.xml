@@ -173,8 +173,8 @@
     <string name="number_inactive">暂未生效 · %1$s</string>
     <string name="record_receiver_hint">仅在新日志中记录号码，方便筛选</string>
     <string name="not_granted">未授权</string>
-    <string name="guide_service">检查商家消息</string>
-    <string name="guide_service_hint">若只有商家消息未转发，请检查消息类型。服务信息和 RCS 使用网络，应用仅转发短信</string>
-    <string name="guide_protection">验证码保护可保持开启。关闭服务信息后，商家未必会改发短信</string>
+    <string name="guide_service">检查消息类型</string>
+    <string name="guide_service_hint">验证码或商家通知有时会通过服务信息或 RCS 送达。应用仅转发短信（SMS）</string>
+    <string name="guide_protection">验证码保护可保持开启。关闭服务信息后，发件人不一定会改发短信</string>
     <string name="guide_service_path">在短信设置中尝试关闭「服务信息」</string>
 </resources>
