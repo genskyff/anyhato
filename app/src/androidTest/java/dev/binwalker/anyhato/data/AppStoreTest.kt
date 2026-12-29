@@ -17,7 +17,6 @@ import dev.binwalker.anyhato.forward.ForwardChannel
 import dev.binwalker.anyhato.forward.IncomingSms
 import dev.binwalker.anyhato.forward.LogEntry
 import dev.binwalker.anyhato.forward.MessageTemplate
-import dev.binwalker.anyhato.forward.NumberDisplay
 import dev.binwalker.anyhato.forward.Receipt
 import dev.binwalker.anyhato.forward.Route
 import dev.binwalker.anyhato.forward.Rule
@@ -26,7 +25,6 @@ import dev.binwalker.anyhato.forward.SmsDetails
 import dev.binwalker.anyhato.forward.SmsProfile
 import dev.binwalker.anyhato.forward.SmsSource
 import dev.binwalker.anyhato.forward.Target
-import dev.binwalker.anyhato.forward.sms
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -225,9 +223,11 @@ class AppStoreTest {
         val config = TelegramConfig("123456:" + "a".repeat(35), "-100012344444")
         val receipt =
             Receipt(
-                SmsDetails("海雀快递", Sim(2, "测试", true), receiver = "+1 555 0111"),
+                SmsDetails("海雀快递", Sim(2, "测试", true), 90L, "+1 555 0111", senderSlot = 1),
                 100L,
                 config.destination,
+                "id",
+                java.time.ZoneId.of("Asia/Tokyo"),
             )
         val store = AppStore(context, root)
         val next = AppStore(context, root)
@@ -243,13 +243,14 @@ class AppStoreTest {
                 checkNotNull(store.history.begin(listOf(receipt, receipt.copy(receivedAt = 120L))))
             store.open()
             assertTrue(store.history.snapshot().entries.isEmpty())
-            store.history.finish(a, 145L, null)
+            store.history.finish(a, 145L, null, 110L)
             val finishedVersion = store.history.changes.value
             assertTrue(finishedVersion > historyVersion)
             store.history.finish(a, 150L, Failure.Timeout)
             assertEquals(finishedVersion, store.history.changes.value)
             assertEquals(settingsVersion, store.settingsChanges.value)
-            assertEquals(listOf(LogEntry(a, receipt, 145L, null)), store.history.snapshot().entries)
+            val finished = LogEntry(a, receipt, 145L, null, 110L)
+            assertEquals(listOf(finished), store.history.snapshot().entries)
             store.close()
             assertEquals(
                 config.token,
@@ -260,7 +261,7 @@ class AppStoreTest {
             assertEquals(listOf(b, a), records.map { it.id })
             assertEquals(Failure.Timeout, records.first().failure)
             assertEquals(30120L, records.first().finishedAt)
-            assertEquals(LogEntry(a, receipt, 145L, null), records.last())
+            assertEquals(finished, records.last())
             assertFalse(records.toString().contains(config.chatId))
             assertFalse(records.toString().contains(config.token))
 
@@ -356,103 +357,16 @@ class AppStoreTest {
     }
 
     @Test
-    fun v4UpgradeKeepsBothCardsTimesAndPendingIds() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
-        val file = File(root, "history.db")
-        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
-            db.execSQL(
-                """CREATE TABLE delivery(
-                id INTEGER PRIMARY KEY, sender TEXT NOT NULL, received INTEGER NOT NULL,
-                sim INTEGER, carrier TEXT NOT NULL, embedded INTEGER NOT NULL,
-                channel TEXT NOT NULL, target TEXT NOT NULL, finished INTEGER, reason TEXT,
-                channel_id TEXT, sms_time INTEGER, zone TEXT, started INTEGER, receiver TEXT, sender_slot INTEGER)""",
-            )
-            db.execSQL(
-                """INSERT INTO delivery VALUES
-                (42,'10010',300,2,'A "Net"',1,'Home','••••1234',320,NULL,'a',290,'Asia/Tokyo',310,'+15550101',1),
-                (50,'Service',350,NULL,'',0,'Work','••••1111',NULL,NULL,'b',NULL,NULL,NULL,NULL,NULL)""",
-            )
-            db.version = 4
-        }
-        val store = AppStore(context, root)
-        try {
-            val (pending, complete) = store.history.snapshot().entries
-            assertEquals(50L, pending.id)
-            assertEquals(Failure.Timeout, pending.failure)
-            assertEquals(SmsDetails("Service", Sim(null, "")), pending.receipt.sms)
-            val details = SmsDetails("10010", Sim(2, "A \"Net\"", true), 290, "+15550101", 1)
-            val receipt =
-                Receipt(
-                    details,
-                    300,
-                    Destination("Home", "••••1234"),
-                    "a",
-                    java.time.ZoneId.of("Asia/Tokyo"),
-                )
-            assertEquals(LogEntry(42, receipt, 320, null, 310), complete)
-            assertEquals(51L, store.history.begin(listOf(receipt))?.single())
-        } finally {
-            store.close()
-            root.deleteRecursively()
-        }
-    }
-
-    @Test
-    fun upgradePreservesExistingLogAndMigratesOldConfigurationOnce() {
+    fun unsupportedHistoryIsReportedWithoutRewritingTheDatabase() = runBlocking {
         val context = smsContext()
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
-        val file = File(root, "channel.json")
-        val token = "123456:" + "T".repeat(35)
-        val chat = "-10001234567"
-        file.writeText(
-            """{"telegram":{"token":"$token","chatId":"$chat"},"agreed":true,"enabled":true}""",
-        )
-        SQLiteDatabase.openOrCreateDatabase(File(root, "history.db"), null).use { db ->
-            db.execSQL(
-                """CREATE TABLE delivery(
-            id INTEGER PRIMARY KEY, sender TEXT NOT NULL, received INTEGER NOT NULL,
-            sim INTEGER, carrier TEXT NOT NULL, embedded INTEGER NOT NULL,
-            channel TEXT NOT NULL, target TEXT NOT NULL,
-            finished INTEGER, reason TEXT, detail TEXT, fix INTEGER)""",
-            )
-            db.execSQL(
-                "INSERT INTO delivery VALUES (1,'原记录',100,1,'旧卡',0,'原目标','会话 ••••4567',120,'Bot Token 无效','旧提示',1)",
-            )
-            db.version = 1
-        }
+        val file = File(root, "history.db")
         val store = AppStore(context, root)
         try {
+            SQLiteDatabase.openOrCreateDatabase(file, null).use { it.version = 1 }
             store.open()
-            val cfg = store.settings()
-            assertTrue(cfg.enabled && cfg.agreed)
-            assertTrue(file.readText().contains("\"channels\""))
-            assertEquals(NumberDisplay.MASKED, (cfg.profile(SmsSource) as SmsProfile).senderDisplay)
-            val original = store.history.snapshot().entries.single()
-            assertEquals("原记录", original.receipt.sms.sender)
-            assertEquals(null, original.receipt.sms.receiver)
-            assertEquals(null, original.receipt.sms.senderSlot)
-            assertFalse((cfg.profile(SmsSource) as SmsProfile).recordReceiver)
-            assertEquals("••••4567", original.receipt.destination.maskedTarget)
-            assertEquals("telegram.token", original.failure?.code)
-            assertEquals(NoticeMode.WITH_ICON, cfg.noticeMode)
-            val dest = cfg.channels.single().route
-            val row =
-                Receipt(
-                    SmsDetails("测试", Sim(2, "A", true), 450, "+815550303", senderSlot = 1),
-                    500,
-                    dest.destination,
-                    dest.id,
-                    java.time.ZoneId.of("Asia/Tokyo"),
-                )
-            val id = checkNotNull(store.history.begin(listOf(row))).single()
-            store.history.finish(id, 600, null, 510)
-            assertEquals(
-                LogEntry(id, row, 600, null, 510),
-                store.history.snapshot().entries.first(),
-            )
-            assertEquals(2, store.history.snapshot().entries.size)
-            assertFalse(store.history.snapshot().entries.toString().contains(token))
+            assertEquals(R.string.history_error, withTimeout(3000) { store.problems.first() })
+            SQLiteDatabase.openOrCreateDatabase(file, null).use { assertEquals(1, it.version) }
         } finally {
             store.close()
             root.deleteRecursively()

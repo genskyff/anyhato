@@ -98,7 +98,7 @@ internal class DeliveryHistory(
                 .use { rows ->
                     val entries = buildList {
                         while (rows.moveToNext()) {
-                            // 未知来源的旧记录留在原表中，不能阻断其余来源的日志
+                            // 单条记录解析失败不能阻断其余日志
                             val entry =
                                 try {
                                     rows.entry()
@@ -157,9 +157,7 @@ internal class DeliveryHistory(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        upgradeLegacyHistory(db, oldVersion, ::onCreate) {
-            registry.json.encodeToString(detailsSerializer, it)
-        }
+        throw SQLiteException("Unsupported history schema $oldVersion")
     }
 }
 
