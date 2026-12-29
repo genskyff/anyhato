@@ -1,0 +1,110 @@
+package dev.rin.simhato.control
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.ClipDescription
+import android.content.ComponentName
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.rin.simhato.MainActivity
+import dev.rin.simhato.R
+import dev.rin.simhato.channel.telegram.TelegramFormatter
+import dev.rin.simhato.channel.telegram.telegramUpdatesClip
+import dev.rin.simhato.forward.*
+import dev.rin.simhato.ui.screens.permissionGroups
+import java.util.Locale
+import org.junit.Assert.*
+import org.junit.Test
+
+class SystemControlsTest {
+    private val app = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun statusIconChangesImportanceWithoutSoundOrVibration() {
+        val icon = app.statusChannel(true)
+        val shade = app.statusChannel(false)
+        assertNotEquals(icon.id, shade.id)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, icon.importance)
+        assertEquals(NotificationManager.IMPORTANCE_MIN, shade.importance)
+        for (channel in listOf(icon, shade)) {
+            assertNull(channel.sound)
+            assertFalse(channel.shouldVibrate())
+        }
+    }
+
+    @Test
+    fun permissionsInTheInstalledApkAreDisclosed() {
+        val declared =
+            app.packageManager
+                .getPackageInfo(app.packageName, PackageManager.GET_PERMISSIONS)
+                .requestedPermissions
+                .orEmpty()
+                .toSet()
+        val disclosed = permissionGroups.flatMap { (_, uses) -> uses.map { it.name } }
+        assertEquals(
+            declared,
+            disclosed.toSet() + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        )
+    }
+
+    @Test
+    fun openingFromSystemControlsReusesTheTopActivity() {
+        val main =
+            app.packageManager.getActivityInfo(ComponentName(app, MainActivity::class.java), 0)
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, main.launchMode)
+        assertTrue(app.openApp().isActivity)
+    }
+
+    @Test
+    fun tileRequiresSystemPermissionAndStatusReceiverIsPrivate() {
+        val pm = app.packageManager
+        val tile = pm.getServiceInfo(ComponentName(app, ForwardTile::class.java), 0)
+        assertTrue(tile.exported)
+        assertEquals(Manifest.permission.BIND_QUICK_SETTINGS_TILE, tile.permission)
+        val receiver = pm.getReceiverInfo(ComponentName(app, StatusReceiver::class.java), 0)
+        assertFalse(receiver.exported)
+    }
+
+    @Test
+    fun updatesClipUsesTheDraftTokenAndHidesItFromClipboardPreviews() {
+        val empty = telegramUpdatesClip("  ")
+        assertEquals("https://api.telegram.org/bot<token>/getUpdates", empty.getItemAt(0).text)
+        val token = "123456789:" + "A_b-".repeat(9)
+        val clip = telegramUpdatesClip(" $token ")
+        assertEquals("https://api.telegram.org/bot$token/getUpdates", clip.getItemAt(0).text)
+        assertTrue(clip.description.extras!!.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE))
+        assertFalse(clip.description.label.toString().contains(token))
+    }
+
+    @Test
+    fun languageCoversBrandStatusAndOutgoingLabelsWithoutTranslatingText() {
+        val sim = Sim(1, "Test")
+        val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "原文 SMS")
+        val status =
+            Routing(listOf(Route("a", Destination("A", "••••1234"))), emptyList())
+                .summary(Access(true, true), true, true, listOf(sim))
+        val cases =
+            listOf(
+                listOf("zh", "Sim 鳩", "运行中", "发件人"),
+                listOf("zh-TW", "Sim 鳩", "轉傳中", "寄件者"),
+                listOf("zh-Hant", "Sim 鳩", "轉傳中", "寄件者"),
+                listOf("ja", "Sim 鳩", "転送中", "送信者"),
+                listOf("en", "SimHato", "Running", "Sender"),
+            )
+        cases.forEach { (tag, name, running, sender) ->
+            val ctx =
+                app.createConfigurationContext(
+                    Configuration(app.resources.configuration).apply {
+                        setLocale(Locale.forLanguageTag(tag))
+                    },
+                )
+            assertEquals(name, ctx.getString(R.string.app_name))
+            assertEquals(running, ctx.getString(status.title))
+            val forwarded = TelegramFormatter.parts(message, ctx::getString).single()
+            assertTrue(forwarded.startsWith("*$sender*  \\+1 234••••7890\n"))
+            assertTrue(forwarded.endsWith("\n\n原文 SMS"))
+        }
+    }
+}
