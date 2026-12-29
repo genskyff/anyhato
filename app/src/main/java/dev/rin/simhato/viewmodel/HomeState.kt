@@ -1,48 +1,46 @@
 package dev.rin.simhato.viewmodel
 
+import android.content.Context
 import dev.rin.simhato.control.NoticeAccess
+import dev.rin.simhato.control.noticeAccess
 import dev.rin.simhato.data.NoticeMode
-import dev.rin.simhato.forward.Access
-import dev.rin.simhato.forward.LogEntry
-import dev.rin.simhato.forward.MessageTemplate
-import dev.rin.simhato.forward.ReceiverDisplay
-import dev.rin.simhato.forward.Route
-import dev.rin.simhato.forward.Routing
-import dev.rin.simhato.forward.Rule
-import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.summary
-import java.time.LocalDate
+import dev.rin.simhato.data.Settings
+import dev.rin.simhato.data.forSource
+import dev.rin.simhato.data.overall
+import dev.rin.simhato.data.snapshots
+import dev.rin.simhato.forward.*
+
+internal fun Settings.sourceStates(
+    context: Context,
+    registry: Registry,
+    logs: List<LogEntry> = emptyList(),
+) = snapshots(context, registry, logs).map { it.source.ui(context, it) }
 
 internal data class HomeState(
-    override val routes: List<Route>,
-    override val access: Access,
-    val agreed: Boolean,
-    val enabled: Boolean,
-    override val cards: List<Sim>,
-    val logs: List<LogEntry>,
-    val askedSms: Boolean = false,
-    val askedPhone: Boolean = false,
-    val today: LocalDate = LocalDate.now(),
-    override val rules: List<Rule> = emptyList(),
-    val modemCount: Int = 0,
-    val showFullSender: Boolean = false,
-    val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
+    val registry: Registry,
+    val sources: List<SourceUi>,
+    val templates: List<MessageTemplate> = emptyList(),
     val noticeMode: NoticeMode = NoticeMode.WITH_ICON,
     val askedNotifications: Boolean = false,
     val noticeAccess: NoticeAccess = NoticeAccess.ALLOWED,
-    val recordReceiver: Boolean = false,
-    val numberAccess: Boolean = false,
-    val inboxAccess: Boolean = false,
-    val currentSenderCards: Map<String, Sim> = emptyMap(),
-    val templates: List<MessageTemplate> = emptyList(),
-) : SmsRuleState {
-    override val routing = Routing(routes, rules)
-    override val slots =
-        ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
+    val incompleteHistory: Boolean = false,
+    val listenerFailures: Set<String> = emptySet(),
+) {
+    val routes = sources.first().state.routes
+    val enabled = sources.first().state.enabled
+    val agreed = sources.any { it.state.agreed }
+    val hasLogs = incompleteHistory || sources.any { it.state.logs.isNotEmpty() }
 
-    val summary = routing.summary(access, agreed, enabled, cards)
+    fun summaryFor(ui: SourceUi) = ui.summary.forSource(ui.state.source.id, listenerFailures)
+
+    val summary = sources.overall({ it.state }, ::summaryFor)
     val status
         get() = summary.status
+
+    fun source(id: String) = sources.single { it.state.source.id == id }
+
+    val multi
+        get() = sources.size > 1
 
     val needsNotificationPrompt
         get() =
@@ -52,12 +50,11 @@ internal data class HomeState(
                 !askedNotifications &&
                 noticeAccess == NoticeAccess.PERMISSION
 
-    val setupStep
-        get() =
-            when {
-                routes.isEmpty() -> 1
-                agreed -> null
-                !access.sms -> 2
-                else -> 3
-            }
+    fun setupStep(ui: SourceUi) =
+        when {
+            routes.isEmpty() -> 1
+            ui.state.agreed -> null
+            !ui.state.granted -> 2
+            else -> 3
+        }
 }

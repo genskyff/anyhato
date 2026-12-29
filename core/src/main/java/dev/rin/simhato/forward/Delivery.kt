@@ -7,13 +7,19 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-class Target(val route: Route, val channel: ForwardChannel, val pattern: String? = null)
+class Target(
+    val route: Route,
+    val channel: ForwardChannel,
+    val pattern: String? = null,
+    val requiresNetwork: Boolean = true,
+)
 
 class Delivery(
     private val log: DeliveryLog,
     private val event: PreparedEvent,
     private val targets: List<Target>,
 ) {
+    val requiresNetwork = targets.all { it.requiresNetwork }
     private val receipts = targets.map {
         Receipt(event.details, event.receivedAt, it.route.destination, it.route.id, event.zone)
     }
@@ -36,6 +42,10 @@ class Delivery(
             withTimeoutOrNull(remainingMs) {
                 val now = System.currentTimeMillis()
                 startedAt = now
+                if (target.pattern == "") {
+                    failure = Failure.Template
+                    return@withTimeoutOrNull
+                }
                 val parts = event.render(now, target.pattern)
                 failure =
                     if (parts.all { it.value.isBlank() }) Failure.Template
@@ -44,7 +54,7 @@ class Delivery(
         } catch (e: CancellationException) {
             throw e
         } catch (_: IOException) {
-            failure = Failure.Timeout
+            failure = if (target.requiresNetwork) Failure.Timeout else Failure.Unavailable
         } catch (_: Exception) {
             // 隔离渠道故障，异常原文可能包含凭据。
             failure = Failure.Unavailable

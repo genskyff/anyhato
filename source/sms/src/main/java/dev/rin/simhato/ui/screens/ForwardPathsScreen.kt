@@ -20,12 +20,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.ForwardPath
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.Status
-import dev.rin.simhato.source.sms.R as SmsR
+import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Choice
 import dev.rin.simhato.ui.Hint
@@ -33,9 +32,9 @@ import dev.rin.simhato.ui.PageBar
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
-import dev.rin.simhato.viewmodel.HomeState
+import dev.rin.simhato.viewmodel.SmsUi
 
-private fun HomeState.pathGroups(cards: List<Sim>) =
+private fun SmsUi.pathGroups(cards: List<Sim>) =
     routing.paths(cards).flatMap { path ->
         // 分组显示，避免接收卡与目标相距过远。
         if (path.rules.size <= 5) listOf(path)
@@ -44,7 +43,7 @@ private fun HomeState.pathGroups(cards: List<Sim>) =
 
 @Composable
 internal fun HomePaths(
-    state: HomeState,
+    state: SmsUi,
     expanded: Boolean,
     details: () -> Unit,
     toggle: () -> Unit,
@@ -90,7 +89,7 @@ internal fun HomePaths(
                         R.string.unlinked_rules,
                         state.routing.activeRules.filterNot { it.waiting(cards) }.map { it.name },
                     )
-                } else PathNote(SmsR.string.rules, state.routing.activeRules.map { it.name })
+                } else PathNote(CoreR.string.rules, state.routing.activeRules.map { it.name })
                 PathNote(
                     R.string.disabled_rules,
                     state.rules.filterNot { it.enabled }.map { it.name },
@@ -114,7 +113,7 @@ internal fun HomePaths(
 
 @Composable
 internal fun ForwardPathsScreen(
-    state: HomeState,
+    state: SmsUi,
     back: () -> Unit,
     openRule: (String?) -> Unit,
     configure: (String?) -> Unit,
@@ -153,7 +152,10 @@ internal fun ForwardPathsScreen(
                                         style = Type.heading,
                                         textAlign = TextAlign.Center,
                                     )
-                                    Action(stringResource(R.string.add_target), { configure(null) })
+                                    Action(
+                                        stringResource(CoreR.string.add_target),
+                                        { configure(null) },
+                                    )
                                 }
                                 !state.access.phone ->
                                     Text(
@@ -169,13 +171,13 @@ internal fun ForwardPathsScreen(
                         item {
                             if (state.access.phone) WaitingRules(state, openRule)
                             PathLinks(
-                                R.string.targets,
+                                CoreR.string.targets,
                                 state.routes.map { it.id to it.destination.name },
                                 configure,
                             )
                             if (state.rules.isNotEmpty())
                                 PathLinks(
-                                    SmsR.string.rules,
+                                    CoreR.string.rules,
                                     state.rules
                                         .filterNot {
                                             state.access.phone &&
@@ -192,14 +194,14 @@ internal fun ForwardPathsScreen(
                 item {
                     val message =
                         when {
-                            state.routes.none { it.enabled } -> SmsR.string.no_targets_on
+                            state.routes.none { it.enabled } -> CoreR.string.no_targets_on
                             state.routing.activeRules.isNotEmpty() &&
                                 state.routing.activeRules.all { it.waiting(cards) } ->
-                                SmsR.string.waiting_card
-                            paths.isEmpty() -> SmsR.string.no_routes
+                                R.string.waiting_card
+                            paths.isEmpty() -> R.string.no_routes
                             !running -> R.string.paths_paused
-                            state.routing.activeRules.isEmpty() -> SmsR.string.rules_default
-                            else -> SmsR.string.rules_active
+                            state.routing.activeRules.isEmpty() -> R.string.rules_default
+                            else -> R.string.rules_active
                         }
                     Hint(stringResource(message))
                     Spacer(Modifier.height(12.dp))
@@ -227,7 +229,7 @@ private fun PathFilter(cards: List<Sim>, slot: Int?, vertical: Boolean, choose: 
             verticalArrangement = Arrangement.spacedBy(4.dp),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Choice(stringResource(SmsR.string.all_sims), slot == null, first = true) {
+            Choice(stringResource(R.string.all_sims), slot == null, first = true) {
                 choose(null)
             }
             cards.forEach { sim ->
@@ -261,7 +263,7 @@ private fun CardLabel(card: Sim, showCarrier: Boolean = true) {
 
 @Composable
 private fun Unlinked(
-    state: HomeState,
+    state: SmsUi,
     visible: List<Sim>,
     paths: List<ForwardPath>,
     all: Boolean,
@@ -305,7 +307,7 @@ private fun Unlinked(
 }
 
 @Composable
-private fun WaitingRules(state: HomeState, openRule: (String?) -> Unit) {
+private fun WaitingRules(state: SmsUi, openRule: (String?) -> Unit) {
     val missing =
         state.routing.activeRules.mapNotNull { rule ->
             rule.missingCards(state)?.let { rule to it }

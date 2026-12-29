@@ -25,12 +25,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.sms
-import dev.rin.simhato.source.sms.R as SmsR
+import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
@@ -53,7 +52,7 @@ internal fun LogDetail(
     val senderCard = receipt.senderCard(currentSender)
     val success = failure == null
     val ink = if (success) c.success else c.error
-    val icon = if (success) R.drawable.ic_check_circle_fill else CoreR.drawable.ic_error_fill
+    val icon = if (success) CoreR.drawable.ic_check_circle_fill else CoreR.drawable.ic_error_fill
     val scope = rememberCoroutineScope()
     val sheet =
         rememberBottomSheetState(
@@ -148,8 +147,8 @@ internal fun LogDetail(
             TimelineStep(
                 if (receipt.sms.senderSlot == null && senderCard != null)
                     stringResource(R.string.sender_current_slot)
-                else stringResource(SmsR.string.sender),
-                if (receipt.sms.smsAt != null) stringResource(SmsR.string.sms_time) else "",
+                else stringResource(R.string.sender),
+                if (receipt.sms.smsAt != null) stringResource(R.string.sms_time) else "",
                 receipt.sms.smsAt?.clock(receipt.zone).orEmpty(),
                 marker = {
                     Spacer(
@@ -174,8 +173,8 @@ internal fun LogDetail(
                 LogParty(senderCard, senderLabel(receipt.sms.sender))
             }
             TimelineStep(
-                stringResource(SmsR.string.sim),
-                stringResource(SmsR.string.received_time),
+                stringResource(R.string.sim),
+                stringResource(R.string.received_time),
                 receipt.receivedAt.clock(receipt.zone),
                 marker = {
                     Spacer(
@@ -208,7 +207,7 @@ internal fun LogDetail(
             TimelineStep(
                 stringResource(R.string.log_channel),
                 if (entry.startedAt == null) stringResource(R.string.finish_time)
-                else stringResource(SmsR.string.forward_time),
+                else stringResource(R.string.forward_time),
                 (entry.startedAt ?: entry.finishedAt).clock(receipt.zone),
                 last = true,
                 marker = {

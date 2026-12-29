@@ -3,7 +3,6 @@ package dev.rin.simhato.ui.screens
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -14,12 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -28,7 +23,7 @@ import androidx.core.content.edit
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Status
-import dev.rin.simhato.forward.sms
+import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.SymbolButton
 import dev.rin.simhato.ui.theme.Type
@@ -39,9 +34,10 @@ internal fun HomeScreen(
     state: HomeState,
     settings: () -> Unit,
     configure: (String?) -> Unit,
-    grant: () -> Unit,
-    paths: () -> Unit,
+    grant: (String) -> Unit,
+    paths: (String) -> Unit,
     enable: (Boolean) -> Unit,
+    accept: (String) -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -49,14 +45,33 @@ internal fun HomeScreen(
         remember(context) { context.getSharedPreferences("home", Context.MODE_PRIVATE) }
     var pathsExpanded by remember { mutableStateOf(preferences.getBoolean("paths", true)) }
     var logsExpanded by remember { mutableStateOf(preferences.getBoolean("logs", true)) }
-    var consent by rememberSaveable { mutableStateOf(false) }
-    val toggle: () -> Unit = {
-        if (state.agreed) enable(!state.enabled) else consent = true
+    val first =
+        state.sources.firstOrNull { it.state.agreed && it.state.granted }
+            ?: state.sources.firstOrNull { it.state.agreed }
+            ?: state.sources.firstOrNull { it.state.granted }
+            ?: state.sources.first()
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    val ui = state.sources.find { it.state.source.id == chosen } ?: first
+    val sourceId = ui.state.source.id
+    val request: () -> Unit = {
+        val blocked = state.sources.firstOrNull { it.state.agreed && !it.state.granted }
+        grant(
+            if (ui.state.agreed && !ui.state.granted) sourceId
+            else blocked?.state?.source?.id ?: sourceId,
+        )
     }
-    if (consent && state.routes.isNotEmpty() && state.access.sms) {
-        ConsentDialog(state, { consent = false }) {
-            consent = false
-            enable(true)
+    val agreeOnly = state.agreed && !state.enabled
+    var consent by rememberSaveable { mutableStateOf<String?>(null) }
+    val activate: () -> Unit = {
+        if (!ui.state.granted) grant(sourceId) else consent = sourceId
+    }
+    val toggle: () -> Unit = {
+        if (state.agreed) enable(!state.enabled) else activate()
+    }
+    if (consent == sourceId && state.routes.isNotEmpty() && ui.state.granted) {
+        ConsentDialog(ui, { consent = null }, agreeOnly) {
+            consent = null
+            accept(sourceId)
         }
     }
 
@@ -71,7 +86,8 @@ internal fun HomeScreen(
             preferences.edit { putBoolean("logs", logsExpanded) }
             if (!logsExpanded) list.requestScrollToItem(0)
         }
-        val empty = state.setupStep == null && state.logs.isEmpty()
+        val setup = state.setupStep(ui)
+        val empty = setup == null && ui.state.logs.isEmpty()
         val scrolled by
             remember(empty) {
                 derivedStateOf {
@@ -82,8 +98,51 @@ internal fun HomeScreen(
         val panel =
             @Composable {
                 Column {
-                    StatusPanel(state, toggle, grant)
-                    HomePaths(state, pathsExpanded, paths) {
+                    StatusPanel(
+                        state,
+                        if (state.agreed) state.summary else state.summaryFor(ui),
+                        toggle,
+                        request,
+                    )
+                    if (state.multi) {
+                        FlowRow(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            state.sources.forEach { page ->
+                                val source = page.state.source
+                                FilterChip(
+                                    selected = sourceId == source.id,
+                                    onClick = {
+                                        chosen = source.id
+                                        list.requestScrollToItem(0)
+                                    },
+                                    label = {
+                                        Text(
+                                            stringResource(source.title) +
+                                                " · " +
+                                                page.state.logs.size,
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                    if (
+                        state.multi &&
+                            ui.state.agreed &&
+                            !ui.state.granted &&
+                            state.status == Status.RUNNING
+                    ) {
+                        Action(
+                            stringResource(CoreR.string.allow) +
+                                " · " +
+                                stringResource(ui.state.source.title),
+                            { grant(sourceId) },
+                            Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+                    ui.Overview(pathsExpanded, { paths(sourceId) }) {
                         pathsExpanded = !pathsExpanded
                         preferences.edit { putBoolean("paths", pathsExpanded) }
                     }
@@ -110,7 +169,7 @@ internal fun HomeScreen(
                     )
                     SymbolButton(
                         R.drawable.ic_settings,
-                        stringResource(R.string.settings),
+                        stringResource(CoreR.string.settings),
                         settings,
                     )
                 }
@@ -125,7 +184,6 @@ internal fun HomeScreen(
                         panel()
                     }
                 }
-                val setup = state.setupStep
                 if (empty) {
                     BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
                         Column(
@@ -136,57 +194,16 @@ internal fun HomeScreen(
                         ) {
                             if (!wide) panel()
                             SectionToggle(
-                                stringResource(R.string.log_heading),
+                                stringResource(CoreR.string.log_heading),
                                 logsExpanded,
                                 toggleLogs,
                                 Modifier.padding(start = 20.dp),
                             )
-                            if (logsExpanded) EmptyLog(state.status == Status.RUNNING)
+                            if (logsExpanded)
+                                EmptyLog(state.summaryFor(ui).status == Status.RUNNING)
                         }
                     }
                 } else {
-                    var selected by rememberSaveable { mutableStateOf<Long?>(null) }
-                    val filters =
-                        remember(context) {
-                            context.getSharedPreferences("log_filters", Context.MODE_PRIVATE)
-                        }
-                    var filter by rememberSaveable { mutableStateOf(filters.readQuery()) }
-                    var filtering by rememberSaveable { mutableStateOf(false) }
-                    val slots =
-                        remember(state.cards, state.logs, filter.slots) {
-                            val available = state.cards.mapNotNullTo(sortedSetOf()) { it.number }
-                            state.logs.mapTo(available) {
-                                it.receipt.sms.sim.number ?: UNKNOWN_SLOT
-                            }
-                            available.addAll(filter.slots)
-                            available.toList()
-                        }
-                    val resources = LocalResources.current
-                    val locales = LocalConfiguration.current.locales
-                    val groups =
-                        remember(state.logs, state.today, filter, locales, logsExpanded) {
-                            if (!logsExpanded) emptyMap()
-                            else groupLogs(state.logs, filter, state.today, resources::getString)
-                        }
-                    fun applyFilter(next: LogQuery) {
-                        val fromSheet = filtering
-                        filtering = false
-                        if (filter == next) return
-                        filter = next
-                        filters.writeQuery(next)
-                        val header = (if (wide) 0 else 1) + (if (setup == null) 0 else 1)
-                        if (fromSheet || list.firstVisibleItemIndex >= header)
-                            list.requestScrollToItem(header)
-                    }
-                    if (filtering) LogFilterSheet(filter, state, slots, ::applyFilter)
-                    val search = filter.body
-                    if (search != null && search.ids == null && search.error == null) {
-                        key(search) {
-                            SearchBody(search.term, state.logs) {
-                                if (filter.body === search) filter = filter.copy(body = it)
-                            }
-                        }
-                    }
                     val bottom =
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     val stuck by
@@ -195,7 +212,23 @@ internal fun HomeScreen(
                                 list.firstVisibleItemIndex > 0 || (wide && list.canScrollBackward)
                             }
                         }
-                    val logLayout = measureLogLayout(maxColumn - panelWidth)
+                    val feed =
+                        key(sourceId) {
+                            ui.logs(
+                                maxColumn - panelWidth,
+                                stuck,
+                                logsExpanded,
+                                toggleLogs,
+                                { fromSheet ->
+                                    val header =
+                                        (if (wide) 0 else 1) + (if (setup == null) 0 else 1)
+                                    if (fromSheet || list.firstVisibleItemIndex >= header)
+                                        list.requestScrollToItem(header)
+                                },
+                            ) { id ->
+                                if (state.routes.any { it.id == id }) configure(id) else settings()
+                            }
+                        }
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
                         state = list,
@@ -206,78 +239,20 @@ internal fun HomeScreen(
                             item("setup") {
                                 SetupSteps(
                                     setup,
-                                    state.access.sms,
+                                    ui,
+                                    agreeOnly,
                                     { configure(null) },
-                                    grant,
-                                    toggle,
+                                    { grant(sourceId) },
+                                    activate,
                                 )
                             }
                         }
-                        if (setup == null || state.logs.isNotEmpty()) {
-                            stickyHeader(key = "filter") {
-                                LogBar(
-                                    filter,
-                                    slots,
-                                    stuck,
-                                    logsExpanded,
-                                    toggleLogs,
-                                    { filtering = true },
-                                    ::applyFilter,
-                                )
-                            }
-                            if (logsExpanded && (search == null || search.ids != null))
-                                logRows(
-                                    groups,
-                                    state.today,
-                                    logLayout,
-                                    state.currentSenderCards,
-                                ) {
-                                    selected = it.id
-                                }
+                        if (setup == null || ui.state.logs.isNotEmpty()) {
+                            feed()
                         }
                     }
-                    if (selected != null)
-                        state.logs
-                            .find { it.id == selected }
-                            ?.let { entry ->
-                                LogDetail(
-                                    entry,
-                                    state.currentSenderCards[entry.receipt.sms.sender],
-                                    { selected = null },
-                                    {
-                                        selected = null
-                                        val id = entry.receipt.channelId
-                                        if (state.routes.any { it.id == id }) configure(id)
-                                        else settings()
-                                    },
-                                )
-                            }
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun SectionToggle(
-    title: String,
-    expanded: Boolean,
-    toggle: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val action =
-        stringResource(if (expanded) R.string.collapse_section else R.string.expand_section, title)
-    Row(
-        modifier
-            .clickable(role = Role.Button, onClickLabel = action, onClick = toggle)
-            .heightIn(min = 48.dp)
-            .semantics { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(title, style = Type.heading, modifier = Modifier.weight(1f, fill = false))
-        Box(Modifier.rotate(if (expanded) -90f else 90f)) {
-            Symbol(CoreR.drawable.ic_chevron_right, 18, MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

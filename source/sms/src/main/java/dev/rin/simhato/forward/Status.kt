@@ -1,89 +1,38 @@
 package dev.rin.simhato.forward
 
 import androidx.annotation.StringRes
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.source.sms.R
 
 data class Access(val sms: Boolean, val phone: Boolean)
-
-enum class Status {
-    SETUP,
-    GRANT,
-    STOPPED,
-    RUNNING,
-    INTERRUPTED,
-}
-
-internal fun forwardingStatus(
-    configured: Boolean,
-    access: Access,
-    agreed: Boolean,
-    enabled: Boolean,
-): Status =
-    when {
-        !configured -> Status.SETUP
-        !access.sms && !agreed -> Status.GRANT
-        !enabled || !agreed -> Status.STOPPED
-        !access.sms -> Status.INTERRUPTED
-        else -> Status.RUNNING
-    }
-
-enum class QuickAction {
-    OPEN,
-    START,
-    STOP,
-}
-
-data class ForwardingSummary(
-    val status: Status,
-    @StringRes val title: Int,
-    @StringRes val detail: Int,
-    val action: QuickAction,
-)
 
 fun Routing.summary(
     access: Access,
     agreed: Boolean,
     enabled: Boolean,
     cards: List<Sim>,
-): ForwardingSummary {
-    val status = forwardingStatus(routes.isNotEmpty(), access, agreed, enabled)
-    val action =
-        when {
-            !agreed || routes.isEmpty() -> QuickAction.OPEN
-            enabled -> QuickAction.STOP
-            !access.sms -> QuickAction.OPEN
-            else -> QuickAction.START
-        }
-    val (title, detail) =
-        when (status) {
-            Status.SETUP -> R.string.setup to R.string.setup_hint
-            Status.GRANT -> R.string.grant to R.string.grant_hint
-            Status.STOPPED ->
-                R.string.stopped to
-                    when {
-                        !agreed -> R.string.ready_to_start
-                        !access.sms -> R.string.need_sms
-                        else -> R.string.stopped_hint
-                    }
-            Status.INTERRUPTED -> R.string.interrupted to R.string.missing_sms
-            Status.RUNNING -> {
-                val paused = pauseReason(access, cards)
-                if (paused != null)
-                    return ForwardingSummary(Status.STOPPED, R.string.paused, paused, action)
-                R.string.running to
-                    when {
-                        activeRules.isNotEmpty() -> R.string.running_rules
-                        rules.isNotEmpty() -> R.string.running_default
-                        else -> R.string.running_all
-                    }
-            }
-        }
-    return ForwardingSummary(status, title, detail, action)
-}
+): ForwardingSummary =
+    forwardingSummary(
+        routes.isNotEmpty(),
+        access.sms,
+        agreed,
+        enabled,
+        running =
+            when {
+                activeRules.isNotEmpty() -> R.string.running_rules
+                rules.isNotEmpty() -> R.string.running_default
+                else -> R.string.running_all
+            },
+        stopped = R.string.stopped_hint,
+        denied = R.string.missing_sms,
+        needAccess = R.string.need_sms,
+    ) {
+        pauseReason(access, cards)
+    }
 
 @StringRes
 private fun Routing.pauseReason(access: Access, cards: List<Sim>): Int? {
-    if (routes.none { it.enabled }) return R.string.no_targets_on
+    if (routes.none { it.enabled }) return CoreR.string.no_targets_on
     if (activeRules.isEmpty()) return null
     var hasSource = false
     for (rule in activeRules) {

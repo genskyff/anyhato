@@ -27,4 +27,7 @@
     <string name="bot_copy_failed">Copy failed. Try again</string>
     <string name="bot_placeholder">No token entered. After copying, replace &lt;token&gt; with your bot token</string>
     <string name="bot_sensitive">This link contains your bot token. Keep it private</string>
+    <string name="telegram_title" translatable="false">Telegram Bot</string>
+    <string name="network_access">Full network access</string>
+    <string name="network_purpose">Connect to Telegram to send matching messages</string>
 </resources>

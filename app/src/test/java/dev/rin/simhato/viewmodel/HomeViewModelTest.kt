@@ -2,7 +2,7 @@ package dev.rin.simhato.viewmodel
 
 import dev.rin.simhato.control.NoticeAccess
 import dev.rin.simhato.data.NoticeMode
-import dev.rin.simhato.forward.Access
+import dev.rin.simhato.forward.*
 import dev.rin.simhato.forward.Destination
 import dev.rin.simhato.forward.Route
 import org.junit.Assert.assertEquals
@@ -12,34 +12,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeViewModelTest {
+    private val route = Route("a", Destination("Test", "••••1234"))
+
+    private fun state(
+        configured: Boolean = true,
+        sms: Boolean = false,
+        phone: Boolean = false,
+        agreed: Boolean = false,
+        enabled: Boolean = false,
+    ): HomeState {
+        val state =
+            SourceState(
+                SmsSource,
+                SmsProfile(),
+                if (configured) listOf(route) else emptyList(),
+                emptyList(),
+                emptyList(),
+                sms,
+                agreed,
+                enabled,
+            )
+        return HomeState(
+            installed,
+            listOf(SmsUi(state, Access(sms, phone), emptyList())),
+            noticeAccess = NoticeAccess.PERMISSION,
+        )
+    }
+
+    private val HomeState.setupStep
+        get() = setupStep(sources.single())
+
     @Test
     fun setupNeverReplacesLogsAfterFirstConsent() {
-        val first =
-            HomeState(emptyList(), Access(false, false), false, false, emptyList(), emptyList())
-        assertEquals(1, first.setupStep)
-        val configured = first.copy(routes = listOf(Route("a", Destination("channel", "••••1234"))))
-        assertEquals(2, configured.setupStep)
-        assertEquals(3, configured.copy(access = Access(true, false)).setupStep)
-        assertEquals(2, configured.copy(access = Access(false, true)).setupStep)
-        assertEquals(3, configured.copy(access = Access(true, true)).setupStep)
-        assertNull(configured.copy(agreed = true, enabled = true).setupStep)
-        assertNull(configured.copy(agreed = true, enabled = false).setupStep)
+        assertEquals(1, state(configured = false).setupStep)
+        assertEquals(2, state().setupStep)
+        assertEquals(3, state(sms = true).setupStep)
+        assertEquals(2, state(phone = true).setupStep)
+        assertEquals(3, state(sms = true, phone = true).setupStep)
+        assertNull(state(agreed = true, enabled = true).setupStep)
+        assertNull(state(agreed = true).setupStep)
     }
 
     @Test
     fun statusNoticeIsOptionalAndPermissionIsPromptedOnlyOnceWhenRunning() {
-        val active =
-            HomeState(
-                listOf(Route("a", Destination("Test", "••••1234"))),
-                Access(true, true),
-                true,
-                true,
-                emptyList(),
-                emptyList(),
-                noticeAccess = NoticeAccess.PERMISSION,
-            )
+        val active = state(sms = true, phone = true, agreed = true, enabled = true)
         assertTrue(active.needsNotificationPrompt)
-        assertFalse(active.copy(enabled = false).needsNotificationPrompt)
+        assertFalse(state(sms = true, phone = true, agreed = true).needsNotificationPrompt)
         assertFalse(active.copy(noticeMode = NoticeMode.OFF).needsNotificationPrompt)
         assertTrue(active.copy(noticeMode = NoticeMode.SHADE_ONLY).needsNotificationPrompt)
         assertFalse(active.copy(askedNotifications = true).needsNotificationPrompt)

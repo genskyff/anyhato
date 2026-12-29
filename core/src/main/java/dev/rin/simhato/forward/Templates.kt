@@ -17,7 +17,12 @@ interface TemplateVariable {
     @get:StringRes val title: Int
 }
 
-private val marker = Regex("""\{\{[a-z_]+\}\}|\{\{|\}\}""")
+private val token = Regex("""\{\{[a-z_][a-z_0-9]*\}\}""")
+private val marker = Regex("""${token.pattern}|\{\{|\}\}""")
+
+fun Source.validVariables() =
+    variables.all { token.matches(it.token) } &&
+        variables.distinctBy { it.token }.size == variables.size
 
 fun Source.patternError(pattern: String): Int? =
     when {

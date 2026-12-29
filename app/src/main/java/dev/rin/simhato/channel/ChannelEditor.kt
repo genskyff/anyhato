@@ -17,24 +17,41 @@ import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.Settings
+import dev.rin.simhato.forward.Registry
 import dev.rin.simhato.forward.Source
-import dev.rin.simhato.forward.availableChannels
-import dev.rin.simhato.forward.sources
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.screens.ChoiceOption
 import dev.rin.simhato.ui.screens.SettingRow
 import dev.rin.simhato.ui.theme.Type
 import java.util.UUID
 
-internal class ChannelDraft(id: String?, val settings: Settings) {
+internal class ChannelDraft(
+    id: String?,
+    type: String,
+    val settings: Settings,
+    registry: Registry,
+    text: (Int) -> String,
+) {
+    val sources = registry.sources.values
+    val automaticSources = sources.filter { source ->
+        source.id in settings.acceptedSources &&
+            source.sendAllWithoutRules &&
+            settings.rules.none { it.source.id == source.id && it.enabled }
+    }
     val original = id?.let { key -> settings.channels.find { it.id == key } }
     private val key = original?.id ?: UUID.randomUUID().toString()
-    val channel = original?.config?.channel ?: availableChannels.first()
+    val channel = registry.channels.getValue(type)
+
+    init {
+        require(id == null || original?.config?.channel?.id == type)
+    }
+
+    private val title = text(channel.title)
     val form = channel.form(original?.config)
     private val defaultName =
         generateSequence(1) { it + 1 }
             .map {
-                if (it == 1) channel.title else channel.title + " " + it
+                if (it == 1) title else title + " " + it
             }
             .first { candidate -> settings.channels.none { it.name == candidate } }
     var name by mutableStateOf(original?.name ?: defaultName)
@@ -45,6 +62,11 @@ internal class ChannelDraft(id: String?, val settings: Settings) {
         templateIds = if (id == null) templateIds - source.id else templateIds + (source.id to id)
     }
 
+    val missingTemplate
+        get() = templateIds.any { (source, id) ->
+            settings.templates.none { it.sourceId == source && it.id == id }
+        }
+
     val nameFocus = FocusRequester()
     var problem by mutableStateOf<Int?>(null)
 
@@ -53,18 +75,14 @@ internal class ChannelDraft(id: String?, val settings: Settings) {
         problem = settings.nameProblem(key, trimmed)
         val config =
             form.read(focus = problem == null) { next ->
-                settings.channels.any { it.id != key && it.config.sameTarget(next) }
+                settings.duplicateTarget(key, next)
             }
         if (problem != null) {
             nameFocus.requestFocus()
             return null
         }
-        if (
-            templateIds.any { (source, id) ->
-                settings.templates.none { it.sourceId == source && it.id == id }
-            }
-        )
-            return null
+        if (missingTemplate) return null
+        require(config == null || config.channel.id == channel.id)
         return config?.let {
             SavedChannel(key, trimmed, it, original?.enabled ?: true, templateIds)
         }
@@ -92,7 +110,7 @@ internal fun ChannelEditor(
             pending = channel
         } else save(channel)
     }
-    EditorPage(draft.channel.title, back, action = { draft.form.HelpButton() }) {
+    EditorPage(stringResource(draft.channel.title), back, action = { draft.form.HelpButton() }) {
         OutlinedTextField(
             value = draft.name,
             onValueChange = {
@@ -118,9 +136,10 @@ internal fun ChannelEditor(
         Spacer(Modifier.height(20.dp))
         draft.form.Fields(::submit)
         Spacer(Modifier.height(16.dp))
-        for (source in sources.keys) {
+        for (source in draft.sources) {
             TemplateChoice(draft, source)
         }
+        if (draft.missingTemplate) Hint(stringResource(R.string.template_missing), error = true)
         Action(
             stringResource(CoreR.string.save),
             ::submit,
@@ -131,9 +150,16 @@ internal fun ChannelEditor(
     }
     pending?.let { channel ->
         val summary = channel.name + " · " + channel.route.destination.maskedTarget
+        val automatic =
+            draft.automaticSources
+                .map { stringResource(it.title) }
+                .joinToString(stringResource(CoreR.string.list_separator))
+        val extra =
+            if (automatic.isEmpty()) ""
+            else "\n\n" + stringResource(R.string.confirm_all_sources, automatic)
         Confirm(
             stringResource(R.string.confirm_target),
-            summary + "\n\n" + stringResource(R.string.confirm_target_hint),
+            summary + "\n\n" + stringResource(R.string.confirm_target_hint) + extra,
             stringResource(R.string.confirm_save),
             { pending = null },
         ) {
@@ -173,14 +199,17 @@ private fun TemplateChoice(draft: ChannelDraft, source: Source) {
     val current = draft.templateIds[source.id]
     val builtin = stringResource(R.string.template_builtin)
     val heading = stringResource(R.string.template_selection)
-    val title = if (sources.size == 1) heading else stringResource(source.title) + " · " + heading
+    val title =
+        if (draft.sources.size == 1) heading else stringResource(source.title) + " · " + heading
     var expanded by remember { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     SettingRow(
         title,
         if (current == null) builtin
-        else choices.find { it.id == current }?.name ?: stringResource(R.string.template_missing),
-        icon = R.drawable.ic_sms,
+        else choices.find { it.id == current }?.name ?: stringResource(CoreR.string.not_configured),
+        index = draft.sources.indexOf(source),
+        size = draft.sources.size,
+        icon = source.icon,
         click = {
             focus.clearFocus()
             expanded = true

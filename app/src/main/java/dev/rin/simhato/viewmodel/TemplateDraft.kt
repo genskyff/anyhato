@@ -12,7 +12,6 @@ import dev.rin.simhato.forward.MessageTemplate
 import dev.rin.simhato.forward.Source
 import dev.rin.simhato.forward.TemplateVariable
 import dev.rin.simhato.forward.patternError
-import dev.rin.simhato.forward.sources
 import java.util.UUID
 
 internal class TemplateDraft(
@@ -23,7 +22,7 @@ internal class TemplateDraft(
 ) {
     private val templates = settings.templates.filter { it.sourceId == source.id }
     val original = templates.find { it.id == id }
-    val profile = sources.getValue(source)(settings)
+    val profile = settings.profile(source)
     val usedBy =
         if (id == null) emptyList()
         else settings.channels.filter { it.templateIds[source.id] == id }.map { it.name }

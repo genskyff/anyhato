@@ -16,65 +16,76 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.forward.PermissionKind
+import dev.rin.simhato.forward.PermissionUse
+import dev.rin.simhato.forward.Registry
 import dev.rin.simhato.ui.theme.Type
 
-internal class PermissionUse(val name: String, val fallback: Int, val purpose: Int)
+internal data class Disclosure(val name: String, val fallback: Int, val purposes: List<Int>)
 
-internal val permissionGroups =
-    listOf(
-        R.string.permissions to
-            listOf(PermissionUse(permission.RECEIVE_SMS, R.string.sms, R.string.sms_hint)),
-        R.string.optional_permission to
+internal fun permissionGroups(registry: Registry): List<Pair<Int, List<Disclosure>>> {
+    val uses =
+        registry.sources.values.flatMap { it.permissions } +
+            registry.channels.values.flatMap { it.permissions } +
             listOf(
-                PermissionUse(permission.READ_PHONE_STATE, R.string.phone, R.string.phone_hint),
-                PermissionUse(
-                    permission.READ_PHONE_NUMBERS,
-                    R.string.read_numbers,
-                    R.string.read_numbers_hint,
-                ),
-                PermissionUse(
-                    permission.READ_SMS,
-                    R.string.search_inbox,
-                    R.string.search_inbox_hint,
-                ),
                 PermissionUse(
                     permission.POST_NOTIFICATIONS,
                     R.string.notice_permission,
                     R.string.notice_permission_hint,
-                ),
-            ),
-        R.string.automatic_permissions to
-            listOf(
-                PermissionUse(
-                    permission.INTERNET,
-                    R.string.network_access,
-                    R.string.network_purpose,
+                    PermissionKind.OPTIONAL,
                 ),
                 PermissionUse(
                     permission.ACCESS_NETWORK_STATE,
                     R.string.network_state,
                     R.string.network_state_purpose,
+                    PermissionKind.AUTOMATIC,
                 ),
                 PermissionUse(
                     permission.RECEIVE_BOOT_COMPLETED,
                     R.string.boot_access,
                     R.string.boot_purpose,
+                    PermissionKind.AUTOMATIC,
                 ),
                 PermissionUse(
                     permission.FOREGROUND_SERVICE,
                     R.string.service_access,
                     R.string.service_purpose,
+                    PermissionKind.AUTOMATIC,
                 ),
-                PermissionUse(permission.WAKE_LOCK, R.string.wake_access, R.string.wake_purpose),
-            ),
-    )
+                PermissionUse(
+                    permission.WAKE_LOCK,
+                    R.string.wake_access,
+                    R.string.wake_purpose,
+                    PermissionKind.AUTOMATIC,
+                ),
+            )
+    // 同一权限可能被多个模块使用，保留所有用途，并按最高要求归类。
+    val groups =
+        uses
+            .groupBy { it.name }
+            .values
+            .groupBy({ group -> group.minOf { it.kind } }) { group ->
+                val main = group.minWith(compareBy({ it.kind }, { it.fallback }))
+                Disclosure(main.name, main.fallback, group.map { it.purpose }.distinct().sorted())
+            }
+    return PermissionKind.entries.mapNotNull { kind ->
+        val title =
+            when (kind) {
+                PermissionKind.REQUIRED -> R.string.permissions
+                PermissionKind.OPTIONAL -> CoreR.string.optional_permission
+                PermissionKind.AUTOMATIC -> R.string.automatic_permissions
+            }
+        groups[kind]?.let { title to it }
+    }
+}
 
 @Composable
-internal fun PermissionSheet(close: () -> Unit) {
+internal fun PermissionSheet(registry: Registry, close: () -> Unit) {
     val pm = LocalContext.current.packageManager
     val locales = LocalConfiguration.current.locales
     InfoSheet(R.string.all_permissions, R.string.permissions_intro, close) {
-        permissionGroups.forEach { (title, uses) ->
+        permissionGroups(registry).forEach { (title, uses) ->
             Text(
                 stringResource(title),
                 Modifier.padding(top = 20.dp).semantics { heading() },
@@ -92,19 +103,22 @@ internal fun PermissionSheet(close: () -> Unit) {
                             null
                         }
                     }
-                PermissionLine(label ?: stringResource(use.fallback), use.purpose)
+                PermissionLine(label ?: stringResource(use.fallback), use.purposes)
             }
         }
-        PermissionLine(stringResource(R.string.internal_permission), R.string.internal_purpose)
+        PermissionLine(
+            stringResource(R.string.internal_permission),
+            listOf(R.string.internal_purpose),
+        )
     }
 }
 
 @Composable
-private fun PermissionLine(label: String, purpose: Int) {
+private fun PermissionLine(label: String, purposes: List<Int>) {
     Column(Modifier.padding(top = 12.dp)) {
         Text(label, style = Type.body)
         Text(
-            stringResource(purpose),
+            purposes.map { stringResource(it) }.joinToString("\n"),
             style = Type.description,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

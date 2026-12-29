@@ -42,7 +42,10 @@ class SystemControlsTest {
                 .requestedPermissions
                 .orEmpty()
                 .toSet()
-        val disclosed = permissionGroups.flatMap { (_, uses) -> uses.map { it.name } }
+        val disclosed =
+            permissionGroups(dev.rin.simhato.forward.installed).flatMap { (_, uses) ->
+                uses.map { it.name }
+            }
         assertEquals(
             declared,
             disclosed.toSet() + "${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",

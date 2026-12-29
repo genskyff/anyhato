@@ -11,6 +11,7 @@ data class Route(
     val enabled: Boolean = true,
     @androidx.annotation.DrawableRes val icon: Int? = null,
     val templateIds: Map<String, String> = emptyMap(),
+    val channelType: String? = null,
 )
 
 data class Failure(
@@ -20,6 +21,13 @@ data class Failure(
     val checkConfig: Boolean = false,
 ) {
     companion object {
+        val Permission =
+            Failure(
+                "channel.permission",
+                R.string.missing_channel_permission,
+                R.string.missing_channel_permission_hint,
+                true,
+            )
         val Unavailable =
             Failure("unavailable", R.string.send_error, R.string.send_error_hint, true)
         val Template =
@@ -33,7 +41,9 @@ data class Failure(
     }
 }
 
-interface LogDetails
+interface LogDetails {
+    val sourceId: String
+}
 
 data class Receipt(
     val details: LogDetails,

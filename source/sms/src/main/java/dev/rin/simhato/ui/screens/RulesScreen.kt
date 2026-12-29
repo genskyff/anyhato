@@ -67,7 +67,7 @@ fun RulesScreen(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageBar(stringResource(R.string.rules), back) {
+        PageBar(stringResource(CoreR.string.rules), back) {
             if (state.rules.isNotEmpty())
                 TextButton(onClick = ::add) {
                     Text(stringResource(R.string.add_rule), style = Type.label)

@@ -13,21 +13,25 @@ import dev.rin.simhato.forward.Failure
 import dev.rin.simhato.forward.LogDetails
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.Receipt
+import dev.rin.simhato.forward.Registry
 import dev.rin.simhato.forward.SEND_TIMEOUT_MS
-import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.SmsDetails
-import dev.rin.simhato.forward.failuresByCode
-import dev.rin.simhato.forward.settingsJson
+import java.time.DateTimeException
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.PolymorphicSerializer
 
+internal data class HistorySnapshot(val entries: List<LogEntry>, val incomplete: Boolean)
+
 private val detailsSerializer = PolymorphicSerializer(LogDetails::class)
 
-internal class DeliveryHistory(context: Context, path: String, private val onError: () -> Unit) :
-    SQLiteOpenHelper(context, path, null, 5), DeliveryLog {
+internal class DeliveryHistory(
+    context: Context,
+    path: String,
+    private val registry: Registry,
+    private val onError: () -> Unit,
+) : SQLiteOpenHelper(context, path, null, 5), DeliveryLog {
     private val revision = MutableStateFlow(0L)
     val changes = revision.asStateFlow()
 
@@ -51,7 +55,7 @@ internal class DeliveryHistory(context: Context, path: String, private val onErr
                     ContentValues().apply {
                         put(
                             "metadata",
-                            settingsJson.encodeToString(detailsSerializer, receipt.details),
+                            registry.json.encodeToString(detailsSerializer, receipt.details),
                         )
                         put("received", receipt.receivedAt)
                         put("channel", receipt.destination.name)
@@ -83,27 +87,45 @@ internal class DeliveryHistory(context: Context, path: String, private val onErr
             revision.update { it + 1 }
     }
 
-    fun logs(): List<LogEntry> = attempt {
-        readableDatabase
-            .rawQuery(
-                """SELECT id, metadata, received, channel, target, finished, reason, channel_id, zone, started
+    fun snapshot(): HistorySnapshot =
+        attempt {
+            readableDatabase
+                .rawQuery(
+                    """SELECT id, metadata, received, channel, target, finished, reason, channel_id, zone, started
         FROM delivery WHERE finished IS NOT NULL ORDER BY received DESC, id DESC""",
-                null,
-            )
-            .use { rows -> buildList { while (rows.moveToNext()) add(rows.entry()) } }
-    }
-        .orEmpty()
+                    null,
+                )
+                .use { rows ->
+                    val entries = buildList {
+                        while (rows.moveToNext()) {
+                            // 未知来源的旧记录留在原表中，不能阻断其余来源的日志。
+                            val entry =
+                                try {
+                                    rows.entry()
+                                } catch (_: IllegalArgumentException) {
+                                    continue
+                                } catch (_: DateTimeException) {
+                                    continue
+                                }
+                            add(entry)
+                        }
+                    }
+                    val incomplete = entries.size != rows.count
+                    if (incomplete) onError()
+                    HistorySnapshot(entries, incomplete)
+                }
+        } ?: HistorySnapshot(emptyList(), false)
 
     private fun Cursor.entry(): LogEntry {
         val receipt =
             Receipt(
-                settingsJson.decodeFromString(detailsSerializer, getString(1)),
+                registry.json.decodeFromString(detailsSerializer, getString(1)),
                 getLong(2),
                 Destination(getString(3), getString(4)),
                 getString(7),
                 getString(8)?.let(ZoneId::of) ?: ZoneId.systemDefault(),
             )
-        val failure = getString(6)?.let { failuresByCode[it] ?: Failure.Unavailable }
+        val failure = getString(6)?.let { registry.failures[it] ?: Failure.Unavailable }
         return LogEntry(
             getLong(0),
             receipt,
@@ -123,7 +145,7 @@ internal class DeliveryHistory(context: Context, path: String, private val onErr
     }
 
     override fun onOpen(db: SQLiteDatabase) {
-        // 上个进程的短信正文已丢失，未完成的投递只能记为超时。
+        // 上个进程的消息内容已丢失，未完成的投递只能记为超时。
         db.execSQL(
             "UPDATE delivery SET finished = MIN(received + ?, ?), reason = ? WHERE finished IS NULL",
             arrayOf<Any>(
@@ -135,70 +157,9 @@ internal class DeliveryHistory(context: Context, path: String, private val onErr
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        if (oldVersion < 2) {
-            db.execSQL("ALTER TABLE delivery ADD COLUMN channel_id TEXT")
-            db.execSQL("ALTER TABLE delivery ADD COLUMN sms_time INTEGER")
-            db.execSQL("ALTER TABLE delivery ADD COLUMN zone TEXT")
-            db.execSQL("ALTER TABLE delivery ADD COLUMN started INTEGER")
-            db.execSQL("ALTER TABLE delivery DROP COLUMN detail")
-            db.execSQL("ALTER TABLE delivery DROP COLUMN fix")
-            // 将旧版中文错误转为可本地化的错误码。
-            db.execSQL(
-                """UPDATE delivery SET reason = CASE reason
-                WHEN '网络连接超时' THEN 'timeout'
-                WHEN 'Bot Token 无效' THEN 'telegram.token'
-                WHEN '无法访问目标会话' THEN 'telegram.chat'
-                WHEN 'Telegram 服务暂时不可用' THEN 'telegram.service'
-                ELSE 'unavailable' END WHERE reason IS NOT NULL""",
-            )
-            db.execSQL("UPDATE delivery SET carrier = '' WHERE carrier = '未知运营商'")
-            db.execSQL("UPDATE delivery SET sender = '' WHERE sender = '未知发送方'")
-            db.execSQL(
-                "UPDATE delivery SET target = substr(target, 4) WHERE target LIKE '会话 ••••%'",
-            )
+        upgradeLegacyHistory(db, oldVersion, ::onCreate) {
+            registry.json.encodeToString(detailsSerializer, it)
         }
-        if (oldVersion < 3) db.execSQL("ALTER TABLE delivery ADD COLUMN receiver TEXT")
-        if (oldVersion < 4) db.execSQL("ALTER TABLE delivery ADD COLUMN sender_slot INTEGER")
-        if (oldVersion < 5) migrateSmsDetails(db)
-    }
-
-    private fun migrateSmsDetails(db: SQLiteDatabase) {
-        db.execSQL("ALTER TABLE delivery RENAME TO sms_delivery")
-        onCreate(db)
-        db.compileStatement(
-                """INSERT INTO delivery (id, metadata, received, channel, target, finished, reason, channel_id, zone, started)
-            SELECT id, ?, received, channel, target, finished, reason, channel_id, zone, started
-            FROM sms_delivery WHERE id = ?""",
-            )
-            .use { insert ->
-                db.rawQuery(
-                        "SELECT id, sender, sim, carrier, embedded, sms_time, receiver, sender_slot FROM sms_delivery",
-                        null,
-                    )
-                    .use { rows ->
-                        while (rows.moveToNext()) {
-                            val details =
-                                SmsDetails(
-                                    rows.getString(1),
-                                    Sim(
-                                        if (rows.isNull(2)) null else rows.getInt(2),
-                                        rows.getString(3),
-                                        rows.getInt(4) == 1,
-                                    ),
-                                    if (rows.isNull(5)) null else rows.getLong(5),
-                                    rows.getString(6),
-                                    if (rows.isNull(7)) null else rows.getInt(7),
-                                )
-                            insert.bindString(
-                                1,
-                                settingsJson.encodeToString(detailsSerializer, details),
-                            )
-                            insert.bindLong(2, rows.getLong(0))
-                            check(insert.executeInsert() == rows.getLong(0))
-                        }
-                    }
-            }
-        db.execSQL("DROP TABLE sms_delivery")
     }
 }
 

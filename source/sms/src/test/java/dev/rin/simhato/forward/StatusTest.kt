@@ -8,19 +8,19 @@ class StatusTest {
     fun firstRunRequiresConfigurationThenSmsAccessThenConsent() {
         val none = Access(false, false)
         val smsOnly = Access(true, false)
-        assertEquals(Status.SETUP, forwardingStatus(false, none, false, false))
-        assertEquals(Status.GRANT, forwardingStatus(true, none, false, false))
-        assertEquals(Status.STOPPED, forwardingStatus(true, smsOnly, false, false))
-        assertEquals(Status.STOPPED, forwardingStatus(true, smsOnly, false, true))
-        assertEquals(Status.RUNNING, forwardingStatus(true, smsOnly, true, true))
+        assertEquals(Status.SETUP, forwardingStatus(false, none.sms, false, false))
+        assertEquals(Status.GRANT, forwardingStatus(true, none.sms, false, false))
+        assertEquals(Status.STOPPED, forwardingStatus(true, smsOnly.sms, false, false))
+        assertEquals(Status.STOPPED, forwardingStatus(true, smsOnly.sms, false, true))
+        assertEquals(Status.RUNNING, forwardingStatus(true, smsOnly.sms, true, true))
     }
 
     @Test
     fun missingPermissionOnlyInterruptsAnEnabledRoute() {
         listOf(Access(false, true), Access(false, false)).forEach { access ->
-            assertEquals(Status.GRANT, forwardingStatus(true, access, false, false))
-            assertEquals(Status.INTERRUPTED, forwardingStatus(true, access, true, true))
-            assertEquals(Status.STOPPED, forwardingStatus(true, access, true, false))
+            assertEquals(Status.GRANT, forwardingStatus(true, access.sms, false, false))
+            assertEquals(Status.INTERRUPTED, forwardingStatus(true, access.sms, true, true))
+            assertEquals(Status.STOPPED, forwardingStatus(true, access.sms, true, false))
         }
     }
 

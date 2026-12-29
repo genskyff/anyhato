@@ -1,28 +1,14 @@
 package dev.rin.simhato.data
 
+import android.content.Context
 import dev.rin.simhato.R
+import dev.rin.simhato.channel.ChannelConfig
 import dev.rin.simhato.channel.SavedChannel
 import dev.rin.simhato.core.R as CoreR
-import dev.rin.simhato.forward.ForwardChannel
-import dev.rin.simhato.forward.MessageTemplate
-import dev.rin.simhato.forward.ReceiverDisplay
-import dev.rin.simhato.forward.Rule
-import dev.rin.simhato.forward.Source
-import dev.rin.simhato.forward.SourceEvent
-import dev.rin.simhato.forward.SourceRule
+import dev.rin.simhato.forward.*
 import dev.rin.simhato.forward.Target
-import dev.rin.simhato.forward.matchingTargets
-import dev.rin.simhato.forward.originalChannel
-import dev.rin.simhato.forward.patternError
-import dev.rin.simhato.forward.settingsJson
-import dev.rin.simhato.forward.sources
-import java.util.UUID
+import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 internal enum class NoticeMode {
     OFF,
@@ -36,21 +22,36 @@ internal enum class NoticeMode {
 @Serializable
 internal data class Settings(
     val channels: List<SavedChannel> = emptyList(),
-    val rules: List<@kotlinx.serialization.Polymorphic SourceRule> = emptyList(),
-    val showFullSender: Boolean = false,
-    val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
+    val rules: List<@Polymorphic SourceRule> = emptyList(),
+    val profiles: List<@Polymorphic SourceProfile> = emptyList(),
     val showStatus: Boolean = true,
     val showStatusIcon: Boolean = true,
-    val recordReceiver: Boolean = false,
     val askedNotifications: Boolean = false,
-    val agreed: Boolean = false,
+    val acceptedSources: Set<String> = emptySet(),
     val enabled: Boolean = false,
-    val askedSms: Boolean = false,
-    val askedPhone: Boolean = false,
     val templates: List<MessageTemplate> = emptyList(),
 ) {
-    val smsRules
-        get() = rules.filterIsInstance<Rule>()
+    val agreed
+        get() = acceptedSources.isNotEmpty()
+
+    fun profile(source: Source) =
+        profiles.singleOrNull { it.sourceId == source.id } ?: source.defaultProfile
+
+    fun updateProfile(source: Source, transform: (SourceProfile) -> SourceProfile): Settings {
+        val changed = transform(profile(source))
+        require(changed.sourceId == source.id)
+        return copy(profiles = profiles.replacing(changed) { it.sourceId })
+    }
+
+    fun accept(sourceId: String, allow: Boolean, startIfFirst: Boolean = false): Settings {
+        val accepted = if (allow) acceptedSources + sourceId else acceptedSources - sourceId
+        // 同意另一个来源不能顺带恢复用户暂停的转发。
+        val start = allow && startIfFirst && !agreed
+        return copy(
+            acceptedSources = accepted,
+            enabled = start || (enabled && accepted.isNotEmpty()),
+        )
+    }
 
     val noticeMode: NoticeMode
         get() =
@@ -64,16 +65,24 @@ internal data class Settings(
         if (mode == NoticeMode.OFF) copy(showStatus = false)
         else copy(showStatus = true, showStatusIcon = mode.showIcon)
 
-    fun targetsFor(event: SourceEvent): List<SavedChannel> {
-        if (!enabled || !agreed) return emptyList()
-        val ids = matchingTargets(event, channels.map { it.route }, rules)
+    fun targetsFor(event: SourceEvent, source: Source = event.source): List<SavedChannel> {
+        if (!enabled || event.source.id !in acceptedSources) return emptyList()
+        val ids = matchingTargets(event, channels.map { it.route }, rules, source)
         return channels.filter { it.id in ids }
     }
 
-    fun deliveryTargets(event: SourceEvent): List<Target> =
-        targetsFor(event).map { saved ->
-            val channel = ForwardChannel { parts -> saved.config.open().send(parts) }
-            Target(saved.route, channel, patternFor(saved, event.source))
+    fun deliveryTargets(
+        context: Context,
+        event: SourceEvent,
+        source: Source = event.source,
+    ): List<Target> =
+        targetsFor(event, source).map { saved ->
+            val type = saved.config.channel
+            val channel = ForwardChannel { parts ->
+                if (!type.granted(context)) Failure.Permission
+                else saved.config.open(context).send(parts)
+            }
+            Target(saved.route, channel, patternFor(saved, source), type.requiresNetwork)
         }
 
     fun patternFor(channel: SavedChannel, source: Source): String? {
@@ -83,8 +92,8 @@ internal data class Settings(
         return pattern?.takeIf { source.patternError(it) == null }.orEmpty()
     }
 
-    fun save(template: MessageTemplate): Settings {
-        val source = sources.keys.single { it.id == template.sourceId }
+    fun save(template: MessageTemplate, registry: Registry = installed): Settings {
+        val source = registry.sources.getValue(template.sourceId)
         require(templates.none { it.id == template.id && it.sourceId != template.sourceId })
         require(
             template.nameProblem(templates) == null &&
@@ -105,10 +114,14 @@ internal data class Settings(
             else -> null
         }
 
+    fun duplicateTarget(id: String, config: ChannelConfig) = channels.any {
+        it.id != id && it.config.channel.id == config.channel.id && it.config.sameTarget(config)
+    }
+
     fun channelProblem(channel: SavedChannel): Int? =
         nameProblem(channel.id, channel.name)
             ?: CoreR.string.target_duplicate.takeIf {
-                channels.any { it.id != channel.id && it.config.sameTarget(channel.config) }
+                duplicateTarget(channel.id, channel.config)
             }
 
     fun save(channel: SavedChannel): Settings {
@@ -125,7 +138,8 @@ internal data class Settings(
     fun removeChannel(id: String): Settings {
         require(rules.none { id in it.targets })
         val kept = channels.filterNot { it.id == id }
-        return if (kept.isEmpty()) copy(channels = kept, agreed = false, enabled = false)
+        return if (kept.isEmpty())
+            copy(channels = kept, acceptedSources = emptySet(), enabled = false)
         else copy(channels = kept)
     }
 
@@ -135,10 +149,10 @@ internal data class Settings(
             rule.targets.isNotEmpty() && rule.targets.all { id -> channels.any { it.id == id } },
         )
         require(rule.isValid())
-        return copy(rules = rules.replacing(rule) { it.id })
+        return copy(rules = rules.replacing(rule) { it.source.id to it.id })
     }
 
-    private fun <T> List<T>.replacing(item: T, key: (T) -> String): List<T> {
+    private fun <T, K> List<T>.replacing(item: T, key: (T) -> K): List<T> {
         val index = indexOfFirst { key(it) == key(item) }
         return if (index < 0) this + item else toMutableList().also { it[index] = item }
     }
@@ -151,82 +165,3 @@ internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int?
             R.string.template_duplicate
         else -> null
     }
-
-internal fun decodeSettings(data: String, migrate: (Settings) -> Unit): Settings {
-    val root = settingsJson.parseToJsonElement(data).jsonObject
-    val current = settingsJson.decodeFromJsonElement<Settings>(root)
-    val old = root["telegram"]
-    if ("channels" !in root && old != null && old !is JsonNull) {
-        return current.copy(channels = listOf(originalChannel(old))).also(migrate)
-    }
-    require(current.rules.all { it.isValid() })
-    val ranges =
-        root["channels"]
-            ?.jsonArray
-            .orEmpty()
-            .mapNotNull { element ->
-                val channel = element.jsonObject
-                val legacy = channel["slots"] ?: return@mapNotNull null
-                val slots = settingsJson.decodeFromJsonElement<Set<Int>>(legacy)
-                require(slots.all { it > 0 })
-                channel.getValue("id").jsonPrimitive.content to slots
-            }
-            .toMap()
-    if (ranges.isEmpty()) return current
-    if (ranges.values.all { it.isEmpty() }) return current.also(migrate)
-    return current.moveSlotsToRules(ranges).also(migrate)
-}
-
-// 空集合表示不限卡槽，不能用来表示无交集。
-private fun Settings.moveSlotsToRules(ranges: Map<String, Set<Int>>): Settings {
-    val names = rules.mapTo(mutableSetOf()) { it.name }
-    fun unique(base: String): String {
-        var candidate = base
-        var suffix = 2
-        while (!names.add(candidate)) {
-            val tail = " · " + suffix++
-            candidate = base.take(24 - tail.length).trimEnd() + tail
-        }
-        return candidate
-    }
-    val converted = mutableListOf<Rule>()
-    for (rule in smsRules) {
-        val grouped =
-            rule.targets.groupBy { id ->
-                val range = ranges[id].orEmpty()
-                when {
-                    range.isEmpty() -> rule.slots
-                    rule.slots.isEmpty() -> range
-                    else -> rule.slots.intersect(range).ifEmpty { null }
-                }
-            }
-        grouped.entries
-            .sortedBy { it.key == null }
-            .forEachIndexed { i, (slots, targets) ->
-                converted +=
-                    rule.copy(
-                        id = if (i == 0) rule.id else UUID.randomUUID().toString(),
-                        name = if (i == 0) rule.name else unique(rule.name),
-                        targets = targets.toSet(),
-                        slots = slots ?: rule.slots,
-                        enabled = rule.enabled && slots != null,
-                    )
-            }
-    }
-    if (rules.none { it.enabled }) {
-        // 旧版即使未启用规则，也受目标的卡槽限制。
-        for ((slots, group) in channels.groupBy { ranges[it.id].orEmpty() }) {
-            converted +=
-                Rule(
-                    UUID.randomUUID().toString(),
-                    unique(group.first().name),
-                    group.mapTo(linkedSetOf()) { it.id },
-                    slots,
-                )
-        }
-    }
-    // 迁移后若所有启用规则失效，暂停转发以免误发到全部目标。
-    return if (rules.any { it.enabled } && converted.none { it.enabled })
-        copy(rules = converted, enabled = false, agreed = false)
-    else copy(rules = converted)
-}

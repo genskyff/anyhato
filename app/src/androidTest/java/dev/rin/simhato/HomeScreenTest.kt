@@ -25,10 +25,8 @@ import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.SmsDetails
 import dev.rin.simhato.forward.sms
 import dev.rin.simhato.source.sms.R as SmsR
-import dev.rin.simhato.ui.screens.ForwardPathsScreen
 import dev.rin.simhato.ui.screens.HomeScreen
 import dev.rin.simhato.ui.theme.AppTheme
-import dev.rin.simhato.viewmodel.HomeState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -39,7 +37,7 @@ class HomeScreenTest {
     private val target = Destination("测试渠道", "会话 ••••1234")
     private val sim = Sim(2, "澄湾通信", true)
     private val ready =
-        HomeState(
+        SmsScenario(
             listOf(Route("a", target)),
             Access(true, true),
             false,
@@ -63,7 +61,7 @@ class HomeScreenTest {
         compose.setContent {
             AppTheme {
                 Surface {
-                    HomeScreen(state, {}, { edits++ }, {}, { opens++ }, {})
+                    HomeScreen(state.home, {}, { edits++ }, {}, { opens++ }, {}, {})
                 }
             }
         }
@@ -77,7 +75,7 @@ class HomeScreenTest {
         name.performTouchInput { click() }
         compose.onNodeWithText("出行通知").assertIsDisplayed()
         compose.onNodeWithText(target.name).assertHasNoClickAction()
-        val header = compose.onNodeWithText(resource(R.string.forward_paths))
+        val header = compose.onNodeWithText(resource(SmsR.string.forward_paths))
         header.performClick()
         compose.onNodeWithText("出行通知").assertDoesNotExist()
         val summary = compose.onNode(hasText(carrier) and hasText(target.name))
@@ -86,11 +84,11 @@ class HomeScreenTest {
         summary.performTouchInput { click() }
         compose.onNodeWithText(target.name, useUnmergedTree = true).performTouchInput { click() }
         compose
-            .onNodeWithText(resource(R.string.targets), useUnmergedTree = true)
+            .onNodeWithText(resource(CoreR.string.targets), useUnmergedTree = true)
             .performTouchInput {
                 click()
             }
-        compose.onNodeWithText(resource(R.string.open_paths)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.open_paths)).performClick()
         header.performClick()
         compose.runOnIdle {
             assertEquals(6, opens)
@@ -111,7 +109,7 @@ class HomeScreenTest {
         var launch by mutableStateOf(0)
         compose.setContent {
             key(launch) {
-                AppTheme { Surface { HomeScreen(state, {}, {}, {}, {}, {}) } }
+                AppTheme { Surface { HomeScreen(state.home, {}, {}, {}, {}, {}, {}) } }
             }
         }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
@@ -119,18 +117,18 @@ class HomeScreenTest {
         val rule = compose.onNodeWithText("订单提醒")
         row.assertExists()
         rule.assertExists()
-        click(R.string.log_heading)
+        click(CoreR.string.log_heading)
         row.assertDoesNotExist()
-        compose.onNodeWithContentDescription(resource(R.string.filter_logs)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(resource(SmsR.string.filter_logs)).assertDoesNotExist()
         rule.assertExists()
-        click(R.string.forward_paths)
+        click(SmsR.string.forward_paths)
         compose.runOnIdle { launch++ }
         row.assertDoesNotExist()
         rule.assertDoesNotExist()
-        click(R.string.log_heading)
+        click(CoreR.string.log_heading)
         row.assertExists()
         rule.assertDoesNotExist()
-        click(R.string.forward_paths)
+        click(SmsR.string.forward_paths)
         rule.assertExists()
     }
 
@@ -152,7 +150,7 @@ class HomeScreenTest {
         var destination: String? = null
         compose.setContent {
             AppTheme {
-                Surface { ForwardPathsScreen(state, {}, { rule = it }, { destination = it }) }
+                Surface { state.ui.Paths({}, { rule = it }, { destination = it }) }
             }
         }
         compose.onNodeWithText("取件").assertExists()
@@ -176,7 +174,7 @@ class HomeScreenTest {
         val edited = mutableListOf<String?>()
         compose.setContent {
             AppTheme {
-                Surface { ForwardPathsScreen(state, {}, {}, { edited.add(it) }) }
+                Surface { state.ui.Paths({}, {}, { edited.add(it) }) }
             }
         }
         compose.onNodeWithText(target.name).performScrollTo().performClick()
@@ -198,8 +196,8 @@ class HomeScreenTest {
             }
             AppTheme {
                 Surface {
-                    HomeScreen(state, {}, {}, {}, {}) {
-                        state = state.copy(agreed = true, enabled = it)
+                    HomeScreen(state.home, {}, {}, {}, {}, { state = state.copy(enabled = it) }) {
+                        state = state.copy(agreed = true, enabled = true)
                     }
                 }
             }
@@ -208,7 +206,7 @@ class HomeScreenTest {
         toggle.performClick()
         compose
             .onNodeWithText(
-                resource(R.string.receiver_pending, resource(R.string.receiver_consent_full)),
+                resource(SmsR.string.receiver_pending, resource(SmsR.string.receiver_consent_full)),
             )
             .assertExists()
         compose.onNodeWithText(resource(R.string.consent_later)).performScrollTo().performClick()
@@ -238,7 +236,7 @@ class HomeScreenTest {
             )
         compose.setContent {
             AppTheme {
-                Surface { HomeScreen(state, {}, {}, {}, {}, {}) }
+                Surface { HomeScreen(state.home, {}, {}, {}, {}, {}, {}) }
             }
         }
         compose.onNodeWithText(saved.sms.sender, substring = true).assertDoesNotExist()
@@ -280,9 +278,9 @@ class HomeScreenTest {
         compose
             .onNode(hasText(checkNotNull(saved.sms.receiver)) and hasText("SIM 2"))
             .assertExists()
-        compose.onNodeWithText(resource(R.string.finish_time)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.finish_time)).assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.forward_time)).assertExists()
-        compose.onNodeWithText(resource(R.string.sender_current_slot)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.sender_current_slot)).assertDoesNotExist()
     }
 
     @Test
@@ -311,11 +309,11 @@ class HomeScreenTest {
             )
         compose.setContent {
             AppTheme {
-                Surface { HomeScreen(state, {}, {}, {}, {}, {}) }
+                Surface { HomeScreen(state.home, {}, {}, {}, {}, {}, {}) }
             }
         }
-        val localRow = hasText("861••••5678") and hasText(resource(R.string.success))
-        val otherRow = hasText("861••••5678") and hasText(resource(R.string.failed))
+        val localRow = hasText("861••••5678") and hasText(resource(SmsR.string.success))
+        val otherRow = hasText("861••••5678") and hasText(resource(SmsR.string.failed))
         val directions =
             hasText(resource(SmsR.string.log_from)) and hasText(resource(SmsR.string.log_to))
         compose
@@ -336,7 +334,7 @@ class HomeScreenTest {
             .performClick()
         compose
             .onNode(
-                hasText(resource(R.string.sender_current_slot)) and
+                hasText(resource(SmsR.string.sender_current_slot)) and
                     hasText("SIM 1") and
                     hasText("发件运营商") and
                     hasText(local.sms.sender),
@@ -346,7 +344,7 @@ class HomeScreenTest {
 
     private fun openFilters() {
         compose
-            .onNodeWithContentDescription(resource(R.string.filter_logs))
+            .onNodeWithContentDescription(resource(SmsR.string.filter_logs))
             .performScrollTo()
             .performClick()
     }
@@ -377,7 +375,8 @@ class HomeScreenTest {
             AppTheme {
                 Surface {
                     HomeScreen(
-                        ready.copy(agreed = true, enabled = true, logs = logs),
+                        ready.copy(agreed = true, enabled = true, logs = logs).home,
+                        {},
                         {},
                         {},
                         {},
@@ -390,12 +389,12 @@ class HomeScreenTest {
         openFilters()
         compose
             .onNode(
-                hasText(resource(R.string.failed)) and
+                hasText(resource(SmsR.string.failed)) and
                     SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
             )
             .performClick()
         backFromFilters()
-        val heading = compose.onNodeWithText(resource(R.string.log_heading))
+        val heading = compose.onNodeWithText(resource(CoreR.string.log_heading))
         heading.performClick()
         compose.onNodeWithText("乙").assertDoesNotExist()
         heading.performClick()
@@ -410,10 +409,10 @@ class HomeScreenTest {
                     hasText(resource(SmsR.string.carrier_esim, "原运营商")),
             )
             .assertExists()
-        compose.onNodeWithText(resource(R.string.check_destination)).assertDoesNotExist()
-        compose.onNodeWithContentDescription(resource(R.string.close_detail)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.check_destination)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(resource(SmsR.string.close_detail)).performClick()
         compose.onNodeWithText("原渠道").assertDoesNotExist()
-        compose.onNodeWithText(resource(R.string.reset_filters)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.reset_filters)).performClick()
     }
 
     @Test
@@ -439,7 +438,8 @@ class HomeScreenTest {
                 AppTheme {
                     Surface {
                         HomeScreen(
-                            ready.copy(agreed = true, enabled = true, logs = logs),
+                            ready.copy(agreed = true, enabled = true, logs = logs).home,
+                            {},
                             {},
                             {},
                             {},
@@ -452,16 +452,16 @@ class HomeScreenTest {
         }
         fun date(label: Int) = compose.onNode(hasText(resource(label)) and isSelectable())
         fun slot(n: Int) = compose.onNode(hasText("SIM $n") and isToggleable())
-        date(R.string.today).performClick()
+        date(SmsR.string.today).performClick()
         compose.onNodeWithText("10010").assertDoesNotExist()
-        date(R.string.yesterday).performClick()
-        date(R.string.today).assertIsNotSelected()
+        date(SmsR.string.yesterday).performClick()
+        date(SmsR.string.today).assertIsNotSelected()
         compose.onNodeWithText("10086").assertDoesNotExist()
         compose.onNodeWithText("10010").assertExists()
         compose.runOnIdle { launch++ }
-        date(R.string.yesterday).assertIsSelected()
-        date(R.string.last_seven_days).performClick()
-        date(R.string.yesterday).assertIsNotSelected()
+        date(SmsR.string.yesterday).assertIsSelected()
+        date(SmsR.string.last_seven_days).performClick()
+        date(SmsR.string.yesterday).assertIsNotSelected()
         slot(1).performClick()
         compose.onNodeWithText("10086").assertDoesNotExist()
         compose.onNodeWithText("10010").assertExists()
@@ -469,11 +469,11 @@ class HomeScreenTest {
         compose.runOnIdle { launch++ }
         slot(1).assertIsOn()
         slot(2).assertIsOn()
-        date(R.string.last_seven_days).assertIsSelected()
+        date(SmsR.string.last_seven_days).assertIsSelected()
         compose.onNodeWithText("10086").assertExists()
         compose.onNodeWithText("10010").assertExists()
-        date(R.string.last_seven_days).performClick().assertIsNotSelected()
-        compose.onNodeWithText(resource(R.string.reset_filters)).performClick()
+        date(SmsR.string.last_seven_days).performClick().assertIsNotSelected()
+        compose.onNodeWithText(resource(SmsR.string.reset_filters)).performClick()
         compose.runOnIdle { launch++ }
         slot(1).assertIsOff()
         slot(2).assertIsOff()
@@ -502,7 +502,8 @@ class HomeScreenTest {
             AppTheme {
                 Surface {
                     HomeScreen(
-                        ready.copy(agreed = true, enabled = true, logs = entries),
+                        ready.copy(agreed = true, enabled = true, logs = entries).home,
+                        {},
                         {},
                         {},
                         {},
@@ -531,21 +532,21 @@ class HomeScreenTest {
                     hasText("SIM 2"),
             )
             .assertExists()
-        compose.onNodeWithContentDescription(resource(R.string.close_detail)).performClick()
+        compose.onNodeWithContentDescription(resource(SmsR.string.close_detail)).performClick()
         openFilters()
         field(SmsR.string.receiving_number).assertTextContains("0123")
         compose
             .onNode(
-                hasText(resource(R.string.success)) and
+                hasText(resource(SmsR.string.success)) and
                     SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton),
             )
             .performScrollTo()
             .performClick()
         backFromFilters()
-        compose.onNodeWithText(resource(R.string.log_no_match)).assertExists()
-        click(R.string.reset_filters)
+        compose.onNodeWithText(resource(SmsR.string.log_no_match)).assertExists()
+        click(SmsR.string.reset_filters)
         compose.onNodeWithText("10086").assertExists()
         compose.onNodeWithText("10010").assertExists()
-        compose.onNodeWithText(resource(R.string.reset_filters)).assertDoesNotExist()
+        compose.onNodeWithText(resource(SmsR.string.reset_filters)).assertDoesNotExist()
     }
 }

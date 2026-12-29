@@ -16,13 +16,13 @@ class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intents.SMS_RECEIVED_ACTION || !context.access().sms) return
         val app = context.applicationContext
-        val host = app as EventHost
+        val host = (app as EventHost.Owner).eventHost
         val deadline = SystemClock.elapsedRealtime() + SEND_TIMEOUT_MS
         val now = System.currentTimeMillis()
         val pending = goAsync()
         host.scope.launch {
             try {
-                host.submit(deadline) { intent.incomingSms(app.subscriptions(), now) }
+                host.submit(SmsSource.id, deadline) { intent.incomingSms(app.subscriptions(), now) }
             } finally {
                 pending.finish()
             }

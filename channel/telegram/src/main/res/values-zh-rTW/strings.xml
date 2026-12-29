@@ -27,4 +27,6 @@
     <string name="bot_copy_failed">複製失敗，請再試一次</string>
     <string name="bot_placeholder">尚未填寫 Token。複製後請將 &lt;token&gt; 換成自己的 Bot Token</string>
     <string name="bot_sensitive">連結包含你的 Bot Token，請勿分享</string>
+    <string name="network_access">完整網路存取權</string>
+    <string name="network_purpose">連線至 Telegram，傳送符合條件的訊息</string>
 </resources>

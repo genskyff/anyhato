@@ -18,19 +18,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.canReadInbox
 import dev.rin.simhato.data.searchInbox
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.sms
-import dev.rin.simhato.source.sms.R as SmsR
+import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.CompactChoice
 import dev.rin.simhato.ui.Hint
 import dev.rin.simhato.ui.PageBar
 import dev.rin.simhato.ui.SectionLabel
 import dev.rin.simhato.ui.theme.Type
-import dev.rin.simhato.viewmodel.HomeState
+import dev.rin.simhato.viewmodel.SmsUi
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -45,10 +44,10 @@ internal fun LogQuery.summary() =
     listOfNotNull(
             status.takeUnless { it == LogFilter.ALL }?.let { stringResource(it.title) },
             from?.let { dateLabel(it, through) },
-            if (keyword.isNotBlank()) stringResource(SmsR.string.keyword) else null,
-            body?.let { stringResource(SmsR.string.message_body) },
-            if (sender.isNotBlank()) stringResource(SmsR.string.sender_number) else null,
-            if (receiver.isNotBlank()) stringResource(SmsR.string.receiving_number) else null,
+            if (keyword.isNotBlank()) stringResource(R.string.keyword) else null,
+            body?.let { stringResource(R.string.message_body) },
+            if (sender.isNotBlank()) stringResource(R.string.sender_number) else null,
+            if (receiver.isNotBlank()) stringResource(R.string.receiving_number) else null,
         )
         .joinToString(" · ")
 
@@ -86,7 +85,7 @@ internal fun SearchBody(term: String, logs: List<LogEntry>, done: (BodyMatch) ->
 @Composable
 internal fun LogFilterSheet(
     current: LogQuery,
-    state: HomeState,
+    state: SmsUi,
     slots: List<Int>,
     apply: (LogQuery) -> Unit,
 ) {
@@ -171,10 +170,10 @@ internal fun LogFilterSheet(
                     }
                 }
             }
-            SectionLabel(stringResource(SmsR.string.sim))
+            SectionLabel(stringResource(R.string.sim))
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 CompactChoice(
-                    stringResource(SmsR.string.all_sims),
+                    stringResource(R.string.all_sims),
                     draft.slots.isEmpty(),
                     first = true,
                     last = true,
@@ -194,18 +193,18 @@ internal fun LogFilterSheet(
                     }
                 }
             }
-            FilterInput(stringResource(SmsR.string.keyword), draft.keyword) {
+            FilterInput(stringResource(R.string.keyword), draft.keyword) {
                 draft = draft.copy(keyword = it)
             }
             Hint(stringResource(R.string.log_keywords_hint))
-            FilterInput(stringResource(SmsR.string.message_body), body) { body = it }
+            FilterInput(stringResource(R.string.message_body), body) { body = it }
             Hint(stringResource(problem ?: R.string.log_body_hint), error = problem != null)
             if (problem == R.string.log_body_denied)
                 TextButton(onClick = context::openAppSettings) {
                     Text(stringResource(R.string.open_system_settings))
                 }
             FilterInput(
-                stringResource(SmsR.string.sender_number),
+                stringResource(R.string.sender_number),
                 draft.sender,
                 phone = true,
                 last = !hasNumbers,
@@ -213,7 +212,7 @@ internal fun LogFilterSheet(
                 draft = draft.copy(sender = it)
             }
             FilterInput(
-                stringResource(SmsR.string.receiving_number),
+                stringResource(R.string.receiving_number),
                 draft.receiver,
                 phone = true,
                 last = true,

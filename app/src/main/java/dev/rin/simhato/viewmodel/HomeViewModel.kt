@@ -2,30 +2,19 @@ package dev.rin.simhato.viewmodel
 
 import android.app.ActivityManager
 import android.database.sqlite.SQLiteException
-import android.telephony.TelephonyManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.rin.simhato.R
-import dev.rin.simhato.SimHato
 import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.SavedChannel
+import dev.rin.simhato.control.Controls
 import dev.rin.simhato.control.noticeAccess
 import dev.rin.simhato.data.NoticeMode
 import dev.rin.simhato.data.Settings
 import dev.rin.simhato.data.SettingsFailure
-import dev.rin.simhato.data.canReadInbox
-import dev.rin.simhato.forward.LogEntry
-import dev.rin.simhato.forward.MessageTemplate
-import dev.rin.simhato.forward.ReceiverDisplay
-import dev.rin.simhato.forward.Rule
-import dev.rin.simhato.forward.Sim
-import dev.rin.simhato.forward.access
-import dev.rin.simhato.forward.canReadNumbers
-import dev.rin.simhato.forward.currentSenderCards
-import dev.rin.simhato.forward.sources
-import dev.rin.simhato.forward.subscriptions
+import dev.rin.simhato.forward.*
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
@@ -35,86 +24,58 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal class HomeViewModel(private val app: SimHato) : ViewModel() {
-    private val refreshes = MutableStateFlow(0L)
-    private val store = app.store
+internal class HomeViewModel(private val controls: Controls) : ViewModel() {
+    private val store = controls.store
+    private val app
+        get() = controls.app
+
+    private val registry
+        get() = store.registry
+
     val problems = store.problems
 
-    private class HistorySnapshot(
-        val logs: List<LogEntry>,
-        val cards: List<Sim>,
-        val numberAccess: Boolean,
-        val senderCards: Map<String, Sim>,
-    )
-
-    private val history =
-        combine(
-            store.history.changes.map {
-                store.history.logs().filter {
-                    it.receipt.details is dev.rin.simhato.forward.SmsDetails
-                }
-            },
-            refreshes,
-        ) { logs, _ ->
-            val subscriptions = app.subscriptions()
-            val numberAccess = app.canReadNumbers()
-            HistorySnapshot(
-                logs,
-                subscriptions.map { it.sim },
-                numberAccess,
-                if (numberAccess) app.currentSenderCards(subscriptions, logs) else emptyMap(),
-            )
-        }
+    private val history = store.history.changes.map { store.history.snapshot() }
 
     val state =
-        combine(store.settingsChanges, history) { _, snapshot ->
+        combine(store.settingsChanges, history, store.listenerFailures) { _, logs, failures ->
                 val settings = store.settings()
                 HomeState(
-                    settings.channels.map { it.route },
-                    app.access(),
-                    settings.agreed,
-                    settings.enabled,
-                    snapshot.cards,
-                    snapshot.logs,
-                    settings.askedSms,
-                    settings.askedPhone,
-                    rules = settings.smsRules,
-                    templates = settings.templates,
-                    showFullSender = settings.showFullSender,
-                    recordReceiver = settings.recordReceiver,
-                    receiverDisplay = settings.receiverDisplay,
-                    numberAccess = snapshot.numberAccess,
-                    inboxAccess = app.canReadInbox(),
-                    currentSenderCards = snapshot.senderCards,
-                    noticeMode = settings.noticeMode,
-                    askedNotifications = settings.askedNotifications,
-                    noticeAccess = app.noticeAccess(settings.noticeMode),
-                    modemCount =
-                        app.getSystemService(TelephonyManager::class.java)?.activeModemCount ?: 0,
+                    registry,
+                    settings.sourceStates(app, registry, logs.entries),
+                    settings.templates,
+                    settings.noticeMode,
+                    settings.askedNotifications,
+                    app.noticeAccess(settings.noticeMode),
+                    logs.incomplete,
+                    failures,
                 )
             }
             .flowOn(Dispatchers.IO)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun refresh() {
-        refreshes.update { it + 1 }
-        viewModelScope.launch { app.controls.refresh() }
+        viewModelScope.launch { controls.refresh() }
     }
 
     fun setEnabled(enabled: Boolean) {
-        update { it.copy(agreed = it.agreed || enabled, enabled = enabled) }
+        update { it.copy(enabled = enabled && it.agreed) }
     }
 
-    fun asked(sms: Boolean) {
-        update { if (sms) it.copy(askedSms = true) else it.copy(askedPhone = true) }
+    fun accept(id: String, allow: Boolean, start: Boolean) {
+        val source = registry.sources.getValue(id)
+        update {
+            if (allow && (it.channels.isEmpty() || !source.granted(app))) it
+            else it.accept(id, allow, startIfFirst = start)
+        }
+    }
+
+    fun actions(id: String): SourceActions {
+        val source = registry.sources.getValue(id)
+        return SourceActions(::refresh) { change -> update { it.updateProfile(source, change) } }
     }
 
     fun askedNotifications() {
         update { it.copy(askedNotifications = true) }
-    }
-
-    fun recordReceiver(enable: Boolean) {
-        update { it.copy(recordReceiver = enable) }
     }
 
     suspend fun deleteLogs(): Boolean =
@@ -139,14 +100,6 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
         update { it.withNoticeMode(mode) }
     }
 
-    fun setReceiverDisplay(display: ReceiverDisplay) {
-        update { it.copy(receiverDisplay = display) }
-    }
-
-    fun toggleSender() {
-        update { it.copy(showFullSender = !it.showFullSender) }
-    }
-
     fun toggleChannel(id: String) {
         update { s ->
             s.copy(
@@ -156,36 +109,41 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
         }
     }
 
-    fun toggleRule(id: String) {
+    fun toggleRule(sourceId: String, id: String) {
         update { s ->
-            s.copy(rules = s.rules.map { if (it.id == id) it.withEnabled(!it.enabled) else it })
+            s.copy(
+                rules =
+                    s.rules.map {
+                        if (it.source.id == sourceId && it.id == id) it.withEnabled(!it.enabled)
+                        else it
+                    },
+            )
         }
     }
 
     private var draft: ChannelDraft? = null
 
-    suspend fun editChannel(id: String?): ChannelDraft {
-        draft?.let { if (it.original?.id == id) return it }
-        val saved = app.controls.settings()
-        return ChannelDraft(id, saved).also { draft = it }
+    suspend fun editChannel(id: String?, type: String): ChannelDraft {
+        draft?.let { if (it.original?.id == id && it.channel.id == type) return it }
+        val saved = controls.settings()
+        return ChannelDraft(id, type, saved, registry, app::getString).also { draft = it }
     }
 
-    private var ruleDraft: RuleDraft? = null
+    private var ruleDraft: Pair<Pair<String, String?>, RuleForm>? = null
 
-    fun editRule(id: String?, state: HomeState): RuleDraft {
-        ruleDraft?.let { if (it.original?.id == id) return it }
-        return RuleDraft(state.rules.find { it.id == id }, state) {
-                app.getString(R.string.default_rule, it)
-            }
-            .also { ruleDraft = it }
+    fun editRule(id: String?, ui: SourceUi): RuleForm {
+        val key = ui.state.source.id to id
+        ruleDraft?.let { if (it.first == key) return it.second }
+        return ui.ruleForm(id) { app.getString(R.string.default_rule, it) }
+            .also { ruleDraft = key to it }
     }
 
     private var templateDraft: TemplateDraft? = null
 
     suspend fun editTemplate(sourceId: String, id: String?): TemplateDraft {
         templateDraft?.let { if (it.source.id == sourceId && it.original?.id == id) return it }
-        val source = sources.keys.single { it.id == sourceId }
-        val saved = app.controls.settings()
+        val source = registry.sources.getValue(sourceId)
+        val saved = controls.settings()
         return TemplateDraft(source, id, saved, app::getString).also { templateDraft = it }
     }
 
@@ -195,27 +153,27 @@ internal class HomeViewModel(private val app: SimHato) : ViewModel() {
         ruleDraft = null
     }
 
-    suspend fun save(channel: SavedChannel) = app.controls.update { it.save(channel) }
+    suspend fun save(channel: SavedChannel) = controls.update { it.save(channel) }
 
-    suspend fun save(rule: Rule) =
-        app.controls.update { settings ->
-            val current = settings.rules.find { it.id == rule.id }
-            settings.save(rule.copy(enabled = current?.enabled ?: rule.enabled))
-        }
+    suspend fun save(rule: SourceRule) = controls.update { settings ->
+        val current = settings.rules.find { it.source.id == rule.source.id && it.id == rule.id }
+        settings.save(rule.withEnabled(current?.enabled ?: rule.enabled))
+    }
 
-    suspend fun save(template: MessageTemplate) = app.controls.update { it.save(template) }
+    suspend fun save(template: MessageTemplate) = controls.update { it.save(template, registry) }
 
-    suspend fun deleteTemplate(id: String) = app.controls.update { it.removeTemplate(id) }
+    suspend fun deleteTemplate(id: String) = controls.update { it.removeTemplate(id) }
 
-    suspend fun deleteChannel(id: String) = app.controls.update { it.removeChannel(id) }
+    suspend fun deleteChannel(id: String) = controls.update { it.removeChannel(id) }
 
-    suspend fun deleteRule(id: String) =
-        app.controls.update { s -> s.copy(rules = s.rules.filterNot { it.id == id }) }
+    suspend fun deleteRule(sourceId: String, id: String) = controls.update { s ->
+        s.copy(rules = s.rules.filterNot { it.source.id == sourceId && it.id == id })
+    }
 
     private fun update(transform: (Settings) -> Settings) {
-        app.scope.launch(Dispatchers.Main.immediate) {
+        controls.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                app.controls.update(transform)
+                controls.update(transform)
             } catch (e: SettingsFailure) {
                 store.report(e.reason)
             }

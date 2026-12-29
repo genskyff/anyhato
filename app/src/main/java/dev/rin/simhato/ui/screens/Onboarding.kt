@@ -13,30 +13,32 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
-import dev.rin.simhato.forward.ReceiverDisplay
-import dev.rin.simhato.forward.availableChannels
+import dev.rin.simhato.forward.PermissionKind
+import dev.rin.simhato.forward.SourceUi
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.AppDialog
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
-import dev.rin.simhato.viewmodel.HomeState
 
 @Composable
 internal fun SetupSteps(
     step: Int,
-    granted: Boolean,
+    ui: SourceUi,
+    agreeOnly: Boolean,
     configure: () -> Unit,
     grant: () -> Unit,
     toggle: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    val source = ui.state.source
+    val required = source.permissions.filter { it.kind == PermissionKind.REQUIRED }
     Column(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp),
     ) {
         Text(stringResource(R.string.first_title), style = Type.heading)
         Text(
-            stringResource(R.string.first_description),
+            stringResource(R.string.first_description, stringResource(source.title)),
             Modifier.padding(top = 4.dp, bottom = 20.dp),
             style = Type.body,
             color = c.onSurfaceVariant,
@@ -53,19 +55,20 @@ internal fun SetupSteps(
         SetupStep(
             2,
             step,
-            granted,
+            ui.state.granted,
             stringResource(R.string.permissions_title),
-            stringResource(R.string.permissions_hint),
-            stringResource(R.string.allow),
+            if (required.isEmpty()) stringResource(R.string.permissions_hint)
+            else required.map { stringResource(it.purpose) }.joinToString("\n"),
+            stringResource(CoreR.string.allow),
             grant,
         )
         SetupStep(
             3,
             step,
             false,
-            stringResource(R.string.enable_title),
-            stringResource(R.string.enable_hint),
-            stringResource(R.string.start),
+            stringResource(if (agreeOnly) R.string.consent_source else R.string.enable_title),
+            stringResource(if (agreeOnly) R.string.consent_paused else R.string.enable_hint),
+            stringResource(if (agreeOnly) CoreR.string.ok else R.string.start),
             toggle,
         )
     }
@@ -124,37 +127,26 @@ private fun SetupStep(
 }
 
 @Composable
-internal fun ConsentDialog(state: HomeState, cancel: () -> Unit, confirm: () -> Unit) {
+internal fun ConsentDialog(
+    ui: SourceUi,
+    cancel: () -> Unit,
+    agreeOnly: Boolean = false,
+    confirm: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
     AppDialog(
-        stringResource(R.string.consent_title),
-        stringResource(R.string.consent_accept),
+        stringResource(R.string.consent_title, stringResource(ui.state.source.title)),
+        stringResource(if (agreeOnly) R.string.consent_source else R.string.consent_accept),
         cancel,
         confirm,
         stringResource(R.string.consent_later),
     ) {
-        Text(
-            stringResource(
-                R.string.consent_intro,
-                stringResource(
-                    if (state.showFullSender) R.string.consent_full else R.string.consent_mask,
-                ),
-            ),
-            style = Type.paragraph,
-            color = c.onSurfaceVariant,
-        )
-        if (state.receiverDisplay != ReceiverDisplay.HIDDEN) {
-            Text(
-                state.receiverNumberHint(state.receiverDisplay),
-                style = Type.paragraph,
-                color = c.onSurfaceVariant,
-            )
-        }
+        ui.Consent()
         Column(
             Modifier.fillMaxWidth().padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            state.routes.forEach { route ->
+            ui.state.routes.forEach { route ->
                 val destination = route.destination
                 Row(
                     Modifier.fillMaxWidth()
@@ -163,7 +155,7 @@ internal fun ConsentDialog(state: HomeState, cancel: () -> Unit, confirm: () -> 
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Symbol(availableChannels.first().icon, 24, c.onSecondaryContainer)
+                    Symbol(route.icon ?: R.drawable.ic_dove, 24, c.onSecondaryContainer)
                     Column {
                         Text(
                             destination.name,
@@ -181,13 +173,5 @@ internal fun ConsentDialog(state: HomeState, cancel: () -> Unit, confirm: () -> 
                 }
             }
         }
-        Text(
-            stringResource(
-                if (state.routing.activeRules.isEmpty()) R.string.consent_no_rules
-                else R.string.consent_rules,
-            ),
-            style = Type.paragraph,
-            color = c.onSurfaceVariant,
-        )
     }
 }

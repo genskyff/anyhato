@@ -18,9 +18,9 @@ import dev.rin.simhato.forward.Rule
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.SmsDetails
 import dev.rin.simhato.forward.SmsProfile
+import dev.rin.simhato.forward.SmsSource
 import dev.rin.simhato.forward.Target
 import dev.rin.simhato.forward.sms
-import dev.rin.simhato.forward.sources
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
@@ -100,7 +100,7 @@ class AppStoreTest {
             db.execSQL("DROP TRIGGER fail_start")
             delivery.send(1000)
             assertEquals(listOf("a", "b"), sent.sorted())
-            assertEquals(2, store.history.logs().size)
+            assertEquals(2, store.history.snapshot().entries.size)
 
             sent.clear()
             db.execSQL(
@@ -110,7 +110,7 @@ class AppStoreTest {
             assertEquals(listOf("a", "b"), sent.sorted())
             assertEquals(
                 listOf("a", "b", "b"),
-                store.history.logs().map { it.receipt.channelId }.sortedBy { it },
+                store.history.snapshot().entries.map { it.receipt.channelId }.sortedBy { it },
             )
         } finally {
             store.close()
@@ -134,28 +134,29 @@ class AppStoreTest {
         try {
             val historyVersion = store.history.changes.value
             store.update {
-                it.save(SavedChannel("id", "测试", config)).copy(agreed = true, enabled = true)
+                it.save(SavedChannel("id", "测试", config))
+                    .copy(acceptedSources = setOf(SmsSource.id), enabled = true)
             }
             assertEquals(historyVersion, store.history.changes.value)
             val settingsVersion = store.settingsChanges.value
             val (a, b) =
                 checkNotNull(store.history.begin(listOf(receipt, receipt.copy(receivedAt = 120L))))
             store.open()
-            assertTrue(store.history.logs().isEmpty())
+            assertTrue(store.history.snapshot().entries.isEmpty())
             store.history.finish(a, 145L, null)
             val finishedVersion = store.history.changes.value
             assertTrue(finishedVersion > historyVersion)
             store.history.finish(a, 150L, Failure.Timeout)
             assertEquals(finishedVersion, store.history.changes.value)
             assertEquals(settingsVersion, store.settingsChanges.value)
-            assertEquals(listOf(LogEntry(a, receipt, 145L, null)), store.history.logs())
+            assertEquals(listOf(LogEntry(a, receipt, 145L, null)), store.history.snapshot().entries)
             store.close()
             assertEquals(
                 config.token,
                 (next.settings().channels.single().config as TelegramConfig).token,
             )
             next.update { it.removeChannel("id") }
-            val records = next.history.logs()
+            val records = next.history.snapshot().entries
             assertEquals(listOf(b, a), records.map { it.id })
             assertEquals(Failure.Timeout, records.first().failure)
             assertEquals(30120L, records.first().finishedAt)
@@ -167,9 +168,12 @@ class AppStoreTest {
             val version = next.history.changes.value
             next.history.deleteLogs()
             assertTrue(next.history.changes.value > version)
-            assertTrue(next.history.logs().isEmpty())
+            assertTrue(next.history.snapshot().entries.isEmpty())
             next.history.finish(pending, 200L, null)
-            assertEquals(listOf(LogEntry(pending, receipt, 200L, null)), next.history.logs())
+            assertEquals(
+                listOf(LogEntry(pending, receipt, 200L, null)),
+                next.history.snapshot().entries,
+            )
         } finally {
             store.close()
             next.close()
@@ -208,24 +212,24 @@ class AppStoreTest {
                     .save(second)
                     .save(Rule("both", "Both", setOf("one", "two")))
                     .save(Rule("extra", "Extra", setOf("one")))
-                    .copy(agreed = true, enabled = true)
+                    .copy(acceptedSources = setOf(SmsSource.id), enabled = true)
             }
             writer.close()
             val settings = reader.settings()
             val sent = mutableMapOf<String, String>()
             val targets =
-                settings.deliveryTargets(sms).map { plan ->
+                settings.deliveryTargets(context, sms).map { plan ->
                     val fake = ForwardChannel { parts ->
                         sent[plan.route.id] = parts.joinToString("") { it.value }
                         null
                     }
                     Target(plan.route, fake, plan.pattern)
                 }
-            val event = sources.getValue(sms.source)(settings).prepare(context, sms)
+            val event = settings.profile(sms.source).prepare(context, sms)
             Delivery(reader.history, event, targets).send(2000)
             assertEquals("138••••5678 → SIM 2", sent["one"])
             assertTrue(sent.getValue("two").endsWith(sms.body))
-            assertEquals(2, reader.history.logs().size)
+            assertEquals(2, reader.history.snapshot().entries.size)
             assertFalse(File(root, "channel.json").readText().contains(sms.body))
             reader.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use {
                 rows ->
@@ -267,7 +271,7 @@ class AppStoreTest {
         }
         val store = AppStore(context, root)
         try {
-            val (pending, complete) = store.history.logs()
+            val (pending, complete) = store.history.snapshot().entries
             assertEquals(50L, pending.id)
             assertEquals(Failure.Timeout, pending.failure)
             assertEquals(SmsDetails("Service", Sim(null, "")), pending.receipt.sms)
@@ -317,12 +321,12 @@ class AppStoreTest {
             val cfg = store.settings()
             assertTrue(cfg.enabled && cfg.agreed)
             assertTrue(file.readText().contains("\"channels\""))
-            assertFalse(cfg.showFullSender)
-            val original = store.history.logs().single()
+            assertFalse((cfg.profile(SmsSource) as SmsProfile).showFullSender)
+            val original = store.history.snapshot().entries.single()
             assertEquals("原记录", original.receipt.sms.sender)
             assertEquals(null, original.receipt.sms.receiver)
             assertEquals(null, original.receipt.sms.senderSlot)
-            assertFalse(cfg.recordReceiver)
+            assertFalse((cfg.profile(SmsSource) as SmsProfile).recordReceiver)
             assertEquals("••••4567", original.receipt.destination.maskedTarget)
             assertEquals("telegram.token", original.failure?.code)
             assertTrue(cfg.showStatus)
@@ -337,9 +341,12 @@ class AppStoreTest {
                 )
             val id = checkNotNull(store.history.begin(listOf(row))).single()
             store.history.finish(id, 600, null, 510)
-            assertEquals(LogEntry(id, row, 600, null, 510), store.history.logs().first())
-            assertEquals(2, store.history.logs().size)
-            assertFalse(store.history.logs().toString().contains(token))
+            assertEquals(
+                LogEntry(id, row, 600, null, 510),
+                store.history.snapshot().entries.first(),
+            )
+            assertEquals(2, store.history.snapshot().entries.size)
+            assertFalse(store.history.snapshot().entries.toString().contains(token))
         } finally {
             store.close()
             root.deleteRecursively()

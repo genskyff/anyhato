@@ -9,12 +9,12 @@ import android.content.Context
 import android.content.Intent
 import dev.rin.simhato.MainActivity
 import dev.rin.simhato.SimHato
+import dev.rin.simhato.data.AppStore
 import dev.rin.simhato.data.Settings
+import dev.rin.simhato.data.forSource
+import dev.rin.simhato.data.overall
+import dev.rin.simhato.data.snapshots
 import dev.rin.simhato.forward.QuickAction
-import dev.rin.simhato.forward.Routing
-import dev.rin.simhato.forward.access
-import dev.rin.simhato.forward.subscriptions
-import dev.rin.simhato.forward.summary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,47 +28,57 @@ internal fun Context.openApp(): PendingIntent =
         PendingIntent.FLAG_IMMUTABLE,
     )
 
-internal class Controls(private val app: SimHato) {
+internal class Controls(
+    context: Context,
+    val store: AppStore,
+    val scope: kotlinx.coroutines.CoroutineScope,
+) {
+    val app: Context = context.applicationContext
+
     // 首页和磁贴串行写入，避免旧状态覆盖新设置。
     private val serial = Dispatchers.IO.limitedParallelism(1)
 
-    suspend fun settings() = withContext(serial) { app.store.settings() }
+    suspend fun settings() = withContext(serial) { store.settings() }
 
     private fun summary(settings: Settings) =
-        Routing(settings.channels.map { it.route }, settings.smsRules)
-            .summary(
-                app.access(),
-                settings.agreed,
-                settings.enabled,
-                app.subscriptions().map { it.sim },
-            )
+        settings.snapshots(app, store.registry).overall({ it }) {
+            it.source
+                .backgroundSummary(app, it)
+                .forSource(it.source.id, store.listenerFailures.value)
+        }
 
-    suspend fun current() = withContext(serial) { summary(app.store.settings()) }
+    suspend fun current() = withContext(serial) { summary(store.settings()) }
 
     suspend fun update(transform: (Settings) -> Settings) =
         withContext(serial) {
-            app.store.update(transform)
+            store.update(transform)
             publish()
         }
 
-    suspend fun refresh() = withContext(serial) { publish() }
+    suspend fun publishStatus() = withContext(serial) { publish() }
+
+    suspend fun refresh() =
+        withContext(serial) {
+            store.refresh()
+            publish()
+        }
 
     suspend fun quickToggle() =
         withContext(serial) {
-            val action = summary(app.store.settings()).action
+            val action = summary(store.settings()).action
             // 首次开启需在应用内确认。
             if (
                 action != QuickAction.OPEN &&
                     app.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
             ) {
-                app.store.update { it.copy(enabled = action == QuickAction.START) }
+                store.update { it.copy(enabled = action == QuickAction.START) }
             }
             publish()
             action
         }
 
     private fun publish() {
-        val settings = app.store.settings()
+        val settings = store.settings()
         app.updateStatusNotification(summary(settings), settings.noticeMode)
     }
 }

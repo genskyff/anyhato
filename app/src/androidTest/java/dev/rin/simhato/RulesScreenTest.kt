@@ -13,7 +13,6 @@ import dev.rin.simhato.ui.screens.RuleEditor
 import dev.rin.simhato.ui.screens.RulesScreen
 import dev.rin.simhato.ui.screens.SettingsScreen
 import dev.rin.simhato.ui.theme.AppTheme
-import dev.rin.simhato.viewmodel.HomeState
 import dev.rin.simhato.viewmodel.RuleDraft
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -25,7 +24,7 @@ class RulesScreenTest {
     private val personal = Route("a", Destination("个人", "会话 ••••4821"))
     private val work = Route("b", Destination("工作", "会话 ••••3021"))
     private val state =
-        HomeState(
+        SmsScenario(
             listOf(personal, work),
             Access(true, true),
             true,
@@ -56,8 +55,7 @@ class RulesScreenTest {
             AppTheme {
                 Surface {
                     SettingsScreen(
-                        model,
-                        "渠道",
+                        model.home,
                         {},
                         {},
                         { opened = true },
@@ -70,16 +68,13 @@ class RulesScreenTest {
                                         },
                                 )
                         },
-                        { model = model.copy(showFullSender = !model.showFullSender) },
-                        { model = model.copy(receiverDisplay = it) },
+                        { _, _ -> },
                         { model = model.copy(noticeMode = it) },
                         {},
-                        {},
-                        {},
-                        { model = model.copy(recordReceiver = it) },
+                        mapOf("sms" to { error("Unexpected SIM permission request") }),
+                        model.actions { model = it },
                         deleteLogs = {},
                         clearAppData = {},
-                        refreshPermissions = {},
                         openTemplates = {},
                     )
                 }
@@ -94,10 +89,10 @@ class RulesScreenTest {
             .performClick()
         compose.runOnIdle { check(opened) }
         toggle(resource(R.string.target_switch, "个人")).assertIsOn()
-        toggle(resource(R.string.record_receiver)).assertIsOff().performClick().assertIsOn()
+        toggle(resource(SmsR.string.record_receiver)).assertIsOff().performClick().assertIsOn()
         check(
-            !resource(R.string.record_receiver_hint).endsWith(".") &&
-                !resource(R.string.record_receiver_hint).endsWith("。"),
+            !resource(SmsR.string.record_receiver_hint).endsWith(".") &&
+                !resource(SmsR.string.record_receiver_hint).endsWith("。"),
         )
         val guide =
             compose.onNodeWithText(resource(R.string.background_setup), useUnmergedTree = true)
@@ -126,24 +121,26 @@ class RulesScreenTest {
         compose.onNodeWithText(resource(R.string.notice_off_hint)).assertExists()
         chooseOption(R.string.notice_with_icon)
         row(R.string.notice_option, R.string.notice_with_icon).assertExists()
-        row(SmsR.string.sender_number, R.string.number_masked).performScrollTo().performClick()
-        chooseOption(R.string.number_full)
-        row(SmsR.string.receiving_number, R.string.number_masked).performScrollTo().performClick()
-        chooseOption(R.string.number_full)
-        row(SmsR.string.sender_number, R.string.number_full).performScrollTo().performClick()
-        chooseOption(R.string.number_masked)
-        row(SmsR.string.receiving_number, R.string.number_full).performScrollTo().performClick()
-        chooseOption(R.string.number_hidden, CoreR.string.cancel)
-        row(SmsR.string.receiving_number, R.string.number_full).performScrollTo().performClick()
-        chooseOption(R.string.number_hidden)
-        row(SmsR.string.receiving_number, R.string.number_hidden).assertExists()
-        row(SmsR.string.sender_number, R.string.number_masked).assertExists()
-        toggle(resource(R.string.record_receiver)).assertIsOn().performClick().assertIsOff()
-        row(SmsR.string.receiving_number, R.string.number_hidden).assertExists()
+        row(SmsR.string.sender_number, SmsR.string.number_masked).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_full)
+        row(SmsR.string.receiving_number, SmsR.string.number_masked)
+            .performScrollTo()
+            .performClick()
+        chooseOption(SmsR.string.number_full)
+        row(SmsR.string.sender_number, SmsR.string.number_full).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_masked)
+        row(SmsR.string.receiving_number, SmsR.string.number_full).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_hidden, CoreR.string.cancel)
+        row(SmsR.string.receiving_number, SmsR.string.number_full).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_hidden)
+        row(SmsR.string.receiving_number, SmsR.string.number_hidden).assertExists()
+        row(SmsR.string.sender_number, SmsR.string.number_masked).assertExists()
+        toggle(resource(SmsR.string.record_receiver)).assertIsOn().performClick().assertIsOff()
+        row(SmsR.string.receiving_number, SmsR.string.number_hidden).assertExists()
         compose.onNodeWithText(resource(R.string.guide_title)).assertDoesNotExist()
         compose.onNodeWithText(resource(R.string.help_link)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.guide_background_hint)).assertExists()
-        compose.onNodeWithText(resource(R.string.guide_protection)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.guide_protection)).assertExists()
         compose.onNodeWithText(resource(CoreR.string.got_it)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.guide_title)).assertDoesNotExist()
     }
@@ -161,85 +158,84 @@ class RulesScreenTest {
         compose.setContent {
             AppTheme {
                 SettingsScreen(
-                    model,
-                    "Telegram Bot",
+                    model.home,
                     {},
                     {},
                     {},
                     {},
+                    { _, _ -> },
+                    { model = model.copy(noticeMode = it) },
                     {},
-                    { model = model.copy(receiverDisplay = it) },
-                    {},
-                    {},
-                    {},
-                    { error("Unexpected SIM permission request") },
-                    { model = model.copy(recordReceiver = it) },
+                    mapOf("sms" to { error("Unexpected SIM permission request") }),
+                    model.actions { model = it },
                     deleteLogs = {},
                     clearAppData = {},
-                    refreshPermissions = {},
                     openTemplates = {},
                 )
             }
         }
         fun receiver(value: Int, inactive: Boolean = false): SemanticsNodeInteraction {
             val label = resource(value)
-            val subtitle = if (inactive) resource(R.string.inactive_option, label) else label
+            val subtitle = if (inactive) resource(CoreR.string.inactive_option, label) else label
             return compose.onNode(
                 hasText(resource(SmsR.string.receiving_number)) and hasText(subtitle),
             )
         }
-        receiver(R.string.number_hidden).performScrollTo().performClick()
-        chooseOption(R.string.number_full)
-        receiver(R.string.number_full, inactive = true).assertExists()
-        val numbers = hasText(resource(R.string.read_numbers))
+        receiver(SmsR.string.number_hidden).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_full)
+        receiver(SmsR.string.number_full, inactive = true).assertExists()
+        val numbers = hasText(resource(SmsR.string.read_numbers))
         compose
             .onNode(
                 numbers and
-                    hasText(resource(R.string.granted)) and
+                    hasText(resource(CoreR.string.granted)) and
                     hasText(
-                        resource(R.string.number_inactive, resource(R.string.number_needs_sim)),
+                        resource(
+                            SmsR.string.number_inactive,
+                            resource(SmsR.string.number_needs_sim),
+                        ),
                     ),
             )
             .performScrollTo()
             .performClick()
-        val record = compose.onNodeWithContentDescription(resource(R.string.record_receiver))
+        val record = compose.onNodeWithContentDescription(resource(SmsR.string.record_receiver))
         record.performScrollTo().assertIsEnabled().assertIsOn().performClick().assertIsOff()
-        compose.onNodeWithText(resource(R.string.record_receiver_hint)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.record_receiver_hint)).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = false) }
-        compose.onNode(numbers and hasText(resource(R.string.not_granted))).assertExists()
+        compose.onNode(numbers and hasText(resource(SmsR.string.not_granted))).assertExists()
         record.performScrollTo().performClick().assertIsOn()
         compose
             .onNodeWithText(
-                resource(R.string.number_inactive, resource(R.string.number_needs_both)),
+                resource(SmsR.string.number_inactive, resource(SmsR.string.number_needs_both)),
             )
             .assertExists()
-        receiver(R.string.number_full, inactive = true).performScrollTo().performClick()
+        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
         compose
             .onNodeWithText(
-                resource(R.string.receiver_pending, resource(R.string.receiver_consent_full)),
+                resource(SmsR.string.receiver_pending, resource(SmsR.string.receiver_consent_full)),
             )
             .assertExists()
-        chooseOption(R.string.number_masked)
-        receiver(R.string.number_masked, inactive = true).assertExists()
+        chooseOption(SmsR.string.number_masked)
+        receiver(SmsR.string.number_masked, inactive = true).assertExists()
         compose.runOnIdle { model = model.copy(access = Access(true, true)) }
         compose
-            .onNodeWithText(resource(R.string.number_needs_read), substring = true)
+            .onNodeWithText(resource(SmsR.string.number_needs_read), substring = true)
             .assertExists()
         record.assertIsEnabled().assertIsOn()
-        receiver(R.string.number_masked, inactive = true).performScrollTo().performClick()
-        chooseOption(R.string.number_full)
-        receiver(R.string.number_full, inactive = true).assertExists()
+        receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_full)
+        receiver(SmsR.string.number_full, inactive = true).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = true) }
         record.assertIsEnabled().assertIsOn()
-        compose.onNodeWithText(resource(R.string.record_receiver_hint)).assertExists()
-        receiver(R.string.number_full).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.record_receiver_hint)).assertExists()
+        receiver(SmsR.string.number_full).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = false) }
         record.performScrollTo().assertIsOn().performClick().assertIsOff()
-        receiver(R.string.number_full, inactive = true).performScrollTo().performClick()
-        chooseOption(R.string.number_hidden)
-        receiver(R.string.number_hidden).assertExists()
+        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_hidden)
+        receiver(SmsR.string.number_hidden).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = true) }
-        receiver(R.string.number_hidden).assertExists()
+        receiver(SmsR.string.number_hidden).assertExists()
         record.assertIsOff()
     }
 
@@ -251,22 +247,18 @@ class RulesScreenTest {
         compose.setContent {
             AppTheme {
                 SettingsScreen(
-                    model,
-                    "Telegram Bot",
+                    model.home,
                     {},
                     {},
                     {},
                     {},
+                    { _, _ -> },
+                    { model = model.copy(noticeMode = it) },
                     {},
-                    {},
-                    {},
-                    {},
-                    {},
-                    {},
-                    {},
+                    mapOf("sms" to { error("Unexpected SIM permission request") }),
+                    model.actions { model = it },
                     deleteLogs = { model = model.copy(logs = emptyList()) },
                     clearAppData = { resets++ },
-                    refreshPermissions = {},
                     openTemplates = {},
                 )
             }
@@ -308,7 +300,7 @@ class RulesScreenTest {
             AppTheme {
                 Surface {
                     RulesScreen(
-                        snapshot,
+                        snapshot.ui,
                         {},
                         { id ->
                             opened = id
@@ -363,12 +355,12 @@ class RulesScreenTest {
     @Test
     fun restoringAConditionDialogRequiresTheSameDraft() {
         val saved = ForwardRule("existing", "物流", setOf(personal.id))
-        fun newDraft() = RuleDraft(saved, state) { resource(R.string.default_rule, it) }
+        fun newDraft() = RuleDraft(saved, state.ui) { resource(R.string.default_rule, it) }
         var draft = newDraft()
         draft.value = saved.copy(filter = FilterGroup(listOf(TextCondition(MatchField.BODY, "取件"))))
         val restore = StateRestorationTester(compose)
         restore.setContent {
-            AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } }
+            AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } }
         }
         compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
@@ -405,11 +397,15 @@ class RulesScreenTest {
                 enabled = false,
             )
         val draft =
-            RuleDraft(old, state.copy(rules = listOf(old))) { resource(R.string.default_rule, it) }
+            RuleDraft(old, state.copy(rules = listOf(old)).ui) {
+                resource(R.string.default_rule, it)
+            }
         var saved: ForwardRule? = null
         var closed = false
         compose.setContent {
-            AppTheme { Surface { RuleEditor(draft, state, { closed = true }, { saved = it }, {}) } }
+            AppTheme {
+                Surface { RuleEditor(draft, state.ui, { closed = true }, { saved = it }, {}) }
+            }
         }
         compose.onNodeWithText("免打扰").assertDoesNotExist()
         compose
@@ -437,11 +433,11 @@ class RulesScreenTest {
 
     @Test
     fun newGroupNeedsAFirstConditionAndTargetsOnlyTheOpenGroup() {
-        val draft = RuleDraft(null, state) { resource(R.string.default_rule, it) }
+        val draft = RuleDraft(null, state.ui) { resource(R.string.default_rule, it) }
         var saved: ForwardRule? = null
         val restore = StateRestorationTester(compose)
         restore.setContent {
-            AppTheme { Surface { RuleEditor(draft, state, {}, { saved = it }, {}) } }
+            AppTheme { Surface { RuleEditor(draft, state.ui, {}, { saved = it }, {}) } }
         }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
@@ -507,12 +503,12 @@ class RulesScreenTest {
         val draft =
             RuleDraft(
                 ForwardRule("old", "收货", setOf(personal.id), filter = old),
-                state,
+                state.ui,
             ) {
                 resource(R.string.default_rule, it)
             }
         val restore = StateRestorationTester(compose)
-        restore.setContent { AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } } }
+        restore.setContent { AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } } }
         repeat(2) {
             compose
                 .onNodeWithContentDescription(resource(CoreR.string.expand))
@@ -546,11 +542,11 @@ class RulesScreenTest {
         val draft =
             RuleDraft(
                 ForwardRule("old", "收货", setOf(personal.id), filter = filter),
-                state,
+                state.ui,
             ) {
                 resource(R.string.default_rule, it)
             }
-        compose.setContent { AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } } }
+        compose.setContent { AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } } }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
         val removeFirst =
             compose.onAllNodesWithContentDescription(resource(SmsR.string.remove_condition, 1))
@@ -583,9 +579,9 @@ class RulesScreenTest {
     @Test
     fun pickingSubscriptionsIsExplicitAndKeepsAbsentCardsUntilRemoved() {
         val rule = ForwardRule("sub", "家庭", setOf(work.id), subscriptions = mapOf(33 to "旧卡"))
-        val draft = RuleDraft(rule, state) { resource(R.string.default_rule, it) }
+        val draft = RuleDraft(rule, state.ui) { resource(R.string.default_rule, it) }
         compose.setContent {
-            AppTheme { Surface { RuleEditor(draft, state, {}, {}, {}) } }
+            AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } }
         }
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
         click(resource(SmsR.string.by_subscription))
@@ -608,10 +604,10 @@ class RulesScreenTest {
 
     @Test
     fun conditionEditorValidatesRegexAndSavesOnlySelectedTargets() {
-        val draft = RuleDraft(null, state) { resource(R.string.default_rule, it) }
+        val draft = RuleDraft(null, state.ui) { resource(R.string.default_rule, it) }
         var saved: ForwardRule? = null
         compose.setContent {
-            AppTheme { Surface { RuleEditor(draft, state, {}, { saved = it }, {}) } }
+            AppTheme { Surface { RuleEditor(draft, state.ui, {}, { saved = it }, {}) } }
         }
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
         compose.onNodeWithText(resource(SmsR.string.match_all)).assertDoesNotExist()

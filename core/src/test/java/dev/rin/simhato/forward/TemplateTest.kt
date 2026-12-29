@@ -9,6 +9,13 @@ import org.junit.Test
 class TemplateTest {
     private class Example(override val id: String) : Source {
         override val title = 0
+        override val icon = 0
+        override val defaultProfile: SourceProfile
+            get() = error("unused")
+
+        override fun ui(context: android.content.Context, state: SourceState): SourceUi =
+            error("unused")
+
         override val examples = listOf(0)
         override val variables =
             listOf(
@@ -76,7 +83,7 @@ class TemplateTest {
                 override fun withEnabled(enabled: Boolean): SourceRule = error("not used")
 
                 override fun matches(event: SourceEvent): Boolean {
-                    check(event.source == owner)
+                    check(event.source.id == owner.id)
                     return true
                 }
             }
@@ -84,7 +91,11 @@ class TemplateTest {
         assertTrue(matchingTargets(event, routes, listOf(rule(second))).isEmpty())
         assertEquals(
             setOf("a"),
-            matchingTargets(event, routes, listOf(rule(first), rule(second), rule(first))),
+            matchingTargets(
+                event,
+                routes,
+                listOf(rule(Example(first.id)), rule(second), rule(Example(first.id))),
+            ),
         )
     }
 
@@ -106,7 +117,13 @@ class TemplateTest {
                 }
             }
         val event =
-            PreparedEvent(object : LogDetails {}, 0, ZoneOffset.UTC) { _, pattern ->
+            PreparedEvent(
+                object : LogDetails {
+                    override val sourceId = "test"
+                },
+                0,
+                ZoneOffset.UTC,
+            ) { _, pattern ->
                 renderTemplate(pattern ?: "original") { null }
             }
         val channel = ForwardChannel { msg ->

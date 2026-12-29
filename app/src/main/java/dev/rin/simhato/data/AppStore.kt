@@ -6,7 +6,8 @@ import androidx.annotation.StringRes
 import androidx.core.util.readText
 import androidx.core.util.writeText
 import dev.rin.simhato.R
-import dev.rin.simhato.forward.settingsJson
+import dev.rin.simhato.forward.Registry
+import dev.rin.simhato.forward.installed
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.channels.Channel
@@ -17,16 +18,21 @@ import kotlinx.coroutines.flow.update
 
 internal class SettingsFailure(@StringRes val reason: Int) : IOException()
 
-internal class AppStore(context: Context, root: File = context.noBackupFilesDir) {
+internal class AppStore(
+    context: Context,
+    root: File = context.noBackupFilesDir,
+    val registry: Registry = installed,
+) {
     private val errors = Channel<Int>(Channel.CONFLATED)
     val problems = errors.receiveAsFlow()
     val history =
-        DeliveryHistory(context, File(root, "history.db").absolutePath) {
+        DeliveryHistory(context, File(root, "history.db").absolutePath, registry) {
             report(R.string.history_error)
         }
     private val file = AtomicFile(File(root, "channel.json"))
     private val revision = MutableStateFlow(0L)
     val settingsChanges = revision.asStateFlow()
+    val listenerFailures = MutableStateFlow<Set<String>>(emptySet())
 
     private var cached: Settings? = null
 
@@ -55,7 +61,7 @@ internal class AppStore(context: Context, root: File = context.noBackupFilesDir)
                 throw SettingsFailure(R.string.settings_error)
             }
         return try {
-            decodeSettings(content, ::write).also { cached = it }
+            decodeSettings(content, registry, ::write).also { cached = it }
         } catch (_: IllegalArgumentException) {
             // 解析异常可能包含凭据，不能把原文带出存储层。
             throw SettingsFailure(R.string.settings_corrupt)
@@ -68,12 +74,14 @@ internal class AppStore(context: Context, root: File = context.noBackupFilesDir)
         val changed = transform(read())
         write(changed)
         cached = changed
-        revision.update { it + 1 }
+        refresh()
     }
+
+    fun refresh() = revision.update { it + 1 }
 
     private fun write(settings: Settings) {
         try {
-            file.writeText(settingsJson.encodeToString(settings))
+            file.writeText(registry.json.encodeToString(settings))
         } catch (_: IOException) {
             throw SettingsFailure(R.string.save_error)
         }

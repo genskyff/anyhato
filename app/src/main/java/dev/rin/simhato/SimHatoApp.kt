@@ -31,13 +31,12 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import dev.rin.simhato.channel.ChannelDraft
 import dev.rin.simhato.channel.ChannelEditor
+import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.data.SettingsFailure
 import dev.rin.simhato.forward.Status
-import dev.rin.simhato.forward.availableChannels
-import dev.rin.simhato.ui.screens.ForwardPathsScreen
+import dev.rin.simhato.ui.AppDialog
 import dev.rin.simhato.ui.screens.HomeScreen
-import dev.rin.simhato.ui.screens.RuleEditor
-import dev.rin.simhato.ui.screens.RulesScreen
+import dev.rin.simhato.ui.screens.SettingRow
 import dev.rin.simhato.ui.screens.SettingsScreen
 import dev.rin.simhato.ui.screens.TemplateEditor
 import dev.rin.simhato.ui.screens.TemplatesScreen
@@ -51,11 +50,11 @@ import kotlinx.serialization.Serializable
 
 @Serializable internal data object Home : NavKey
 
-@Serializable internal data object ForwardPaths : NavKey
+@Serializable internal data class ForwardPaths(val sourceId: String) : NavKey
 
 @Serializable internal data object Preferences : NavKey
 
-@Serializable internal data class Channel(val id: String?) : NavKey
+@Serializable internal data class Channel(val id: String?, val type: String) : NavKey
 
 @Serializable internal data object Templates : NavKey
 
@@ -63,21 +62,26 @@ import kotlinx.serialization.Serializable
 internal data class EditTemplate(val sourceId: String, val id: String?, val previewOnly: Boolean) :
     NavKey
 
-@Serializable internal data object Rules : NavKey
+@Serializable internal data class Rules(val sourceId: String) : NavKey
 
-@Serializable internal data class EditRule(val id: String?) : NavKey
+@Serializable internal data class EditRule(val sourceId: String, val id: String?) : NavKey
 
 @Composable
 internal fun SimHatoApp() {
     val activity = LocalActivity.current as ComponentActivity
-    val model = viewModel { HomeViewModel(activity.application as SimHato) }
+    val model = viewModel { HomeViewModel((activity.application as SimHato).controls) }
+    SimHatoContent(model, activity)
+}
+
+@Composable
+internal fun SimHatoContent(model: HomeViewModel, activity: ComponentActivity) {
     val state by model.state.collectAsStateWithLifecycle()
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = c.surface, contentColor = c.onSurface) {
         state?.let { screen ->
-            val request = permissions(activity, screen, model)
+            ObserveClock(activity, model)
             val notices = notificationPermission(activity, screen, model)
-            AppNavigation(screen, model, request, notices)
+            AppNavigation(screen, model, notices)
         }
     }
 }
@@ -98,10 +102,16 @@ private fun slide(forward: Boolean): ContentTransform {
 private fun AppNavigation(
     state: HomeState,
     model: HomeViewModel,
-    request: (Boolean) -> Unit,
     requestNotices: () -> Unit,
 ) {
     val stack = rememberNavBackStack(Home)
+    val actions =
+        remember(model) { state.registry.sources.keys.associateWith { model.actions(it) } }
+    val grants = mutableMapOf<String, () -> Unit>()
+    for (source in state.sources) {
+        val id = source.state.source.id
+        grants[id] = key(id) { source.rememberGrant(actions.getValue(id)) }
+    }
     val scope = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     var snack by remember { mutableStateOf<Int?>(null) }
@@ -126,8 +136,37 @@ private fun AppNavigation(
     // 清空后 SQLite 可能复用日志编号，旧的正文搜索结果随之失效。
     var logGeneration by rememberSaveable { mutableIntStateOf(0) }
     var saving by remember { mutableStateOf(false) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val types = state.registry.channels.values
     val configure: (String?) -> Unit = { id ->
-        if (stack.lastOrNull() !is Channel) stack.add(Channel(id))
+        val type =
+            if (id == null) types.singleOrNull()?.id
+            else state.routes.find { it.id == id }?.channelType
+        if (stack.lastOrNull() !is Channel) {
+            if (type != null) stack.add(Channel(id, type)) else if (id == null) choosing = true
+        }
+    }
+    if (choosing) {
+        AppDialog(
+            stringResource(CoreR.string.add_target),
+            stringResource(dev.rin.simhato.core.R.string.cancel),
+            { choosing = false },
+            null,
+        ) {
+            types.forEachIndexed { index, channel ->
+                SettingRow(
+                    stringResource(channel.title),
+                    stringResource(R.string.open_setup),
+                    index,
+                    types.size,
+                    channel.icon,
+                    {
+                        choosing = false
+                        stack.add(Channel(null, channel.id))
+                    },
+                )
+            }
+        }
     }
     val back: () -> Unit = {
         if (!saving && stack.size > 1) {
@@ -179,39 +218,41 @@ private fun AppNavigation(
                                 state,
                                 settings = { navigate(Home, Preferences) },
                                 configure = configure,
-                                grant = { request(true) },
-                                paths = { navigate(Home, ForwardPaths) },
+                                grant = { grants.getValue(it)() },
+                                paths = { navigate(Home, ForwardPaths(it)) },
                                 enable = model::setEnabled,
+                                accept = { model.accept(it, true, true) },
                             )
                         }
                     }
-                    entry<ForwardPaths> {
-                        ForwardPathsScreen(
-                            state,
-                            back = { backFrom(ForwardPaths) },
-                            openRule = { id ->
-                                navigate(ForwardPaths, if (id == null) Rules else EditRule(id))
-                            },
-                            configure = configure,
-                        )
+                    entry<ForwardPaths> { key ->
+                        state
+                            .source(key.sourceId)
+                            .Paths(
+                                back = { backFrom(key) },
+                                edit = { id ->
+                                    navigate(
+                                        key,
+                                        if (id == null) Rules(key.sourceId)
+                                        else EditRule(key.sourceId, id),
+                                    )
+                                },
+                                configure = configure,
+                            )
                     }
                     entry<Preferences> {
                         SettingsScreen(
                             state,
-                            channelName = availableChannels.first().title,
                             back = { backFrom(Preferences) },
                             configure = configure,
-                            openRules = { navigate(Preferences, Rules) },
+                            openRules = { navigate(Preferences, Rules(it)) },
                             openTemplates = { navigate(Preferences, Templates) },
                             toggleChannel = model::toggleChannel,
-                            toggleSender = model::toggleSender,
-                            setReceiverDisplay = model::setReceiverDisplay,
+                            setSource = { id, active -> model.accept(id, active, false) },
                             setNoticeMode = model::setNoticeMode,
                             requestNotices = requestNotices,
-                            requestSms = { request(true) },
-                            requestPhone = { request(false) },
-                            recordReceiver = model::recordReceiver,
-                            refreshPermissions = model::refresh,
+                            grants = grants,
+                            actions = actions,
                             deleteLogs = {
                                 scope.launch {
                                     if (model.deleteLogs()) {
@@ -228,7 +269,7 @@ private fun AppNavigation(
                     entry<Channel> { key ->
                         val draft by
                             produceState<ChannelDraft?>(null, key) {
-                                value = model.editChannel(key.id)
+                                value = model.editChannel(key.id, key.type)
                             }
                         draft?.let {
                             ChannelEditor(
@@ -276,26 +317,33 @@ private fun AppNavigation(
                             )
                         }
                     }
-                    entry<Rules> {
-                        RulesScreen(
-                            state,
-                            back = { backFrom(Rules) },
-                            edit = { id -> navigate(Rules, EditRule(id)) },
-                            toggle = model::toggleRule,
-                        )
+                    entry<Rules> { key ->
+                        state
+                            .source(key.sourceId)
+                            .Rules(
+                                back = { backFrom(key) },
+                                edit = { id -> navigate(key, EditRule(key.sourceId, id)) },
+                                toggle = { id -> model.toggleRule(key.sourceId, id) },
+                            )
                     }
                     entry<EditRule> { key ->
-                        val draft = remember(key) { model.editRule(key.id, state) }
-                        RuleEditor(
-                            draft,
-                            state,
+                        val ui = state.source(key.sourceId)
+                        val form = remember(key) { model.editRule(key.id, ui) }
+                        form.Content(
+                            ui,
                             back = { backFrom(key) },
                             save = { rule ->
+                                require(
+                                    rule.source.id == key.sourceId &&
+                                        (key.id == null || rule.id == key.id),
+                                )
                                 commit(key, R.string.rule_saved) { model.save(rule) }
                             },
                             delete = {
                                 key.id?.let { id ->
-                                    commit(key, R.string.rule_deleted) { model.deleteRule(id) }
+                                    commit(key, R.string.rule_deleted) {
+                                        model.deleteRule(key.sourceId, id)
+                                    }
                                 }
                             },
                         )

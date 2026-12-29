@@ -14,12 +14,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.forward.SetupGuide
 import dev.rin.simhato.ui.*
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
 
 @Composable
-internal fun GuideSheet(close: () -> Unit) {
+internal fun GuideSheet(guides: List<SetupGuide>, close: () -> Unit) {
     InfoSheet(R.string.guide_title, R.string.guide_intro, close) {
         GuideStep(
             "1",
@@ -27,18 +28,17 @@ internal fun GuideSheet(close: () -> Unit) {
             R.string.guide_background_hint,
             R.string.guide_background_path,
         )
-        GuideStep(
-            "2",
-            R.string.guide_service,
-            R.string.guide_service_hint,
-            R.string.guide_service_path,
-        )
-        Text(
-            stringResource(R.string.guide_protection),
-            Modifier.padding(top = 16.dp),
-            style = Type.shortText,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        guides.forEachIndexed { index, guide ->
+            GuideStep((index + 2).toString(), guide.title, guide.description, guide.path)
+            guide.note?.let { note ->
+                Text(
+                    stringResource(note),
+                    Modifier.padding(top = 16.dp),
+                    style = Type.shortText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

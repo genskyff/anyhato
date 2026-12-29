@@ -6,9 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
 import android.provider.Settings
-import android.telephony.SubscriptionManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
@@ -22,28 +20,9 @@ import dev.rin.simhato.viewmodel.HomeState
 import dev.rin.simhato.viewmodel.HomeViewModel
 
 @Composable
-internal fun permissions(
-    activity: ComponentActivity,
-    state: HomeState,
-    model: HomeViewModel,
-): (Boolean) -> Unit {
-    val sms = rememberLauncherForActivityResult(RequestPermission()) { model.asked(true) }
-    val phone = rememberLauncherForActivityResult(RequestPermission()) { model.asked(false) }
-
-    LifecycleResumeEffect(state.access.phone) {
+internal fun ObserveClock(activity: ComponentActivity, model: HomeViewModel) {
+    LifecycleResumeEffect(model) {
         model.refresh()
-        val manager =
-            if (
-                activity.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) ==
-                    PackageManager.PERMISSION_GRANTED
-            )
-                activity.getSystemService(SubscriptionManager::class.java)
-            else null
-        val listener =
-            object : SubscriptionManager.OnSubscriptionsChangedListener() {
-                override fun onSubscriptionsChanged() = model.refresh()
-            }
-        manager?.addOnSubscriptionsChangedListener(activity.mainExecutor, listener)
         val calendar =
             object : BroadcastReceiver() {
                 override fun onReceive(context: Context, intent: Intent) = model.refresh()
@@ -55,20 +34,7 @@ internal fun permissions(
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
         activity.registerReceiver(calendar, changes, Context.RECEIVER_NOT_EXPORTED)
-        onPauseOrDispose {
-            activity.unregisterReceiver(calendar)
-            manager?.removeOnSubscriptionsChangedListener(listener)
-        }
-    }
-    return { askSms ->
-        val permission =
-            if (askSms) Manifest.permission.RECEIVE_SMS else Manifest.permission.READ_PHONE_STATE
-        val asked = if (askSms) state.askedSms else state.askedPhone
-        if (asked && !activity.shouldShowRequestPermissionRationale(permission)) {
-            activity.openAppSettings()
-        } else {
-            (if (askSms) sms else phone).launch(permission)
-        }
+        onPauseOrDispose { activity.unregisterReceiver(calendar) }
     }
 }
 

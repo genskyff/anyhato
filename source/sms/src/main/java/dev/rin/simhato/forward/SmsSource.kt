@@ -1,7 +1,9 @@
 package dev.rin.simhato.forward
 
+import android.Manifest
 import android.content.Context
 import dev.rin.simhato.source.sms.R
+import dev.rin.simhato.viewmodel.SmsUi
 import java.time.ZoneId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -12,6 +14,53 @@ import kotlinx.serialization.modules.subclass
 object SmsSource : Source {
     override val id = "sms"
     override val title = R.string.sms_source
+    override val icon = R.drawable.ic_sms
+    override val defaultProfile = SmsProfile()
+    override val guide =
+        SetupGuide(
+            R.string.guide_service,
+            R.string.guide_service_hint,
+            R.string.guide_service_path,
+            R.string.guide_protection,
+        )
+    override val permissions =
+        listOf(
+            PermissionUse(Manifest.permission.RECEIVE_SMS, R.string.sms, R.string.sms_hint),
+            PermissionUse(
+                Manifest.permission.READ_PHONE_STATE,
+                R.string.phone,
+                R.string.phone_hint,
+                PermissionKind.OPTIONAL,
+            ),
+            PermissionUse(
+                Manifest.permission.READ_PHONE_NUMBERS,
+                R.string.read_numbers,
+                R.string.read_numbers_hint,
+                PermissionKind.OPTIONAL,
+            ),
+            PermissionUse(
+                Manifest.permission.READ_SMS,
+                R.string.search_inbox,
+                R.string.search_inbox_hint,
+                PermissionKind.OPTIONAL,
+            ),
+        )
+
+    override fun backgroundSummary(context: Context, state: SourceState): ForwardingSummary {
+        val routing = Routing(state.routes, state.rules.map { it as Rule })
+        val access = context.access()
+        val needsCards =
+            state.agreed &&
+                state.enabled &&
+                access.sms &&
+                access.phone &&
+                routing.activeRules.any { it.slots.isNotEmpty() || it.subscriptions.isNotEmpty() }
+        val cards = if (needsCards) context.subscriptions().map { it.sim } else emptyList()
+        return routing.summary(access, state.agreed, state.enabled, cards)
+    }
+
+    override fun ui(context: Context, state: SourceState) = SmsUi.load(context, state)
+
     override val sendAllWithoutRules = true
     override val variables: List<TemplateVariable> = SmsVariable.entries
     override val examples = listOf(R.string.sample_sms, R.string.sample_local_sms)
@@ -19,6 +68,7 @@ object SmsSource : Source {
     override fun defaultTemplate(text: (Int) -> String) = defaultSmsTemplate(text)
 
     override fun register(builder: SerializersModuleBuilder) {
+        builder.polymorphic(SourceProfile::class) { subclass(SmsProfile::class) }
         builder.polymorphic(LogDetails::class) { subclass(SmsDetails::class) }
         builder.polymorphic(SourceRule::class) {
             subclass(Rule::class)
@@ -49,16 +99,26 @@ data class SmsDetails(
     val smsAt: Long? = null,
     val receiver: String? = null,
     val senderSlot: Int? = null,
-) : LogDetails
+) : LogDetails {
+    override val sourceId
+        get() = SmsSource.id
+}
 
 val Receipt.sms
     get() = details as SmsDetails
 
-class SmsProfile(
-    private val showFullSender: Boolean = false,
-    private val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
-    private val recordReceiver: Boolean = false,
+@Serializable
+@SerialName("sms")
+data class SmsProfile(
+    val showFullSender: Boolean = false,
+    val receiverDisplay: ReceiverDisplay = ReceiverDisplay.HIDDEN,
+    val recordReceiver: Boolean = false,
+    val askedSms: Boolean = false,
+    val askedPhone: Boolean = false,
 ) : SourceProfile {
+    override val sourceId
+        get() = SmsSource.id
+
     override fun preview(example: Int, pattern: String, text: (Int) -> String): List<MessagePart> {
         val local = example == R.string.sample_local_sms
         val now = java.time.Instant.parse("2026-12-27T06:32:06Z").toEpochMilli()

@@ -1,10 +1,14 @@
 package dev.rin.simhato.channel.telegram
 
+import android.Manifest
+import android.content.Context
 import dev.rin.simhato.channel.Channel
 import dev.rin.simhato.channel.ChannelConfig
 import dev.rin.simhato.channel.ChannelForm
 import dev.rin.simhato.forward.Destination
 import dev.rin.simhato.forward.ForwardChannel
+import dev.rin.simhato.forward.PermissionKind
+import dev.rin.simhato.forward.PermissionUse
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.modules.SerializersModuleBuilder
@@ -13,7 +17,16 @@ import kotlinx.serialization.modules.subclass
 
 object Telegram : Channel {
     override val id = "telegram"
-    override val title = "Telegram Bot"
+    override val title = R.string.telegram_title
+    override val permissions =
+        listOf(
+            PermissionUse(
+                Manifest.permission.INTERNET,
+                R.string.network_access,
+                R.string.network_purpose,
+                PermissionKind.AUTOMATIC,
+            ),
+        )
     override val icon = R.drawable.ic_smart_toy
     override val failures = telegramFailures
 
@@ -32,9 +45,9 @@ class TelegramConfig(val token: String, val chatId: String) : ChannelConfig {
         get() = Telegram
 
     override val destination
-        get() = Destination(channel.title, "••••" + chatId.takeLast(4))
+        get() = Destination("Telegram Bot", "••••" + chatId.takeLast(4))
 
-    override fun open(): ForwardChannel = TelegramChannel(this)
+    override fun open(context: Context): ForwardChannel = TelegramChannel(this)
 
     override fun sameTarget(other: ChannelConfig) =
         other is TelegramConfig &&

@@ -27,4 +27,6 @@
     <string name="bot_copy_failed">コピーできませんでした。もう一度お試しください</string>
     <string name="bot_placeholder">Token が未入力です。コピーしたリンクの &lt;token&gt; を自分の Bot Token に置き換えてください</string>
     <string name="bot_sensitive">リンクには Bot Token が含まれます。共有しないでください</string>
+    <string name="network_access">ネットワークへのフルアクセス</string>
+    <string name="network_purpose">Telegram に接続して条件に合うメッセージを送信</string>
 </resources>

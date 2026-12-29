@@ -26,20 +26,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Sim
 import dev.rin.simhato.forward.Status
-import dev.rin.simhato.source.sms.R as SmsR
+import dev.rin.simhato.source.sms.R
 import dev.rin.simhato.ui.SimTag
 import dev.rin.simhato.ui.Symbol
 import dev.rin.simhato.ui.theme.Type
 import dev.rin.simhato.ui.theme.digits
 import dev.rin.simhato.ui.theme.warn
-import dev.rin.simhato.viewmodel.HomeState
+import dev.rin.simhato.viewmodel.SmsUi
 
 @Composable
-internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
+internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val cards = if (state.access.phone) state.cards else emptyList()
     val sources = cards.size.coerceAtLeast(1)
@@ -56,8 +55,8 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
         }
     val measure = rememberTextMeasurer()
     val density = LocalDensity.current
-    val targetsTitle = stringResource(R.string.targets)
-    val emptyLabel = stringResource(R.string.not_configured)
+    val targetsTitle = stringResource(CoreR.string.targets)
+    val emptyLabel = stringResource(CoreR.string.not_configured)
     val preferredWidth =
         remember(state.routes, targetsTitle, emptyLabel, measure, density) {
             with(density) {
@@ -92,7 +91,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
         val width = minOf(maxWidth * .4f, preferredWidth)
         val labelWidth = (maxWidth - width - gap * 2 - 32.dp).coerceAtLeast(0.dp)
         val carriers = cards.map { it.carrierLabel() }
-        val unknown = stringResource(SmsR.string.unknown_sim)
+        val unknown = stringResource(R.string.unknown_sim)
         val stacked =
             remember(cards, carriers, unknown, measure, density, labelWidth) {
                 cards.indices.any { i ->
@@ -108,7 +107,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    stringResource(SmsR.string.sim),
+                    stringResource(R.string.sim),
                     Modifier.weight(1f),
                     style = Type.caption,
                     color = c.onSurfaceVariant,
@@ -135,7 +134,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                             Symbol(R.drawable.ic_sim_card, 20, c.onSurfaceVariant)
                             Text(
                                 if (state.access.phone) stringResource(R.string.no_sim)
-                                else stringResource(SmsR.string.sim_pending),
+                                else stringResource(R.string.sim_pending),
                                 style = Type.body,
                                 color = c.onSurfaceVariant,
                             )
@@ -161,7 +160,7 @@ internal fun ForwardRoute(state: HomeState, paths: () -> Unit) {
                         val target = route?.destination
                         val note =
                             when {
-                                route == null -> stringResource(R.string.not_configured)
+                                route == null -> stringResource(CoreR.string.not_configured)
                                 !route.enabled -> stringResource(CoreR.string.disabled)
                                 connected.none { index in it } ->
                                     stringResource(R.string.disconnected)

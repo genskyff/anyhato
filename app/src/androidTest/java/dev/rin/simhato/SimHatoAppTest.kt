@@ -8,6 +8,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.espresso.Espresso.pressBack
 import dev.rin.simhato.channel.telegram.R as TelegramR
+import dev.rin.simhato.channel.telegram.R as TgR
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.source.sms.R as SmsR
 import org.junit.Assert.assertEquals
@@ -31,11 +32,11 @@ class SimHatoAppTest {
     fun pathOverviewCanOpenSetupAndReturnHome() {
         home()
         compose.onNodeWithText(resource(SmsR.string.sim)).performClick()
-        compose.onNodeWithText(resource(R.string.forward_paths)).assertIsDisplayed()
-        compose.onNodeWithText(resource(R.string.add_target)).performClick()
+        compose.onNodeWithText(resource(SmsR.string.forward_paths)).assertIsDisplayed()
+        compose.onNodeWithText(resource(CoreR.string.add_target)).performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
         pressBack()
-        compose.onNodeWithText(resource(R.string.forward_paths)).assertIsDisplayed()
+        compose.onNodeWithText(resource(SmsR.string.forward_paths)).assertIsDisplayed()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         home()
     }
@@ -43,7 +44,7 @@ class SimHatoAppTest {
     @Test
     fun templatesOpenBeforeTheFirstTargetAndDiscardReturnsToSettings() {
         home()
-        compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
         compose.onNodeWithText(resource(R.string.templates)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.template_add)).performScrollTo().performClick()
         compose.onNodeWithText(resource(SmsR.string.message_body)).performScrollTo().performClick()
@@ -51,7 +52,7 @@ class SimHatoAppTest {
         compose.onNodeWithText(resource(CoreR.string.discard)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.template_builtin)).assertExists()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
-        compose.onNodeWithText(resource(R.string.targets)).assertExists()
+        compose.onNodeWithText(resource(CoreR.string.targets)).assertExists()
     }
 
     @Test
@@ -110,20 +111,20 @@ class SimHatoAppTest {
         fun granted(permission: String) =
             compose.activity.checkSelfPermission(permission) == PERMISSION_GRANTED
         val allowed = permissions.count(::granted)
-        compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
         val sections =
             listOf(
                 R.string.notice_option,
                 R.string.background_setup,
                 R.string.permissions,
-                R.string.sms,
-                R.string.optional_permission,
-                R.string.phone,
-                R.string.read_numbers,
-                R.string.search_inbox,
+                SmsR.string.sms,
+                CoreR.string.optional_permission,
+                SmsR.string.phone,
+                SmsR.string.read_numbers,
+                SmsR.string.search_inbox,
                 R.string.notice_permission,
                 R.string.data_management,
-                R.string.record_receiver,
+                SmsR.string.record_receiver,
             )
         for (id in sections) {
             compose.onNodeWithText(resource(id)).performScrollTo().assertIsDisplayed()
@@ -135,23 +136,23 @@ class SimHatoAppTest {
         val mode = resource(R.string.notice_with_icon)
         val subtitle =
             if (granted(Manifest.permission.POST_NOTIFICATIONS)) mode
-            else resource(R.string.inactive_option, mode)
+            else resource(CoreR.string.inactive_option, mode)
         compose
             .onNode(hasText(resource(R.string.notice_option)) and hasText(subtitle))
             .assertExists()
         val phone = granted(Manifest.permission.READ_PHONE_STATE)
         val numbers = granted(Manifest.permission.READ_PHONE_NUMBERS)
-        val record = compose.onNodeWithContentDescription(resource(R.string.record_receiver))
+        val record = compose.onNodeWithContentDescription(resource(SmsR.string.record_receiver))
         record.assertIsEnabled().assertIsOff()
         val locked = if (!phone && !numbers) 1 else 0
-        compose.onAllNodesWithText(resource(R.string.not_granted)).assertCountEquals(locked)
-        compose.onAllNodesWithText(resource(R.string.granted)).assertCountEquals(allowed)
+        compose.onAllNodesWithText(resource(SmsR.string.not_granted)).assertCountEquals(locked)
+        compose.onAllNodesWithText(resource(CoreR.string.granted)).assertCountEquals(allowed)
         compose
-            .onAllNodesWithText(resource(R.string.allow))
+            .onAllNodesWithText(resource(CoreR.string.allow))
             .assertCountEquals(permissions.size - allowed - locked)
         compose.onNodeWithText(resource(R.string.all_permissions)).performScrollTo().performClick()
         compose
-            .onNodeWithText(resource(R.string.network_purpose))
+            .onNodeWithText(resource(TgR.string.network_purpose))
             .performScrollTo()
             .assertIsDisplayed()
         compose
@@ -169,7 +170,7 @@ class SimHatoAppTest {
         val original = manager.applicationLocales
         val previous = activity.resources.configuration.locales[0].language
         val (button, language) = if (previous == "en") "日本語" to "ja" else "English" to "en"
-        compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
         try {
             val choice = compose.onNode(hasText(button) and isSelectable())
             choice.performScrollTo().performClick()
@@ -178,7 +179,7 @@ class SimHatoAppTest {
             }
             compose.waitForIdle()
             assertSame(activity, compose.activity)
-            compose.onNodeWithText(resource(R.string.settings)).assertIsDisplayed()
+            compose.onNodeWithText(resource(CoreR.string.settings)).assertIsDisplayed()
             choice.assertIsSelected()
         } finally {
             manager.applicationLocales = original
@@ -191,7 +192,7 @@ class SimHatoAppTest {
     @Test
     fun settingsCanReturnFromConfigurationAndSurviveRecreation() {
         home()
-        compose.onNodeWithContentDescription(resource(R.string.settings)).performClick()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
         compose.onNodeWithText(resource(R.string.permissions)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Telegram Bot").performScrollTo().performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()

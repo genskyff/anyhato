@@ -3,16 +3,20 @@ package dev.rin.simhato.data
 import dev.rin.simhato.channel.SavedChannel
 import dev.rin.simhato.channel.telegram.TelegramConfig
 import dev.rin.simhato.forward.*
-import dev.rin.simhato.forward.settingsJson
 import org.junit.Assert.*
 import org.junit.Test
 
 class SettingsTest {
+    private val settingsJson = installed.json
+    private val Settings.profile
+        get() = profile(SmsSource) as SmsProfile
+
     private val config = TelegramConfig("123456789:" + "A".repeat(35), "123454821")
     private val other = TelegramConfig("123456780:" + "B".repeat(35), config.chatId)
     private val a = SavedChannel("a", "个人", config)
     private val b = SavedChannel("b", "备用", other)
-    private val ready = Settings(channels = listOf(a, b), agreed = true, enabled = true)
+    private val ready =
+        Settings(channels = listOf(a, b), acceptedSources = setOf(SmsSource.id), enabled = true)
     private val sms = IncomingSms("海雀快递", Sim(1, "测试"), 111L, "包裹已到")
 
     @Test
@@ -23,9 +27,9 @@ class SettingsTest {
         val migrated = decodeSettings(legacy) { writes++ }
         val again = decodeSettings(settingsJson.encodeToString(migrated)) { writes++ }
         assertEquals(1, writes)
-        assertTrue(again.askedPhone && again.agreed && again.enabled)
-        assertFalse(again.showFullSender)
-        assertEquals(ReceiverDisplay.HIDDEN, again.receiverDisplay)
+        assertTrue(again.profile.askedPhone && again.agreed && again.enabled)
+        assertFalse(again.profile.showFullSender)
+        assertEquals(ReceiverDisplay.HIDDEN, again.profile.receiverDisplay)
         assertTrue(again.showStatus)
         assertTrue(again.showStatusIcon)
         assertFalse(again.askedNotifications)
@@ -38,7 +42,10 @@ class SettingsTest {
     fun untypedRulesFromTheOriginalAppKeepTheirIdsAndRestrictions() {
         val old =
             """{"channels":[{"id":"a","name":"Home","config":{"type":"telegram","token":"${config.token}","chatId":"${config.chatId}"}}],"rules":[{"id":"r","name":"SIM 1","targets":["a"],"slots":[1]}],"agreed":true,"enabled":true}"""
-        val current = decodeSettings(old) { error("no rewrite required") }
+        var migrations = 0
+        val current = decodeSettings(old) { migrations++ }
+        assertEquals(1, migrations)
+        assertEquals(setOf(SmsSource.id), current.acceptedSources)
         assertEquals(Rule("r", "SIM 1", setOf("a"), setOf(1)), current.rules.single())
         assertEquals("a", current.targetsFor(sms).single().id)
         assertTrue(current.targetsFor(IncomingSms("Test", Sim(2, ""), 0, "Text")).isEmpty())
@@ -80,7 +87,7 @@ class SettingsTest {
         )
         assertNull(ready.channelProblem(b))
         assertEquals(2, ready.targetsFor(sms).size)
-        assertTrue(ready.copy(agreed = false).targetsFor(sms).isEmpty())
+        assertTrue(ready.copy(acceptedSources = emptySet()).targetsFor(sms).isEmpty())
         assertTrue(ready.copy(enabled = false).targetsFor(sms).isEmpty())
         assertFalse(ready.removeChannel("a").removeChannel("b").enabled)
     }
@@ -95,8 +102,13 @@ class SettingsTest {
                 .save(a.copy(enabled = false))
                 .save(rule)
                 .copy(
-                    showFullSender = true,
-                    receiverDisplay = ReceiverDisplay.MASKED,
+                    profiles =
+                        listOf(
+                            SmsProfile(
+                                showFullSender = true,
+                                receiverDisplay = ReceiverDisplay.MASKED,
+                            ),
+                        ),
                     showStatus = false,
                     showStatusIcon = false,
                     askedNotifications = true,
@@ -105,9 +117,9 @@ class SettingsTest {
         assertTrue(encoded.contains("\"LAST_FOUR\""))
         val restored = decodeSettings(encoded) { error("unexpected migration") }
         assertEquals(rule, restored.rules.single())
-        assertTrue(restored.showFullSender)
-        assertEquals(ReceiverDisplay.MASKED, restored.receiverDisplay)
-        assertFalse(restored.recordReceiver)
+        assertTrue(restored.profile.showFullSender)
+        assertEquals(ReceiverDisplay.MASKED, restored.profile.receiverDisplay)
+        assertFalse(restored.profile.recordReceiver)
         assertFalse(restored.showStatus)
         assertFalse(restored.showStatusIcon)
         assertTrue(restored.askedNotifications)
@@ -128,7 +140,7 @@ class SettingsTest {
         val migrated = decodeSettings(source) { writes++ }
         val again = decodeSettings(settingsJson.encodeToString(migrated)) { writes++ }
         assertEquals(1, writes)
-        assertFalse(again.recordReceiver)
+        assertFalse(again.profile.recordReceiver)
         return again
     }
 
@@ -171,12 +183,12 @@ class SettingsTest {
     @Test
     fun subscriptionChoicesAndReceiverOptInRoundTrip() {
         val rule = Rule("r", "家庭", setOf("b"), subscriptions = mapOf(10 to "A", 20 to "B"))
-        val state = ready.save(rule).copy(recordReceiver = true)
+        val state = ready.save(rule).copy(profiles = listOf(SmsProfile(recordReceiver = true)))
         val current =
             decodeSettings(settingsJson.encodeToString(state)) { error("already migrated") }
         assertEquals(rule, current.rules.single())
-        assertTrue(current.recordReceiver)
-        assertEquals(ReceiverDisplay.HIDDEN, current.receiverDisplay)
+        assertTrue(current.profile.recordReceiver)
+        assertEquals(ReceiverDisplay.HIDDEN, current.profile.receiverDisplay)
         assertTrue(current.targetsFor(sms).isEmpty())
         assertEquals(
             listOf(b.id),

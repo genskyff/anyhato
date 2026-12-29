@@ -3,9 +3,9 @@ package dev.rin.simhato.ui.screens
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.core.content.edit
-import dev.rin.simhato.R
 import dev.rin.simhato.forward.LogEntry
 import dev.rin.simhato.forward.sms
+import dev.rin.simhato.source.sms.R
 import java.io.Serializable
 import java.time.Instant
 import java.time.LocalDate

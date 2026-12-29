@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.rin.simhato.R
+import dev.rin.simhato.core.R as CoreR
+import dev.rin.simhato.forward.ForwardingSummary
 import dev.rin.simhato.forward.Status
 import dev.rin.simhato.ui.Action
 import dev.rin.simhato.ui.Symbol
@@ -22,18 +24,23 @@ import dev.rin.simhato.ui.theme.warnContainer
 import dev.rin.simhato.viewmodel.HomeState
 
 @Composable
-internal fun StatusPanel(state: HomeState, toggle: () -> Unit, grant: () -> Unit) {
+internal fun StatusPanel(
+    state: HomeState,
+    summary: ForwardingSummary,
+    toggle: () -> Unit,
+    grant: () -> Unit,
+) {
     val c = MaterialTheme.colorScheme
-    val status = state.status
+    val status = summary.status
     val interrupted = status == Status.INTERRUPTED
     val running = status == Status.RUNNING
-    val title = stringResource(state.summary.title)
-    val subtitle = stringResource(state.summary.detail)
+    val title = stringResource(summary.title)
+    val subtitle = stringResource(summary.detail)
     val icon =
         when (status) {
-            Status.SETUP -> R.drawable.ic_tune
+            Status.SETUP -> CoreR.drawable.ic_tune
             Status.GRANT -> R.drawable.ic_shield_lock
-            Status.RUNNING -> R.drawable.ic_check_circle_fill
+            Status.RUNNING -> CoreR.drawable.ic_check_circle_fill
             Status.STOPPED -> R.drawable.ic_pause_circle
             Status.INTERRUPTED -> R.drawable.ic_warning_fill
         }
@@ -77,9 +84,14 @@ internal fun StatusPanel(state: HomeState, toggle: () -> Unit, grant: () -> Unit
                 toggle,
             )
         }
-        if (interrupted || (status == Status.STOPPED && !state.access.sms)) {
+        if (
+            interrupted ||
+                (status == Status.STOPPED &&
+                    state.agreed &&
+                    state.sources.none { it.state.agreed && it.state.granted })
+        ) {
             Action(
-                stringResource(R.string.allow),
+                stringResource(CoreR.string.allow),
                 grant,
                 Modifier.align(Alignment.End).padding(top = 12.dp),
                 if (interrupted) onWarnContainer else warnContainer,

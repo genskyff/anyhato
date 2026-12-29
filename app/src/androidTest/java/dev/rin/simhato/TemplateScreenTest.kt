@@ -136,7 +136,15 @@ class TemplateScreenTest {
 
     @Test
     fun targetPickerCommitsOnlyConfirmedChoiceAndCanResetToBuiltIn() {
-        val draft = ChannelDraft(target.id, settings)
+        val draft =
+            ChannelDraft(
+                target.id,
+                target.config.channel.id,
+                settings,
+                dev.rin.simhato.forward.installed,
+            ) {
+                resource(it)
+            }
         var saved: SavedChannel? = null
         compose.setContent {
             AppTheme { Surface { ChannelEditor(draft, {}, { saved = it }, {}) } }

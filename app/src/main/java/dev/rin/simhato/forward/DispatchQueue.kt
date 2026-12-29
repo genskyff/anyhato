@@ -52,7 +52,9 @@ internal class DispatchQueue(private val app: SimHato) {
         pending[id] = work
         val info =
             JobInfo.Builder(id, ComponentName(app, SendJob::class.java))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .apply {
+                    if (delivery.requiresNetwork) setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                }
                 .setExpedited(true)
                 .build()
         val queued =

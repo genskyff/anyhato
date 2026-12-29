@@ -5,7 +5,6 @@ import androidx.compose.ui.res.stringResource
 import dev.rin.simhato.R
 import dev.rin.simhato.core.R as CoreR
 import dev.rin.simhato.forward.Source
-import dev.rin.simhato.forward.sources
 import dev.rin.simhato.ui.EditorPage
 import dev.rin.simhato.ui.Hint
 import dev.rin.simhato.ui.SectionLabel
@@ -18,7 +17,7 @@ internal fun TemplatesScreen(
     open: (Source, String?, Boolean) -> Unit,
 ) {
     EditorPage(stringResource(R.string.templates), back) {
-        for (source in sources.keys) {
+        for (source in state.registry.sources.values) {
             SectionLabel(stringResource(source.title), stringResource(R.string.template_add)) {
                 open(source, null, false)
             }
@@ -35,7 +34,7 @@ internal fun TemplatesScreen(
                         else stringResource(R.string.template_usage, names),
                     index = index,
                     size = templates.size + 1,
-                    icon = R.drawable.ic_sms,
+                    icon = source.icon,
                     click = { open(source, template?.id, template == null) },
                 )
             }
