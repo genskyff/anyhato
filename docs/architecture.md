@@ -2,16 +2,19 @@
 
 ## Local development
 
-Use Android Studio’s JBR 25, Android SDK Platform 37.1, and Build Tools 36.0.0. AnyHato requires Android 15 (API 35) or later and targets API 37. The project uses mise for environment variables and the Gradle Wrapper for builds.
+Use Android Studio’s JBR 25, Android SDK Platform 37.1, and Build Tools 36.0.0. AnyHato requires Android 15 (API 35) or later and targets API 37.
+
+Run the Gradle Wrapper from the repository root. On Windows, use `.\gradlew.bat` in place of `./gradlew`. The optional [mise configuration](../mise.toml) provides environment variables and task shortcuts.
 
 ```shell
-mise run check
-mise x -- adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew check :build-logic:check :app:assembleDebug
 ```
+
+Use `./gradlew :app:installDebug` to install AnyHato Dev. For device tests, connect only a clean emulator and run `./gradlew :app:connectedDebugAndroidTest`.
 
 AnyHato Dev (`dev.binwalker.anyhato.debug`) and AnyHato (`dev.binwalker.anyhato`) can coexist. Each has its own data and permissions. To prevent duplicate deliveries, the debug app stops handling SMS whenever the release app has permission to receive it, even if forwarding is paused there.
 
-For device tests, connect only a clean emulator and run `mise run test-device`. After dependency updates, run `mise run deps-lock` and review the lockfiles and `gradle/verification-metadata.xml`. When upgrading the Android Gradle plugin, check the AAPT2 artifacts for both Windows and Linux.
+After dependency updates, regenerate and review the lockfiles and `gradle/verification-metadata.xml`. When upgrading the Android Gradle plugin, check the AAPT2 artifacts for both Windows and Linux.
 
 ## Modules
 
