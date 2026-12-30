@@ -319,7 +319,7 @@ class ModuleIntegrationTest {
             listeners(1)
             assertTrue(controls.current().running)
             FakeSource.events.emit("test")
-            withTimeout(9000) { other.history.changes.first { it > 0 } }
+            withTimeout(9000) { other.history.changes.first { it.version > 0 } }
             assertEquals("out" to "test", FakeChannel.sent.single())
             assertEquals(
                 FakeDetails("test"),

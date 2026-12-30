@@ -19,12 +19,16 @@ import java.time.DateTimeException
 import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.PolymorphicSerializer
 
 internal data class HistorySnapshot(val entries: List<LogEntry>, val incomplete: Boolean)
 
+private val emptyHistory = HistorySnapshot(emptyList(), false)
 private val detailsSerializer = PolymorphicSerializer(LogDetails::class)
+private val newestFirst =
+    compareByDescending<LogEntry> { it.receipt.receivedAt }.thenByDescending { it.id }
 
 internal class DeliveryHistory(
     context: Context,
@@ -32,7 +36,9 @@ internal class DeliveryHistory(
     private val registry: Registry,
     private val onError: () -> Unit,
 ) : SQLiteOpenHelper(context, path, null, 5), DeliveryLog {
-    private val revision = MutableStateFlow(0L)
+    data class Change(val version: Long, val completedId: Long? = null)
+
+    private val revision = MutableStateFlow(Change(0))
     val changes = revision.asStateFlow()
 
     private inline fun <T> attempt(action: () -> T): T? =
@@ -77,44 +83,71 @@ internal class DeliveryHistory(
                     "id = ? AND finished IS NULL",
                     arrayOf(id.toString()),
                 )
-            if (changed > 0) revision.update { it + 1 }
+            if (changed > 0) revision.update { Change(it.version + 1, id) }
         }
     }
 
     fun deleteLogs() {
         // 保留发送中的记录，供投递任务写回结果
         if (writableDatabase.delete("delivery", "finished IS NOT NULL", null) > 0)
-            revision.update { it + 1 }
+            revision.update { Change(it.version + 1) }
     }
 
-    fun snapshot(): HistorySnapshot =
-        attempt {
-            readableDatabase
-                .rawQuery(
-                    """SELECT id, metadata, received, channel, target, finished, reason, channel_id, zone, started
-        FROM delivery WHERE finished IS NOT NULL ORDER BY received DESC, id DESC""",
-                    null,
-                )
-                .use { rows ->
-                    val entries = buildList {
-                        while (rows.moveToNext()) {
-                            // 单条记录解析失败不能阻断其余日志
-                            val entry =
-                                try {
-                                    rows.entry()
-                                } catch (_: IllegalArgumentException) {
-                                    continue
-                                } catch (_: DateTimeException) {
-                                    continue
-                                }
-                            add(entry)
-                        }
+    val snapshots = flow {
+        var version = -1L
+        var current = emptyHistory
+        changes.collect { change ->
+            val id = change.completedId
+            // 清空、重新订阅或多次写入合并时，全量同步，避免丢失记录或复用旧编号
+            current =
+                if (id == null || current.entries.isEmpty() || change.version != version + 1)
+                    snapshot()
+                else current.withCompleted(id) ?: emptyHistory
+            version = change.version
+            emit(current)
+        }
+    }
+
+    private fun HistorySnapshot.withCompleted(id: Long): HistorySnapshot? {
+        val result = query(id) ?: return null
+        val entry =
+            result.entries.singleOrNull()
+                ?: return copy(incomplete = incomplete || result.incomplete)
+        val index = entries.binarySearch(entry, newestFirst)
+        if (index >= 0) return this
+        return copy(entries = entries.toMutableList().apply { add(index.inv(), entry) })
+    }
+
+    fun snapshot(): HistorySnapshot = query(null) ?: emptyHistory
+
+    private fun query(id: Long?): HistorySnapshot? = attempt {
+        val filter = if (id == null) "ORDER BY received DESC, id DESC" else "AND id = ?"
+        readableDatabase
+            .rawQuery(
+                """SELECT id, metadata, received, channel, target, finished, reason, channel_id, zone, started
+        FROM delivery WHERE finished IS NOT NULL $filter""",
+                id?.let { arrayOf(it.toString()) },
+            )
+            .use { rows ->
+                val entries = buildList {
+                    while (rows.moveToNext()) {
+                        // 单条记录解析失败不能阻断其余日志
+                        val entry =
+                            try {
+                                rows.entry()
+                            } catch (_: IllegalArgumentException) {
+                                continue
+                            } catch (_: DateTimeException) {
+                                continue
+                            }
+                        add(entry)
                     }
-                    val incomplete = entries.size != rows.count
-                    if (incomplete) onError()
-                    HistorySnapshot(entries, incomplete)
                 }
-        } ?: HistorySnapshot(emptyList(), false)
+                val incomplete = entries.size != rows.count
+                if (incomplete) onError()
+                HistorySnapshot(entries, incomplete)
+            }
+    }
 
     private fun Cursor.entry(): LogEntry {
         val receipt =

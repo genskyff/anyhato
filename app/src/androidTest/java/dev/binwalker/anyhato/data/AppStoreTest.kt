@@ -28,10 +28,12 @@ import dev.binwalker.anyhato.testRoute
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -217,6 +219,48 @@ class AppStoreTest {
     }
 
     @Test
+    fun liveHistoryHandlesOutOfOrderCompletionBurstsAndReusedIds() = runBlocking {
+        val context = smsContext()
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val store = AppStore(context, root)
+        val history = store.history
+        val receipt =
+            Receipt(SmsDetails("A", Sim(1, "Test")), 100L, Destination("Test", "••••1234"), "id")
+        val snapshots = history.snapshots.produceIn(this)
+        try {
+            withTimeout(5000) {
+                assertTrue(snapshots.receive().entries.isEmpty())
+                val (a, b, c) =
+                    checkNotNull(
+                        history.begin(listOf(receipt, receipt, receipt.copy(receivedAt = 90))),
+                    )
+                history.finish(b, 110, null)
+                val first = snapshots.receive().entries.single()
+                assertEquals(b, first.id)
+                history.finish(c, 120, Failure.Timeout)
+                val second = snapshots.receive().entries
+                assertEquals(listOf(b, c), second.map { it.id })
+                assertSame(first, second.first())
+                history.finish(a, 130, null)
+                assertEquals(listOf(b, a, c), snapshots.receive().entries.map { it.id })
+                history.deleteLogs()
+                val ids =
+                    checkNotNull(history.begin(listOf(receipt.copy(receivedAt = 200), receipt)))
+                assertEquals(a, ids.first())
+                ids.forEach { history.finish(it, 210, Failure.Timeout) }
+                var latest = snapshots.receive()
+                while (latest.entries.size != 2) latest = snapshots.receive()
+                assertEquals(history.snapshot(), latest)
+                assertEquals(200L, latest.entries.first().receipt.receivedAt)
+            }
+        } finally {
+            snapshots.cancel()
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun historyHidesPendingAndRecoversItOnlyOnNextProcessOpen() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
@@ -245,7 +289,7 @@ class AppStoreTest {
             assertTrue(store.history.snapshot().entries.isEmpty())
             store.history.finish(a, 145L, null, 110L)
             val finishedVersion = store.history.changes.value
-            assertTrue(finishedVersion > historyVersion)
+            assertTrue(finishedVersion.version > historyVersion.version)
             store.history.finish(a, 150L, Failure.Timeout)
             assertEquals(finishedVersion, store.history.changes.value)
             assertEquals(settingsVersion, store.settingsChanges.value)
@@ -268,7 +312,7 @@ class AppStoreTest {
             val pending = checkNotNull(next.history.begin(listOf(receipt))).single()
             val version = next.history.changes.value
             next.history.deleteLogs()
-            assertTrue(next.history.changes.value > version)
+            assertTrue(next.history.changes.value.version > version.version)
             assertTrue(next.history.snapshot().entries.isEmpty())
             next.history.finish(pending, 200L, null)
             assertEquals(
