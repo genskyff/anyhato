@@ -83,6 +83,14 @@ class SystemControlsTest {
     }
 
     @Test
+    fun simAndGenericRouteHintsSurviveResourceMerging() {
+        assertNotEquals(
+            app.getString(dev.binwalker.anyhato.core.R.string.no_routes),
+            app.getString(dev.binwalker.anyhato.source.sms.R.string.sim_no_routes),
+        )
+    }
+
+    @Test
     fun languageCoversBrandStatusAndOutgoingLabelsWithoutTranslatingText() {
         val sim = Sim(1, "Test")
         val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "原文 SMS")

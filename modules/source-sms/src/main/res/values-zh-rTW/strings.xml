@@ -1,5 +1,5 @@
 <resources>
-    <string name="no_routes">目前的接收卡無可用的轉傳目標</string>
+    <string name="sim_no_routes">目前的接收卡無可用的轉傳目標</string>
     <string name="need_phone">指定 SIM 卡須允許讀取手機狀態和身分</string>
     <string name="sim_pending">未授權辨識接收卡</string>
     <string name="slot_unverified">僅在系統提供卡槽資訊時比對</string>

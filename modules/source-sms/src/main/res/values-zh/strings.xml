@@ -1,5 +1,5 @@
 <resources>
-    <string name="no_routes">当前接收卡无可用转发目标</string>
+    <string name="sim_no_routes">当前接收卡无可用转发目标</string>
     <string name="need_phone">指定 SIM 需允许读取手机状态和身份</string>
     <string name="sim_pending">未授权识别接收卡</string>
     <string name="slot_unverified">仅在系统提供卡槽信息时匹配</string>

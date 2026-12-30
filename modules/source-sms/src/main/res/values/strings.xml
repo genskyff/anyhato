@@ -1,5 +1,5 @@
 <resources>
-    <string name="no_routes">No destinations for these SIMs</string>
+    <string name="sim_no_routes">No destinations for these SIMs</string>
     <string name="need_phone">Allow phone status access to select a SIM</string>
     <string name="sim_pending">SIM access off</string>
     <string name="slot_unverified">Only matches a known slot</string>

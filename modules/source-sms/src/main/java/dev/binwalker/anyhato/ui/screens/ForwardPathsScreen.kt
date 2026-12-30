@@ -197,7 +197,7 @@ internal fun ForwardPathsScreen(
                             state.routing.activeRules.isNotEmpty() &&
                                 state.routing.activeRules.all { it.waiting(cards) } ->
                                 R.string.waiting_card
-                            paths.isEmpty() -> R.string.no_routes
+                            paths.isEmpty() -> R.string.sim_no_routes
                             !running -> R.string.paths_paused
                             state.routing.activeRules.isEmpty() -> R.string.rules_default
                             else -> R.string.rules_active
