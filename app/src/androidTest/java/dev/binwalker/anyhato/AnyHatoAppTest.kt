@@ -7,6 +7,7 @@ import android.content.pm.PackageManager.PERMISSION_GRANTED
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.input.ImeAction
+import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import dev.binwalker.anyhato.channel.telegram.R as TelegramR
 import dev.binwalker.anyhato.channel.telegram.R as TgR
@@ -195,7 +196,9 @@ class AnyHatoAppTest {
             }
             compose.waitForIdle()
             assertSame(activity, compose.activity)
-            compose.onNodeWithText(resource(CoreR.string.settings)).assertIsDisplayed()
+            compose
+                .onNode(hasText(resource(CoreR.string.settings)) and !hasClickAction())
+                .assertIsDisplayed()
             choice.assertIsSelected()
         } finally {
             manager.applicationLocales = original
@@ -213,6 +216,7 @@ class AnyHatoAppTest {
         compose.onNodeWithText("Telegram Bot").performScrollTo().performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
         compose.onNodeWithContentDescription("Chat ID").performTextInput("-5550001234")
+        closeSoftKeyboard()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(5000) {
             compose
