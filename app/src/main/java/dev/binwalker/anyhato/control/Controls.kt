@@ -11,7 +11,6 @@ import dev.binwalker.anyhato.AnyHato
 import dev.binwalker.anyhato.MainActivity
 import dev.binwalker.anyhato.data.AppStore
 import dev.binwalker.anyhato.data.Settings
-import dev.binwalker.anyhato.data.summary
 import dev.binwalker.anyhato.forward.QuickAction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,23 +37,20 @@ internal class Controls(
 
     suspend fun settings() = withContext(serial) { store.settings() }
 
-    private fun summary(settings: Settings) =
-        settings.summary(app, store.registry, store.listenerFailures.value)
-
-    suspend fun current() = withContext(serial) { summary(store.settings()) }
+    suspend fun current() = withContext(serial) { store.status().first }
 
     suspend fun update(transform: (Settings) -> Settings) =
         withContext(serial) { store.update(transform) }
 
     suspend fun publishStatus() =
         withContext(serial) {
-            val settings = store.settings()
-            app.updateStatusNotification(summary(settings), settings.noticeMode)
+            val (summary, mode) = store.status()
+            app.updateStatusNotification(summary, mode)
         }
 
     suspend fun quickToggle() =
         withContext(serial) {
-            val action = summary(store.settings()).action
+            val action = store.status().first.action
             // 首次开启需在应用内确认
             if (
                 action != QuickAction.OPEN &&

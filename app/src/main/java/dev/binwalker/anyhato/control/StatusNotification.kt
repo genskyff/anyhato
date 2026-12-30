@@ -16,7 +16,7 @@ private const val STATUS_ID = 2
 
 internal val statusChannelIds = setOf(STATUS_CHANNEL, SHADE_CHANNEL)
 
-private fun statusChannelId(showIcon: Boolean) = if (showIcon) STATUS_CHANNEL else SHADE_CHANNEL
+internal fun statusChannelId(showIcon: Boolean) = if (showIcon) STATUS_CHANNEL else SHADE_CHANNEL
 
 internal fun Context.statusChannel(showIcon: Boolean): NotificationChannel {
     val manager = checkNotNull(getSystemService(NotificationManager::class.java))

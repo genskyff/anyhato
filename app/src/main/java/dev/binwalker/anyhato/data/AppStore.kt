@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.core.util.readText
 import androidx.core.util.writeText
 import dev.binwalker.anyhato.R
+import dev.binwalker.anyhato.forward.ForwardingSummary
 import dev.binwalker.anyhato.forward.Registry
 import dev.binwalker.anyhato.forward.installed
 import java.io.File
@@ -42,18 +43,25 @@ internal class AppStore(
         errors.trySend(message)
     }
 
+    @Synchronized fun settings() = checkedRead().settings
+
     @Synchronized
-    fun settings(): Settings {
+    fun status(): Pair<ForwardingSummary, NoticeMode> {
+        val (settings, summary) = checkedRead()
+        return (summary ?: settings.summary()) to settings.noticeMode
+    }
+
+    private fun checkedRead(): Checked {
         val current =
             try {
                 currentSettings()
             } catch (e: SettingsFailure) {
                 report(e.reason)
-                return Settings()
+                return Checked(Settings())
             }
         if (pendingStop) {
             try {
-                write(current)
+                write(current.settings)
             } catch (e: SettingsFailure) {
                 report(e.reason)
             }
@@ -61,12 +69,12 @@ internal class AppStore(
         return current
     }
 
-    private fun currentSettings(): Settings {
+    private fun currentSettings(): Checked {
         val saved = read()
-        val current = saved.stopIfUnavailable()
-        if (current !== saved) {
+        val current = saved.checked()
+        if (current.settings !== saved) {
             // 自动停用先在内存生效，写入失败时下次读写再试，避免恢复权限后自行重启
-            cached = current
+            cached = current.settings
             pendingStop = true
             refresh()
         }
@@ -95,17 +103,23 @@ internal class AppStore(
     @Synchronized
     fun update(transform: (Settings) -> Settings) {
         // 读取失败时禁止用默认值覆盖现有配置
-        val changed = transform(currentSettings()).stopIfUnavailable()
+        val current = currentSettings().settings
+        val changed = transform(current).checked().settings
         write(changed)
         cached = changed
         refresh()
     }
 
-    // 撤权可能结束进程。首次读取和配置变更都要关掉失效的总开关，恢复条件不能重新开启
-    private fun Settings.stopIfUnavailable(): Settings =
-        if (enabled && !summary(app, registry, listenerFailures.value).running)
-            copy(enabled = false)
-        else this
+    private data class Checked(val settings: Settings, val summary: ForwardingSummary? = null)
+
+    private fun Settings.summary() = summary(app, registry, listenerFailures.value)
+
+    // 首次读取和修改设置都要检查可用性，恢复权限不能自动重启
+    private fun Settings.checked(): Checked {
+        if (!enabled) return Checked(this)
+        val summary = summary()
+        return Checked(if (summary.running) this else copy(enabled = false), summary)
+    }
 
     fun refresh() = revision.update { it + 1 }
 

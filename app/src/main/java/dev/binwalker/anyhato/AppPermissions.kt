@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.binwalker.anyhato.control.NoticeAccess
-import dev.binwalker.anyhato.control.statusChannel
+import dev.binwalker.anyhato.control.statusChannelId
 import dev.binwalker.anyhato.ui.screens.openAppSettings
 import dev.binwalker.anyhato.viewmodel.HomeState
 import dev.binwalker.anyhato.viewmodel.HomeViewModel
@@ -62,7 +62,7 @@ internal fun notificationPermission(
                     Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
                         .putExtra(
                             Settings.EXTRA_CHANNEL_ID,
-                            activity.statusChannel(state.noticeMode.showIcon).id,
+                            statusChannelId(state.noticeMode.showIcon),
                         )
                 else Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             try {

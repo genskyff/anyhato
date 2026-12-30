@@ -54,6 +54,35 @@ class AppStoreTest {
         }
 
     @Test
+    fun statusChecksAvailabilityOncePerReadAndRechecksOnRevocation() {
+        var checks = 0
+        var granted = true
+        val context = smsContext {
+            checks++
+            granted
+        }
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val store = AppStore(context, root)
+        try {
+            val target =
+                SavedChannel("id", "Test", TelegramConfig("123456:" + "A".repeat(35), "12345678"))
+            store.update { it.save(target).accept(SmsSource.id, true, startIfFirst = true) }
+            checks = 0
+            assertTrue(store.status().first.running)
+            assertEquals(1, checks)
+            granted = false
+            assertFalse(store.status().first.running)
+            assertEquals(2, checks)
+            granted = true
+            assertFalse(store.status().first.running)
+            assertEquals(3, checks)
+        } finally {
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
     fun aColdStartAfterRevocationStopsOnceAndRestoringAccessDoesNotRestart() {
         var granted = true
         val context = smsContext { granted }
