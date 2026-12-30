@@ -22,6 +22,7 @@ import dev.binwalker.anyhato.control.NoticeAccess
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.data.NoticeMode
 import dev.binwalker.anyhato.forward.SourceActions
+import dev.binwalker.anyhato.forward.sendsAll
 import dev.binwalker.anyhato.ui.*
 import dev.binwalker.anyhato.ui.theme.Type
 import dev.binwalker.anyhato.viewmodel.HomeState
@@ -137,7 +138,7 @@ internal fun SettingsScreen(
                                 state.routes.isEmpty() -> stringResource(R.string.rules_setup)
                                 active > 0 ->
                                     stringResource(R.string.rules_count, active, page.rules.size)
-                                !source.sendAllWithoutRules ->
+                                !source.sendsAll(page.rules) ->
                                     stringResource(CoreR.string.needs_rules)
                                 page.rules.isEmpty() -> stringResource(R.string.rules_none)
                                 else -> stringResource(R.string.rules_off)

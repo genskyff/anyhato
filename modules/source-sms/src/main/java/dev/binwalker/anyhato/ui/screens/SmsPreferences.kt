@@ -36,8 +36,7 @@ internal fun SmsConsent(state: SmsUi) {
     }
     Text(
         stringResource(
-            if (state.routing.activeRules.isEmpty()) R.string.consent_no_rules
-            else R.string.consent_rules,
+            if (state.routing.automatic) R.string.consent_no_rules else R.string.consent_rules,
         ),
         style = Type.paragraph,
         color = c.onSurfaceVariant,

@@ -199,7 +199,7 @@ internal fun ForwardPathsScreen(
                                 R.string.waiting_card
                             paths.isEmpty() -> R.string.sim_no_routes
                             !running -> R.string.paths_paused
-                            state.routing.activeRules.isEmpty() -> R.string.rules_default
+                            state.routing.automatic -> R.string.rules_default
                             else -> R.string.rules_active
                         }
                     Hint(stringResource(message))

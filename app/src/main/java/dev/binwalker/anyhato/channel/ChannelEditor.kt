@@ -19,6 +19,7 @@ import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.data.Settings
 import dev.binwalker.anyhato.forward.Registry
 import dev.binwalker.anyhato.forward.Source
+import dev.binwalker.anyhato.forward.sendsAll
 import dev.binwalker.anyhato.ui.*
 import dev.binwalker.anyhato.ui.theme.Type
 import java.util.UUID
@@ -39,9 +40,7 @@ internal class ChannelDraft(
                 settings.templates.any { it.matches(source.id, type) }
         }
     val automaticSources = sources.filter { source ->
-        source.id in settings.acceptedSources &&
-            source.sendAllWithoutRules &&
-            settings.rules.none { it.source.id == source.id && it.enabled }
+        source.id in settings.acceptedSources && source.sendsAll(settings.rules)
     }
     val usedBy =
         settings.rules

@@ -98,6 +98,9 @@ interface SourceRule {
     fun withEnabled(enabled: Boolean): SourceRule
 }
 
+fun Source.sendsAll(rules: List<SourceRule>) =
+    sendAllWithoutRules && rules.none { it.enabled && it.source.id == id }
+
 fun String.isValidName() = isNotBlank() && length <= 24
 
 fun matchingTargets(
@@ -106,8 +109,15 @@ fun matchingTargets(
     rules: List<SourceRule>,
     source: Source = event.source,
 ): Set<String> {
-    val active = rules.filter { it.enabled && it.source.id == event.source.id }
-    val all = active.isEmpty() && source.sendAllWithoutRules
-    val selected = active.filter { it.matches(event) }.flatMapTo(mutableSetOf()) { it.targets }
-    return routes.filter { it.enabled && (all || it.id in selected) }.mapTo(linkedSetOf()) { it.id }
+    val selected =
+        if (source.sendsAll(rules)) null
+        else
+            rules
+                .asSequence()
+                .filter { it.enabled && it.source.id == source.id && it.matches(event) }
+                .flatMap { it.targets }
+                .toSet()
+    return routes
+        .filter { it.enabled && (selected == null || it.id in selected) }
+        .mapTo(linkedSetOf()) { it.id }
 }

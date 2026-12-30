@@ -51,18 +51,18 @@ class SmsDeliveryTest {
         val slot = Rule("s", "slot", setOf("slot"), slots = setOf(2))
         val bound = Rule("b", "bound", setOf("bound"), subscriptions = mapOf(24 to "B"))
         val all = Rule("a", "all", setOf("all"))
-        val restricted = Routing(routes, listOf(slot, bound))
-        val mixed = Routing(routes, listOf(slot, bound, all))
+        val restricted = listOf(slot, bound)
+        val mixed = restricted + all
         val unknown = checkNotNull(intent.incomingSms(emptyList(), 100L))
-        assertEquals(emptySet<String>(), restricted.matches(unknown))
-        assertEquals(setOf("all"), mixed.matches(unknown))
+        assertEquals(emptySet<String>(), matchingTargets(unknown, routes, restricted))
+        assertEquals(setOf("all"), matchingTargets(unknown, routes, mixed))
 
         intent.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, 1)
         val second = checkNotNull(intent.incomingSms(emptyList(), 100L))
-        assertEquals(setOf("slot"), restricted.matches(second))
-        assertEquals(setOf("slot", "all"), mixed.matches(second))
+        assertEquals(setOf("slot"), matchingTargets(second, routes, restricted))
+        assertEquals(setOf("slot", "all"), matchingTargets(second, routes, mixed))
         val known = checkNotNull(intent.incomingSms(listOf(Subscription(24, 1, "B", false)), 100L))
-        assertEquals(setOf("slot", "bound", "all"), mixed.matches(known))
+        assertEquals(setOf("slot", "bound", "all"), matchingTargets(known, routes, mixed))
     }
 
     @Test

@@ -9,6 +9,8 @@ class RoutingTest {
     private val c = Route("c", Destination("备用", "会话 ••••2222"), 0, "test", enabled = false)
     private val routes = listOf(a, b, c)
 
+    private fun Routing.matches(event: IncomingSms) = matchingTargets(event, routes, rules)
+
     private fun sms(slot: Int?, body: String = "快递到站", sender: String = "+8613512345678") =
         IncomingSms(sender, Sim(slot, "Nagi"), 12, body)
 
