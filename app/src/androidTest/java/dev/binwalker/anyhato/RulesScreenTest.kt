@@ -26,7 +26,6 @@ class RulesScreenTest {
     private val state =
         SmsScenario(
             listOf(personal, work),
-            Access(true, true),
             true,
             true,
             listOf(Sim(1, "测试卡", subscriptionId = 11), Sim(2, "测试卡", true, 22)),
@@ -147,7 +146,7 @@ class RulesScreenTest {
         var model by
             mutableStateOf(
                 state.copy(
-                    access = Access(true, false),
+                    phoneAccess = false,
                     numberAccess = true,
                     recordReceiver = true,
                 ),
@@ -218,7 +217,7 @@ class RulesScreenTest {
             .assertExists()
         chooseOption(SmsR.string.number_masked)
         receiver(SmsR.string.number_masked, inactive = true).assertExists()
-        compose.runOnIdle { model = model.copy(access = Access(true, true)) }
+        compose.runOnIdle { model = model.copy(phoneAccess = true) }
         compose
             .onNodeWithText(resource(SmsR.string.number_needs_read), substring = true)
             .assertExists()

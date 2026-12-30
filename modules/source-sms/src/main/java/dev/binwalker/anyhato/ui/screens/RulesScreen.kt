@@ -24,11 +24,11 @@ import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.source.sms.R
 import dev.binwalker.anyhato.ui.*
 import dev.binwalker.anyhato.ui.theme.Type
-import dev.binwalker.anyhato.viewmodel.SmsRuleState
+import dev.binwalker.anyhato.viewmodel.SmsUi
 
 @Composable
 fun RulesScreen(
-    state: SmsRuleState,
+    state: SmsUi,
     back: () -> Unit,
     edit: (String?) -> Unit,
     toggle: (String) -> Unit,
@@ -138,11 +138,11 @@ fun RulesScreen(
             itemsIndexed(rules, key = { _, rule -> rule.id }) { i, rule ->
                 val destinations = rule.targets.mapNotNull { targets[it] }
                 val resources = LocalResources.current
-                val needsSubscription = !state.access.phone && rule.subscriptions.isNotEmpty()
+                val needsSubscription = !state.phoneAccess && rule.subscriptions.isNotEmpty()
                 val reachable =
                     destinations.any { it.enabled && it.granted } &&
                         !needsSubscription &&
-                        !(state.access.phone && rule.waiting(state.cards))
+                        !(state.phoneAccess && rule.waiting(state.cards))
                 val names =
                     destinations.joinToString(stringResource(CoreR.string.list_separator)) {
                         val name = it.destination.name
@@ -179,7 +179,7 @@ fun RulesScreen(
                         }
                         if (
                             rule.enabled &&
-                                !state.access.phone &&
+                                !state.phoneAccess &&
                                 (needsSubscription || rule.slots.isNotEmpty())
                         ) {
                             Text(

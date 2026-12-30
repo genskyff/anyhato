@@ -18,12 +18,12 @@ import dev.binwalker.anyhato.source.sms.R
 import dev.binwalker.anyhato.ui.*
 import dev.binwalker.anyhato.ui.theme.Type
 import dev.binwalker.anyhato.viewmodel.RuleDraft
-import dev.binwalker.anyhato.viewmodel.SmsRuleState
+import dev.binwalker.anyhato.viewmodel.SmsUi
 
 @Composable
 fun RuleEditor(
     draft: RuleDraft,
-    state: SmsRuleState,
+    state: SmsUi,
     back: () -> Unit,
     save: (Rule) -> Unit,
     delete: () -> Unit,

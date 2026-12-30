@@ -10,6 +10,7 @@ import android.content.res.Configuration
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.binwalker.anyhato.MainActivity
 import dev.binwalker.anyhato.R
+import dev.binwalker.anyhato.SmsScenario
 import dev.binwalker.anyhato.channel.telegram.Telegram
 import dev.binwalker.anyhato.channel.telegram.TelegramFormatter
 import dev.binwalker.anyhato.channel.telegram.telegramUpdatesClip
@@ -96,8 +97,15 @@ class SystemControlsTest {
         val sim = Sim(1, "Test")
         val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "原文 SMS")
         val status =
-            Routing(listOf(testRoute("a", Destination("A", "••••1234"))), emptyList())
-                .summary(Access(true, true), true, true, listOf(sim))
+            SmsScenario(
+                    listOf(testRoute("a", Destination("A", "••••1234"))),
+                    agreed = true,
+                    enabled = true,
+                    cards = listOf(sim),
+                    logs = emptyList(),
+                )
+                .home
+                .summary
         val cases =
             listOf(
                 listOf("zh", "运行中", "发", "收"),

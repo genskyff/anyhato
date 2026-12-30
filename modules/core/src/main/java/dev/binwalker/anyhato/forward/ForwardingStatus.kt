@@ -28,21 +28,20 @@ data class ForwardingSummary(
         get() = issue ?: if (running) R.string.forwarding_active else R.string.ready_to_start
 }
 
-fun forwardingSummary(
-    routes: List<Route>,
-    granted: Boolean,
-    agreed: Boolean,
-    enabled: Boolean,
-    @StringRes noMatch: Int,
-    matches: (Route) -> Boolean,
-): ForwardingSummary {
-    val candidates = routes.filter { it.enabled && matches(it) }
+fun SourceState.summary(available: (SourceRule) -> Boolean = { true }): ForwardingSummary {
+    val automatic = source.sendsAll(rules)
+    val active = rules.filter { it.enabled }
+    val eligible = active.filter(available)
+    val candidates = routes.filter { route ->
+        route.enabled && (automatic || eligible.any { route.id in it.targets })
+    }
     val issue =
         when {
             routes.isEmpty() -> R.string.setup_hint
             routes.none { it.enabled } -> R.string.no_targets_on
             !granted -> R.string.missing_access
-            candidates.isEmpty() -> noMatch
+            !automatic && active.isEmpty() -> R.string.needs_rules
+            candidates.isEmpty() -> R.string.no_routes
             candidates.none { it.granted } -> R.string.missing_channel_permission
             else -> null
         }
@@ -53,12 +52,4 @@ fun forwardingSummary(
             else -> QuickAction.START
         }
     return ForwardingSummary(action, issue)
-}
-
-fun SourceState.summary(): ForwardingSummary {
-    val active = rules.filter { it.enabled }
-    val noMatch = if (active.isEmpty()) R.string.needs_rules else R.string.no_routes
-    return forwardingSummary(routes, granted, agreed, enabled, noMatch) { route ->
-        if (active.isEmpty()) source.sendAllWithoutRules else active.any { route.id in it.targets }
-    }
 }

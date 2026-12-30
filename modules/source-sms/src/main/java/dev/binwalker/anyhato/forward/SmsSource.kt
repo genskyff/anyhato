@@ -47,11 +47,13 @@ object SmsSource : Source {
         )
 
     override fun backgroundSummary(context: Context, state: SourceState): ForwardingSummary {
-        val routing = Routing(state.routes, state.rules.map { it as Rule })
-        val access = context.access()
-        val needsCards = access.sms && access.phone && routing.activeRules.any { it.restrictsCards }
+        val phoneAccess = context.canReadCards()
+        val needsCards =
+            state.granted &&
+                phoneAccess &&
+                state.rules.any { it.enabled && (it as Rule).restrictsCards }
         val cards = if (needsCards) context.subscriptions().map { it.sim } else emptyList()
-        return routing.summary(access, state.agreed, state.enabled, cards)
+        return state.smsSummary(phoneAccess, cards)
     }
 
     override fun ui(context: Context, state: SourceState) = SmsUi.load(context, state)
@@ -68,6 +70,11 @@ object SmsSource : Source {
         builder.polymorphic(LogDetails::class) { subclass(SmsDetails::class) }
         builder.polymorphic(SourceRule::class) { subclass(Rule::class) }
     }
+}
+
+internal fun SourceState.smsSummary(phoneAccess: Boolean, cards: List<Sim>) = summary { rule ->
+    rule as Rule
+    if (phoneAccess) !rule.waiting(cards) else rule.subscriptions.isEmpty()
 }
 
 class IncomingSms(

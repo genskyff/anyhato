@@ -22,11 +22,11 @@ import dev.binwalker.anyhato.ui.CompactChoice
 import dev.binwalker.anyhato.ui.Hint
 import dev.binwalker.anyhato.ui.SectionLabel
 import dev.binwalker.anyhato.ui.theme.Type
-import dev.binwalker.anyhato.viewmodel.SmsRuleState
+import dev.binwalker.anyhato.viewmodel.SmsUi
 
 @Composable
-fun Rule.missingCards(state: SmsRuleState): String? {
-    if (!state.access.phone) return null
+fun Rule.missingCards(state: SmsUi): String? {
+    if (!state.phoneAccess) return null
     val join = stringResource(CoreR.string.list_separator)
     val missing =
         if (subscriptions.isEmpty()) {
@@ -42,24 +42,24 @@ fun Rule.missingCards(state: SmsRuleState): String? {
 }
 
 @Composable
-internal fun Rule.activeCards(state: SmsRuleState): String? {
+internal fun Rule.activeCards(state: SmsUi): String? {
     val join = stringResource(CoreR.string.list_separator)
     if (subscriptions.isNotEmpty()) {
         val items = subscriptions.mapNotNull { (id, name) ->
             val label = state.cards.find { it.subscriptionId == id }?.label
-            if (label == null && state.access.phone) null else (label ?: name) + " #" + id
+            if (label == null && state.phoneAccess) null else (label ?: name) + " #" + id
         }
         if (items.isEmpty()) return null
         return stringResource(R.string.by_subscription) + " · " + items.joinToString(join)
     }
     if (slots.isEmpty()) return null
     val present =
-        slots.sorted().filter { n -> !state.access.phone || state.cards.any { it.number == n } }
+        slots.sorted().filter { n -> !state.phoneAccess || state.cards.any { it.number == n } }
     return present.takeIf { it.isNotEmpty() }?.joinToString(join) { "SIM $it" }
 }
 
 @Composable
-internal fun RuleCards(state: SmsRuleState, rule: Rule, change: (Rule) -> Unit) {
+internal fun RuleCards(state: SmsUi, rule: Rule, change: (Rule) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val selected = rule.slots
     val bound = rule.subscriptions.isNotEmpty()
@@ -98,7 +98,7 @@ internal fun RuleCards(state: SmsRuleState, rule: Rule, change: (Rule) -> Unit) 
                 val where =
                     sim?.label
                         ?: stringResource(
-                            if (state.access.phone) R.string.waiting_card else R.string.sim_pending,
+                            if (state.phoneAccess) R.string.waiting_card else R.string.sim_pending,
                         )
                 Hint("$label #$id · $where")
             }
@@ -110,7 +110,7 @@ internal fun RuleCards(state: SmsRuleState, rule: Rule, change: (Rule) -> Unit) 
             }
             Hint(
                 stringResource(
-                    if (state.access.phone) R.string.selected_sims_hint
+                    if (state.phoneAccess) R.string.selected_sims_hint
                     else R.string.slot_unverified,
                 ),
             )
@@ -126,7 +126,7 @@ internal fun RuleCards(state: SmsRuleState, rule: Rule, change: (Rule) -> Unit) 
 
 @Composable
 private fun SubscriptionPicker(
-    state: SmsRuleState,
+    state: SmsUi,
     rule: Rule,
     close: () -> Unit,
     apply: (Map<Int, String>) -> Unit,
@@ -155,7 +155,7 @@ private fun SubscriptionPicker(
         if (ids.isEmpty())
             Hint(
                 stringResource(
-                    if (state.access.phone) R.string.no_subscriptions else R.string.need_phone,
+                    if (state.phoneAccess) R.string.no_subscriptions else R.string.need_phone,
                 ),
             )
         for (id in ids) {
@@ -183,7 +183,7 @@ private fun SubscriptionPicker(
                     val position =
                         sim?.label
                             ?: stringResource(
-                                if (state.access.phone) R.string.waiting_card
+                                if (state.phoneAccess) R.string.waiting_card
                                 else R.string.sim_pending,
                             )
                     Text("$position · #$id", style = Type.body, color = c.onSurfaceVariant)

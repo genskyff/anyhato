@@ -1,7 +1,6 @@
 package dev.binwalker.anyhato.ui.screens
 
 import android.Manifest
-import android.content.pm.PackageManager
 import android.telephony.SubscriptionManager
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -92,8 +91,8 @@ private val NumberDisplay.senderHint
 private val SmsUi.missingNumberPermission: Int?
     get() =
         when {
-            !access.phone && !numberAccess -> R.string.number_needs_both
-            !access.phone -> R.string.number_needs_sim
+            !phoneAccess && !numberAccess -> R.string.number_needs_both
+            !phoneAccess -> R.string.number_needs_sim
             !numberAccess -> R.string.number_needs_read
             else -> null
         }
@@ -140,11 +139,7 @@ internal fun smsGrant(state: SmsUi, actions: SourceActions): () -> Unit {
     val observe = state.observeCards
     LifecycleResumeEffect(observe) {
         val manager =
-            if (
-                observe &&
-                    activity.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) ==
-                        PackageManager.PERMISSION_GRANTED
-            )
+            if (observe && activity.canReadCards())
                 activity.getSystemService(SubscriptionManager::class.java)
             else null
         val listener =
@@ -172,7 +167,7 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
         icon = R.drawable.ic_sms,
         size = 4,
     ) {
-        PermissionAction(state.access.sms, requestSms)
+        PermissionAction(state.state.granted, requestSms)
     }
     SettingRow(
         stringResource(R.string.phone),
@@ -181,7 +176,7 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
         size = 4,
         icon = R.drawable.ic_sim_card,
     ) {
-        PermissionAction(state.access.phone, requestPhone)
+        PermissionAction(state.phoneAccess, requestPhone)
     }
     NumberPermissionRow(state, refreshPermissions)
     SettingRow(
@@ -201,7 +196,7 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
 
 @Composable
 private fun NumberPermissionRow(state: SmsUi, refresh: () -> Unit) {
-    val blocked = !state.access.phone
+    val blocked = !state.phoneAccess
     SettingRow(
         stringResource(R.string.read_numbers),
         when {

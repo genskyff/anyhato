@@ -48,7 +48,7 @@ internal fun HomePaths(
     toggle: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    val cards = if (state.access.phone) state.cards else emptyList()
+    val cards = if (state.phoneAccess) state.cards else emptyList()
     val canExpand =
         state.rules.isNotEmpty() || (cards.isNotEmpty() && state.routes.any { it.enabled })
     val paths =
@@ -82,7 +82,7 @@ internal fun HomePaths(
         ForwardRoute(state, details)
         if (expanded && state.rules.isNotEmpty()) {
             Column(Modifier.padding(horizontal = 16.dp)) {
-                if (state.access.phone) {
+                if (state.phoneAccess) {
                     WaitingRules(state) { details() }
                     PathNote(
                         R.string.unlinked_rules,
@@ -117,7 +117,7 @@ internal fun ForwardPathsScreen(
     openRule: (String?) -> Unit,
     configure: (String?) -> Unit,
 ) {
-    val cards = if (state.access.phone) state.cards else emptyList()
+    val cards = if (state.phoneAccess) state.cards else emptyList()
     val slots = cards.mapNotNull { it.number }.distinct()
     var chosen by rememberSaveable(slots) { mutableStateOf<Int?>(null) }
     val slot = chosen?.takeIf { it in slots }
@@ -156,7 +156,7 @@ internal fun ForwardPathsScreen(
                                         { configure(null) },
                                     )
                                 }
-                                !state.access.phone ->
+                                !state.phoneAccess ->
                                     Text(
                                         stringResource(R.string.paths_without_phone),
                                         style = Type.body,
@@ -168,7 +168,7 @@ internal fun ForwardPathsScreen(
                     }
                     if (state.routes.isNotEmpty())
                         item {
-                            if (state.access.phone) WaitingRules(state, openRule)
+                            if (state.phoneAccess) WaitingRules(state, openRule)
                             PathLinks(
                                 CoreR.string.targets,
                                 state.routes.map { it.id to it.destination.name },
@@ -179,7 +179,7 @@ internal fun ForwardPathsScreen(
                                     CoreR.string.rules,
                                     state.rules
                                         .filterNot {
-                                            state.access.phone &&
+                                            state.phoneAccess &&
                                                 it.missingCards(state) != null &&
                                                 it.enabled
                                         }

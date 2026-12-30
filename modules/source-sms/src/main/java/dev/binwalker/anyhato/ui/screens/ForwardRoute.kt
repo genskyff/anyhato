@@ -37,12 +37,12 @@ import dev.binwalker.anyhato.viewmodel.SmsUi
 @Composable
 internal fun ForwardRoute(state: SmsUi, paths: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val cards = if (state.access.phone) state.cards else emptyList()
+    val cards = if (state.phoneAccess) state.cards else emptyList()
     val sources = cards.size.coerceAtLeast(1)
     val targets = state.routes.size.coerceAtLeast(1)
     val needsSlot =
-        remember(state.access.phone, state.routes, state.rules) {
-            if (state.access.phone) emptySet() else state.routing.slotDependentTargets()
+        remember(state.phoneAccess, state.routes, state.rules) {
+            if (state.phoneAccess) emptySet() else state.routing.slotDependentTargets()
         }
     val connected =
         remember(cards, state.routes, state.rules, needsSlot) {

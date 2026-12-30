@@ -34,7 +34,7 @@ class HomeViewModelTest {
             )
         return HomeState(
             installed,
-            listOf(SmsUi(state, Access(sms, phone), emptyList())),
+            listOf(SmsUi(state, phone, emptyList())),
             noticeAccess = NoticeAccess.PERMISSION,
         )
     }

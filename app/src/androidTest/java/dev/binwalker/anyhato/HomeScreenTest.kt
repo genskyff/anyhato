@@ -13,7 +13,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import dev.binwalker.anyhato.core.R as CoreR
-import dev.binwalker.anyhato.forward.Access
 import dev.binwalker.anyhato.forward.Destination
 import dev.binwalker.anyhato.forward.Failure
 import dev.binwalker.anyhato.forward.LogEntry
@@ -38,7 +37,6 @@ class HomeScreenTest {
     private val ready =
         SmsScenario(
             listOf(testRoute("a", target)),
-            Access(true, true),
             false,
             false,
             listOf(sim),
@@ -190,7 +188,7 @@ class HomeScreenTest {
                 ready.copy(
                     agreed = true,
                     enabled = true,
-                    access = Access(true, false),
+                    phoneAccess = false,
                     cards = emptyList(),
                     rules = listOf(slot),
                 ),
@@ -208,7 +206,7 @@ class HomeScreenTest {
         }
         hint.assertDoesNotExist()
         compose.onNodeWithText(target.maskedTarget).assertIsDisplayed()
-        compose.runOnIdle { state = state.copy(rules = listOf(slot), access = Access(true, true)) }
+        compose.runOnIdle { state = state.copy(rules = listOf(slot), phoneAccess = true) }
         hint.assertDoesNotExist()
         disconnected.assertIsDisplayed()
     }
@@ -223,7 +221,7 @@ class HomeScreenTest {
         val toggle = compose.onNodeWithContentDescription(resource(CoreR.string.forwarding))
         toggle.assertIsOn().assertIsEnabled()
         compose.onNodeWithText(resource(CoreR.string.source)).assertExists()
-        compose.runOnIdle { state = state.copy(access = Access(false, false)) }
+        compose.runOnIdle { state = state.copy(granted = false, phoneAccess = false) }
         toggle.assertIsOff().assertIsNotEnabled()
         compose.onNodeWithText(resource(CoreR.string.stopped)).assertIsDisplayed()
         compose
@@ -231,7 +229,7 @@ class HomeScreenTest {
             .assertIsDisplayed()
             .performClick()
         assertEquals("sms", requested)
-        compose.runOnIdle { state = state.copy(access = Access(true, false), enabled = false) }
+        compose.runOnIdle { state = state.copy(granted = true, enabled = false) }
         toggle.assertIsOff().assertIsEnabled()
         compose.onNodeWithText(resource(CoreR.string.ready_to_start)).assertIsDisplayed()
     }
@@ -242,7 +240,7 @@ class HomeScreenTest {
             var state by remember {
                 mutableStateOf(
                     ready.copy(
-                        access = Access(true, false),
+                        phoneAccess = false,
                         cards = emptyList(),
                         senderDisplay = NumberDisplay.HIDDEN,
                         receiverDisplay = NumberDisplay.FULL,

@@ -14,7 +14,7 @@ private fun Intent.index(vararg names: String) = names.firstNotNullOfOrNull { na
 
 class SmsReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intents.SMS_RECEIVED_ACTION || !context.access().sms) return
+        if (intent.action != Intents.SMS_RECEIVED_ACTION || !SmsSource.granted(context)) return
         val app = context.applicationContext
         val host = (app as EventHost.Owner).eventHost
         val deadline = SystemClock.elapsedRealtime() + SEND_TIMEOUT_MS

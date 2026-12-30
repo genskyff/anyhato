@@ -8,8 +8,8 @@ import dev.binwalker.anyhato.forward.isValidName
 import dev.binwalker.anyhato.source.sms.R
 import java.util.UUID
 
-class RuleDraft(val original: Rule?, state: SmsRuleState, defaultName: (Int) -> String) {
-    private fun nextName(state: SmsRuleState, defaultName: (Int) -> String): String {
+class RuleDraft(val original: Rule?, state: SmsUi, defaultName: (Int) -> String) {
+    private fun nextName(state: SmsUi, defaultName: (Int) -> String): String {
         val names = state.rules.mapTo(hashSetOf()) { it.name }
         return generateSequence(1) { it + 1 }.map(defaultName).first { it !in names }
     }
@@ -27,7 +27,7 @@ class RuleDraft(val original: Rule?, state: SmsRuleState, defaultName: (Int) -> 
     val changed
         get() = value != initial
 
-    fun error(state: SmsRuleState): Int? {
+    fun error(state: SmsUi): Int? {
         val rule = value
         val name = rule.name.trim()
         return when {

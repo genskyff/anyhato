@@ -10,16 +10,16 @@ import dev.binwalker.anyhato.ui.screens.*
 
 class SmsUi(
     override val state: SourceState,
-    override val access: Access,
-    override val cards: List<Sim>,
-    val modemCount: Int = 0,
+    val phoneAccess: Boolean,
+    val cards: List<Sim>,
+    modemCount: Int = 0,
     val numberAccess: Boolean = false,
     val inboxAccess: Boolean = false,
     val currentSenderCards: Map<String, Sim> = emptyMap(),
-) : SourceUi, SmsRuleState {
+) : SourceUi {
     val profile = state.profile as SmsProfile
     val observeCards
-        get() = access.phone && (state.granted || state.agreed)
+        get() = phoneAccess && (state.granted || state.agreed)
 
     val senderDisplay
         get() = profile.senderDisplay
@@ -36,14 +36,13 @@ class SmsUi(
     val today
         get() = state.today
 
-    override val routes
+    val routes
         get() = state.routes
 
-    override val rules = state.rules.map { it as Rule }
-    override val routing = Routing(routes, rules)
-    override val slots =
-        ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
-    override val summary = routing.summary(access, state.agreed, state.enabled, cards)
+    val rules = state.rules.map { it as Rule }
+    val routing = Routing(routes, rules)
+    val slots = ((1..modemCount).toList() + cards.mapNotNull { it.number }).distinct().sorted()
+    override val summary = state.smsSummary(phoneAccess, cards)
 
     @Composable override fun rememberGrant(actions: SourceActions) = smsGrant(this, actions)
 
@@ -98,7 +97,7 @@ class SmsUi(
             val numbers = context.canReadNumbers()
             return SmsUi(
                 state,
-                context.access(),
+                context.canReadCards(),
                 subscriptions.map { it.sim },
                 if (inspect)
                     context.getSystemService(TelephonyManager::class.java)?.activeModemCount ?: 0

@@ -11,11 +11,12 @@ internal fun testRoute(id: String, destination: Destination, enabled: Boolean = 
 
 internal data class SmsScenario(
     val routes: List<Route>,
-    val access: Access,
     val agreed: Boolean,
     val enabled: Boolean,
     val cards: List<Sim>,
     val logs: List<LogEntry>,
+    val granted: Boolean = true,
+    val phoneAccess: Boolean = true,
     val rules: List<Rule> = emptyList(),
     val senderDisplay: NumberDisplay = SmsSource.defaultProfile.senderDisplay,
     val receiverDisplay: NumberDisplay = SmsSource.defaultProfile.receiverDisplay,
@@ -27,8 +28,8 @@ internal data class SmsScenario(
     private val profile = SmsProfile(senderDisplay, receiverDisplay, recordReceiver)
     val ui =
         SmsUi(
-            SourceState(SmsSource, profile, routes, rules, logs, access.sms, agreed, enabled),
-            access,
+            SourceState(SmsSource, profile, routes, rules, logs, granted, agreed, enabled),
+            phoneAccess,
             cards,
             numberAccess = numberAccess,
             currentSenderCards = currentSenderCards,

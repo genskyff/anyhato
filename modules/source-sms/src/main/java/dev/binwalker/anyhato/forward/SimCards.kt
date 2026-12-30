@@ -56,15 +56,11 @@ fun identifySim(cards: List<Subscription>, subscriptionId: Int?, slot: Int?): Si
     return Sim(null, UNKNOWN_CARRIER)
 }
 
-fun Context.access() =
-    Access(
-        sms = checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PERMISSION_GRANTED,
-        phone = checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PERMISSION_GRANTED,
-    )
+fun Context.canReadCards() =
+    checkSelfPermission(Manifest.permission.READ_PHONE_STATE) == PERMISSION_GRANTED
 
 fun Context.subscriptions(): List<Subscription> {
-    if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PERMISSION_GRANTED)
-        return emptyList()
+    if (!canReadCards()) return emptyList()
     val manager = getSystemService(SubscriptionManager::class.java) ?: return emptyList()
     return try {
         manager.activeSubscriptionInfoList
