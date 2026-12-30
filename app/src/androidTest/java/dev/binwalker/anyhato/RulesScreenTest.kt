@@ -432,7 +432,7 @@ class RulesScreenTest {
             .performScrollTo()
             .performClick()
         compose.onNodeWithText("Do not disturb").assertExists()
-        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
+        compose.saveEditor()
         compose.runOnIdle { assertEquals(old, saved) }
         compose
             .onAllNodesWithContentDescription(resource(SmsR.string.remove_condition, 1))
@@ -443,7 +443,7 @@ class RulesScreenTest {
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithText(resource(CoreR.string.discard_title)).assertExists()
         compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
-        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
+        compose.saveEditor()
         compose.runOnIdle {
             check(!closed)
             assertEquals(listOf(group), saved!!.filter!!.children)
@@ -505,7 +505,7 @@ class RulesScreenTest {
         select(SmsR.string.match_all, SmsR.string.match_any, Logic.ANY, false)
         click(CoreR.string.collapse)
         addCondition("Shop")
-        click(CoreR.string.save)
+        compose.saveEditor()
         compose.runOnIdle {
             val inner =
                 FilterGroup(
@@ -671,11 +671,11 @@ class RulesScreenTest {
         compose.onNodeWithText("Personal").assertIsOn()
         click("Personal")
         click("Work")
-        click(resource(CoreR.string.save))
-        compose.onNodeWithText(resource(SmsR.string.target_required)).assertExists()
+        compose.saveEditor()
+        compose.onNodeWithText(resource(SmsR.string.target_required)).assertIsDisplayed()
         assertNull(saved)
         click("Work")
-        click(resource(CoreR.string.save))
+        compose.saveEditor()
         compose.runOnIdle {
             val rule = checkNotNull(saved)
             assertEquals(setOf(2), rule.slots)

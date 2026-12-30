@@ -1,9 +1,11 @@
 package dev.binwalker.anyhato
 
 import android.content.res.Configuration
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -11,6 +13,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.dp
 import androidx.test.espresso.Espresso.pressBack
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.binwalker.anyhato.channel.ChannelDraft
@@ -95,7 +98,7 @@ class TemplateScreenTest {
         }
         tap(R.string.template_more)
         tap(SmsR.string.sender_number)
-        tap(CoreR.string.save)
+        compose.saveEditor()
         compose.runOnIdle { assertEquals("X{{body}}{{sender_number}}Y", saved?.pattern) }
     }
 
@@ -113,11 +116,12 @@ class TemplateScreenTest {
         compose.onNodeWithText("SIM 2 · Nagi Mobile", substring = true).assertExists()
         compose.onNodeWithText("SIM 1 · Sora", substring = true).assertExists()
         compose.onNodeWithText("+1 202••••0198", substring = true).assertExists()
+        compose.onNodeWithContentDescription(resource(CoreR.string.save)).assertDoesNotExist()
         tap(R.string.template_from_builtin)
         val editor =
             compose.onNode(hasSetTextAction() and hasText(resource(R.string.template_text)))
         editor.performTextReplacement("{{unknown}}")
-        tap(CoreR.string.save)
+        compose.saveEditor()
         compose.onNodeWithText(resource(CoreR.string.template_unknown_variable)).assertExists()
         editor.performTextReplacement("{{receiver_number}}")
         compose.onNodeWithText("+1 202••••0198").assertExists()
@@ -157,10 +161,39 @@ class TemplateScreenTest {
                 Surface { TemplateEditor(draft, false, {}, {}, { error("used template deleted") }) }
             }
         }
-        tap(CoreR.string.delete)
+        compose
+            .onNodeWithContentDescription(resource(CoreR.string.delete))
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
         compose.onNodeWithText(resource(R.string.template_in_use)).assertIsDisplayed()
         tap(CoreR.string.got_it)
         compose.onNodeWithText(resource(R.string.template_in_use)).assertDoesNotExist()
+    }
+
+    @Test
+    fun savingScrollsToAnUnresolvedTemplate() {
+        val broken = target.copy(templateIds = mapOf(SmsSource.id to "missing"))
+        val draft =
+            ChannelDraft(
+                broken.id,
+                broken.config.channel.id,
+                settings.copy(channels = listOf(broken)),
+                dev.binwalker.anyhato.forward.installed,
+            ) {
+                resource(it)
+            }
+        compose.setContent {
+            AppTheme {
+                Surface(Modifier.height(280.dp)) {
+                    ChannelEditor(draft, {}, { error("Saved a broken template reference") }, {})
+                }
+            }
+        }
+        val error = compose.onNodeWithText(resource(R.string.template_missing))
+        error.assertIsNotDisplayed()
+        compose.saveEditor()
+        error.assertIsDisplayed()
     }
 
     @Test
@@ -206,7 +239,7 @@ class TemplateScreenTest {
             assertEquals(first.id, draft.templateIds["sms"])
             assertNull(saved)
         }
-        tap(CoreR.string.save)
+        compose.saveEditor()
         compose.runOnIdle {
             assertEquals(target.id, saved?.id)
             assertEquals(mapOf("sms" to first.id), saved?.templateIds)
@@ -214,7 +247,7 @@ class TemplateScreenTest {
         openDropdown()
         option(first.name).assertIsSelected().assertIsDisplayed()
         option(builtin).performScrollTo().performClick()
-        tap(CoreR.string.save)
+        compose.saveEditor()
         compose.runOnIdle { assertEquals(emptyMap<String, String>(), saved?.templateIds) }
     }
 }

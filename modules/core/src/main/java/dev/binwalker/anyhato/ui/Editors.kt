@@ -15,7 +15,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +32,7 @@ fun EditorPage(
     title: String,
     back: () -> Unit,
     action: (@Composable () -> Unit)? = null,
+    save: (() -> Unit)? = null,
     discardHint: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -57,7 +57,16 @@ fun EditorPage(
         Modifier.fillMaxSize().statusBarsPadding().imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        PageBar(title, ::leave, action)
+        PageBar(title, ::leave) {
+            action?.invoke()
+            if (save != null)
+                SymbolButton(
+                    R.drawable.ic_check,
+                    stringResource(R.string.save),
+                    save,
+                    MaterialTheme.colorScheme.primary,
+                )
+        }
         Column(
             Modifier.widthIn(max = 560.dp)
                 .fillMaxWidth()
@@ -229,25 +238,17 @@ fun Choice(
 }
 
 @Composable
-fun SaveAction(
-    label: String = stringResource(R.string.save),
-    top: Dp = 16.dp,
-    save: () -> Unit,
-) {
-    Action(label, save, Modifier.fillMaxWidth().padding(top = top), large = true)
-}
-
-@Composable
 fun DeleteAction(title: String, message: String, delete: (() -> Unit)? = null) {
     val c = MaterialTheme.colorScheme
     var confirming by rememberSaveable { mutableStateOf(false) }
-    Action(
-        stringResource(R.string.delete),
-        { confirming = true },
-        Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp),
-        Color.Transparent,
-        c.error,
-    )
+    Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+        SymbolButton(
+            R.drawable.ic_delete,
+            stringResource(R.string.delete),
+            { confirming = true },
+            c.error,
+        )
+    }
     if (confirming) {
         val close = { confirming = false }
         if (delete == null) {

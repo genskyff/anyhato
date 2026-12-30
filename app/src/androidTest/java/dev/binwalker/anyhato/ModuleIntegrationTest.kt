@@ -179,7 +179,7 @@ class ModuleIntegrationTest {
             .performClick()
         compose.onNode(hasText("Short") and isSelectable()).performClick()
         compose.onNode(isPopup()).assertDoesNotExist()
-        compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
+        compose.saveEditor()
         awaitText(resource(R.string.consent_source))
         compose.onNodeWithText(resource(CoreR.string.ok)).performScrollTo().performClick()
         compose.onNodeWithText("Local test only").assertExists()

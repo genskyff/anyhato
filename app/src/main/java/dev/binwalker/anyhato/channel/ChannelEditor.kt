@@ -23,6 +23,7 @@ import dev.binwalker.anyhato.forward.sendsAll
 import dev.binwalker.anyhato.ui.*
 import dev.binwalker.anyhato.ui.theme.Type
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 internal class ChannelDraft(
     id: String?,
@@ -82,7 +83,7 @@ internal class ChannelDraft(
     val nameFocus = FocusRequester()
     var problem by mutableStateOf<Int?>(null)
 
-    fun read(): SavedChannel? {
+    fun read(onMissingTemplate: () -> Unit): SavedChannel? {
         val trimmed = name.trim()
         problem = settings.nameProblem(key, trimmed)
         val config =
@@ -93,11 +94,13 @@ internal class ChannelDraft(
             nameFocus.requestFocus()
             return null
         }
-        if (missingTemplate) return null
-        require(config == null || config.channel.id == channel.id)
-        return config?.let {
-            SavedChannel(key, trimmed, it, original?.enabled ?: true, templateIds)
+        if (config == null) return null
+        if (missingTemplate) {
+            onMissingTemplate()
+            return null
         }
+        require(config.channel.id == channel.id)
+        return SavedChannel(key, trimmed, config, original?.enabled ?: true, templateIds)
     }
 }
 
@@ -109,9 +112,15 @@ internal fun ChannelEditor(
     delete: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val templateError = remember { BringIntoViewRequester() }
     var pending by remember { mutableStateOf<SavedChannel?>(null) }
     fun submit() {
-        val channel = draft.read() ?: return
+        val channel =
+            draft.read {
+                focus.clearFocus()
+                scope.launch { templateError.bringIntoView() }
+            } ?: return
         focus.clearFocus()
         val original = draft.original
         if (
@@ -121,7 +130,12 @@ internal fun ChannelEditor(
             pending = channel
         } else save(channel)
     }
-    EditorPage(stringResource(draft.channel.title), back, action = { draft.form.HelpButton() }) {
+    EditorPage(
+        stringResource(draft.channel.title),
+        back,
+        action = { draft.form.HelpButton() },
+        save = ::submit,
+    ) {
         EditorNameField(
             value = draft.name,
             onValueChange = {
@@ -139,8 +153,11 @@ internal fun ChannelEditor(
             Spacer(Modifier.height(16.dp))
             TemplateChoice(draft, source)
         }
-        if (draft.missingTemplate) Hint(stringResource(R.string.template_missing), error = true)
-        SaveAction(top = 20.dp, save = ::submit)
+        if (draft.missingTemplate) {
+            Box(Modifier.bringIntoViewRequester(templateError)) {
+                Hint(stringResource(R.string.template_missing), error = true)
+            }
+        }
         draft.original?.let { original ->
             if (draft.usedBy.isEmpty()) {
                 DeleteAction(

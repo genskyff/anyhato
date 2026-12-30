@@ -57,9 +57,20 @@ internal fun TemplateEditor(
             draft.original == null -> R.string.template_add
             else -> R.string.template_edit
         }
+    fun submit() {
+        when {
+            draft.nameProblem != null -> nameFocus.requestFocus()
+            draft.patternProblem != null -> contentFocus.requestFocus()
+            else -> {
+                focus.clearFocus()
+                save(draft.template)
+            }
+        }
+    }
     EditorPage(
         stringResource(title),
         back,
+        save = if (editing) ::submit else null,
         discardHint = if (draft.changed) stringResource(R.string.template_discard_hint) else null,
     ) {
         SectionLabel(templateScope(draft.source, draft.channel))
@@ -67,17 +78,13 @@ internal fun TemplateEditor(
             TemplateFields(draft, nameFocus, contentFocus)
         }
         TemplatePreview(draft, builtIn = !editing)
-        val action = if (editing) CoreR.string.save else R.string.template_from_builtin
-        SaveAction(stringResource(action)) {
-            when {
-                !editing -> editing = true
-                draft.nameProblem != null -> nameFocus.requestFocus()
-                draft.patternProblem != null -> contentFocus.requestFocus()
-                else -> {
-                    focus.clearFocus()
-                    save(draft.template)
-                }
-            }
+        if (!editing) {
+            Action(
+                stringResource(R.string.template_from_builtin),
+                { editing = true },
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                large = true,
+            )
         }
         draft.original?.let { original ->
             if (draft.usedBy.isEmpty()) {
