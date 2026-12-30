@@ -39,7 +39,6 @@
     <string name="rule_name">规则名称</string>
     <string name="rule_name_error">规则名称限 1 至 24 个字符</string>
     <string name="duplicate_rule">规则名称已存在</string>
-    <string name="group_error">分组不能为空，请添加条件或移除分组</string>
     <string name="target_required">请至少选择一个转发目标</string>
     <string name="filter_title">筛选条件</string>
     <string name="rule_cards">接收卡（可选）</string>

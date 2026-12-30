@@ -143,7 +143,7 @@ class RoutingTest {
 
     @Test
     fun badPatternsAndEmptyGroupsAreRejectedAndKeywordsAreLiteral() {
-        listOf("[", "(?=bad)", "(ab)\\1", "a".repeat(513), " ").forEach {
+        listOf("[", "(?=bad)", "(ab)\\1", "a".repeat(513), " ", "x\ny", "x\ry").forEach {
             assertNotNull(TextCondition(MatchField.BODY, it, true).error())
         }
         assertFalse(FilterGroup(listOf(FilterGroup())).isValid())

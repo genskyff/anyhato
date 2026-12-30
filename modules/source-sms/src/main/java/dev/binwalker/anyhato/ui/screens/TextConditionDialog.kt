@@ -46,11 +46,7 @@ internal fun TextConditionDialog(
         {
             val condition =
                 TextCondition(field, if (op.regex) value else value.trim(), op.regex, op.negated)
-            error =
-                when {
-                    op.regex && value.any { it == '\n' || it == '\r' } -> R.string.regex_line_break
-                    else -> condition.error()
-                }
+            error = condition.error()
             if (error == null) save(condition)
         },
     ) {

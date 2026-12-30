@@ -93,10 +93,12 @@ interface SourceRule {
 
     fun matches(event: SourceEvent): Boolean
 
-    fun isValid(): Boolean
+    fun isValid(): Boolean = true
 
     fun withEnabled(enabled: Boolean): SourceRule
 }
+
+fun String.isValidName() = isNotBlank() && length <= 24
 
 fun matchingTargets(
     event: SourceEvent,

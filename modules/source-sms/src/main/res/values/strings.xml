@@ -39,7 +39,6 @@
     <string name="rule_name">Rule name</string>
     <string name="rule_name_error">Enter a name with 1–24 characters</string>
     <string name="duplicate_rule">Rule name already in use</string>
-    <string name="group_error">Add a condition or remove the empty group</string>
     <string name="target_required">Select at least one destination</string>
     <string name="filter_title">Conditions</string>
     <string name="rule_cards">Receiving SIM (optional)</string>

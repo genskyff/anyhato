@@ -52,6 +52,28 @@ class SettingsTest {
     }
 
     @Test
+    fun invalidRulesAreRejectedOnSaveAndLoad() {
+        val saved = Rule("a", "SIM 1", setOf(a.id))
+        val state = ready.save(saved)
+        val rule = saved.copy(id = "b", name = "SIM 2")
+        val multiline = TextCondition(MatchField.BODY, "one\ntwo", regex = true)
+        for (invalid in
+            listOf(
+                rule.copy(name = saved.name),
+                rule.copy(name = " "),
+                rule.copy(name = "x".repeat(25)),
+                rule.copy(targets = emptySet()),
+                rule.copy(targets = setOf("missing")),
+                rule.copy(filter = FilterGroup(listOf(multiline))),
+            )) {
+            assertThrows(IllegalArgumentException::class.java) { state.save(invalid) }
+            assertThrows(IllegalArgumentException::class.java) {
+                state.copy(rules = state.rules + invalid).roundTrip()
+            }
+        }
+    }
+
+    @Test
     fun notificationModesRoundTripWithoutChangingForwarding() {
         assertEquals(NoticeMode.SHADE_ONLY, Settings().noticeMode)
         for (mode in NoticeMode.entries) {

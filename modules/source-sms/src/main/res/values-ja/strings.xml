@@ -39,7 +39,6 @@
     <string name="rule_name">ルール名</string>
     <string name="rule_name_error">ルール名は 1～24 文字で入力してください</string>
     <string name="duplicate_rule">このルール名は使用中です</string>
-    <string name="group_error">条件を追加するか、空のグループを削除してください</string>
     <string name="target_required">転送先を 1 件以上選択してください</string>
     <string name="filter_title">条件</string>
     <string name="rule_cards">受信 SIM（任意）</string>

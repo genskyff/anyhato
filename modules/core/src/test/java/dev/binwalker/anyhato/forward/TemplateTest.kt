@@ -113,8 +113,6 @@ class TemplateTest {
                 override val targets = setOf("a", "b")
                 override val enabled = true
 
-                override fun isValid() = true
-
                 override fun withEnabled(enabled: Boolean): SourceRule = error("not used")
 
                 override fun matches(event: SourceEvent): Boolean {

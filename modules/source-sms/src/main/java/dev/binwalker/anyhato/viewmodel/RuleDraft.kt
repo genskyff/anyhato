@@ -4,7 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.binwalker.anyhato.forward.Rule
-import dev.binwalker.anyhato.forward.isValid
+import dev.binwalker.anyhato.forward.isValidName
 import dev.binwalker.anyhato.source.sms.R
 import java.util.UUID
 
@@ -31,9 +31,8 @@ class RuleDraft(val original: Rule?, state: SmsRuleState, defaultName: (Int) -> 
         val rule = value
         val name = rule.name.trim()
         return when {
-            name.isEmpty() || name.length > 24 -> R.string.rule_name_error
+            !name.isValidName() -> R.string.rule_name_error
             state.rules.any { it.id != rule.id && it.name == name } -> R.string.duplicate_rule
-            rule.filter?.isValid() == false -> R.string.group_error
             rule.targets.isEmpty() -> R.string.target_required
             else -> null
         }

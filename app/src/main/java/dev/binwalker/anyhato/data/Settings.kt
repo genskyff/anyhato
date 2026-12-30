@@ -119,7 +119,7 @@ internal data class Settings(
 
     fun nameProblem(id: String, name: String): Int? =
         when {
-            name.isBlank() || name.length > 24 -> R.string.target_name_error
+            !name.isValidName() -> R.string.target_name_error
             channels.any { it.id != id && it.name == name } -> R.string.target_duplicate_name
             else -> null
         }
@@ -153,12 +153,19 @@ internal data class Settings(
         else copy(channels = kept)
     }
 
+    fun validRule(rule: SourceRule) =
+        rule.name.isValidName() &&
+            rule.targets.isNotEmpty() &&
+            rule.targets.all { id -> channels.any { it.id == id } } &&
+            rule.isValid()
+
     fun save(rule: SourceRule): Settings {
-        require(rule.name.isNotBlank() && rule.name.length <= 24)
+        require(validRule(rule))
         require(
-            rule.targets.isNotEmpty() && rule.targets.all { id -> channels.any { it.id == id } },
+            rules.none {
+                it.source.id == rule.source.id && it.id != rule.id && it.name == rule.name
+            },
         )
-        require(rule.isValid())
         return copy(rules = rules.replacing(rule) { it.source.id to it.id })
     }
 
@@ -170,7 +177,8 @@ internal data class Settings(
 
 internal fun Registry.decodeSettings(data: String): Settings =
     json.decodeFromString<Settings>(data).apply {
-        require(rules.all { it.isValid() })
+        require(rules.all(::validRule))
+        require(rules.distinctBy { it.source.id to it.name }.size == rules.size)
         require(rules.distinctBy { it.source.id to it.id }.size == rules.size)
         require(profiles.distinctBy { it.sourceId }.size == profiles.size)
         require(acceptedSources.all { it in sources })
@@ -178,7 +186,7 @@ internal fun Registry.decodeSettings(data: String): Settings =
 
 internal fun MessageTemplate.nameProblem(templates: List<MessageTemplate>): Int? =
     when {
-        name.isBlank() || name.length > 24 -> R.string.template_name_error
+        !name.isValidName() -> R.string.template_name_error
         templates.any { it.id != id && it.matches(sourceId, channelType) && it.name == name } ->
             R.string.template_duplicate
         else -> null

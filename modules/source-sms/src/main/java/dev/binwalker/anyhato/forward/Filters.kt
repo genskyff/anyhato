@@ -20,7 +20,6 @@ enum class Logic {
 @Serializable
 sealed interface Condition {
     val negated: Boolean
-    val count: Int
 
     fun matches(sms: IncomingSms): Boolean = evaluate(sms) == true
 
@@ -35,9 +34,6 @@ data class FilterGroup(
     val logic: Logic = Logic.ALL,
     override val negated: Boolean = false,
 ) : Condition {
-    override val count
-        get() = children.sumOf { it.count }
-
     override fun evaluate(sms: IncomingSms): Boolean? {
         if (children.isEmpty()) return false
         var unknown = false
@@ -61,14 +57,12 @@ data class TextCondition(
     val regex: Boolean = false,
     override val negated: Boolean = false,
 ) : Condition {
-    override val count
-        get() = 1
-
     // RE2/J 避免正则回溯耗尽广播处理时间
     private val pattern by lazy { if (regex) Pattern.compile(value) else null }
     private val keywords by lazy { value.lines().map(String::trim).filter(String::isNotEmpty) }
 
     fun error(): Int? {
+        if (regex && value.any { it == '\n' || it == '\r' }) return R.string.regex_line_break
         if (value.isBlank()) return if (regex) R.string.regex_empty else R.string.keyword_empty
         if (value.length > 512) return R.string.condition_too_long
         return try {

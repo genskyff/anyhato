@@ -62,8 +62,6 @@ data class FakeRule(
 
     override fun matches(event: SourceEvent) = event is FakeEvent && event.topic == "test"
 
-    override fun isValid() = targets.isNotEmpty()
-
     override fun withEnabled(enabled: Boolean) = copy(enabled = enabled)
 }
 

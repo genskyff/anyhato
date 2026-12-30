@@ -227,8 +227,7 @@ private fun Condition.containsTerm(term: String): Boolean =
         is FilterGroup -> children.any { it.containsTerm(term) }
     }
 
-internal fun TextCondition.preview() =
-    if (regex) value.replace("\r", "\\r").replace("\n", "\\n") else value.replace("\n", " / ")
+internal fun TextCondition.preview() = if (regex) value else value.replace("\n", " / ")
 
 @Composable
 internal fun TextCondition.summary(inverted: Boolean = false) =
