@@ -1,0 +1,35 @@
+AnyHato
+https://github.com/genskyff/anyhato
+
+AnyHato is distributed under the GNU Affero General Public License, version 3
+(see LICENSE). Each public APK has corresponding source code, including its
+build scripts, at https://github.com/genskyff/anyhato/releases/tag/<versionName>.
+For example, the source for 1.0.0 is https://github.com/genskyff/anyhato/tree/1.0.0.
+
+Third-party components retain their respective licenses.
+
+Apache License 2.0 (docs/licenses/Apache-2.0.txt)
+  AndroidX and Jetpack Compose, Android Open Source Project
+  Kotlin, kotlinx.coroutines, kotlinx.serialization and Java annotations, JetBrains
+  Guava ListenableFuture, Google
+  JSpecify annotations, JSpecify contributors
+  OkHttp and Okio, Square
+  Material Symbols, Google (https://fonts.google.com/icons)
+    Icon paths adapted to Android VectorDrawable coordinates
+
+Go license (docs/licenses/RE2J.txt)
+  RE2/J, based on the Go regular expression implementation
+  https://github.com/google/re2j
+
+Mozilla Public License 2.0 (docs/licenses/MPL-2.0.txt)
+  OkHttp embeds data from the Public Suffix List
+  https://publicsuffix.org/list/
+  Source: https://github.com/publicsuffix/list
+
+SIL Open Font License 1.1 (modules/core/src/main/assets/OFL.txt)
+  Google Sans Flex, Copyright 2015 The Google Sans Flex Authors
+  https://github.com/googlefonts/googlesans-flex
+
+See app/gradle.lockfile (releaseRuntimeClasspath) for dependency versions.
+The APK includes LICENSE, NOTICE and third-party licenses under assets/licenses/
+and the font license under assets/OFL.txt.

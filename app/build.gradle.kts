@@ -30,6 +30,36 @@ android {
     }
 }
 
+abstract class CopyNotices @Inject constructor(private val fs: FileSystemOperations) :
+    DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val notices: ConfigurableFileCollection
+    @get:OutputDirectory abstract val assetsDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        fs.sync {
+            from(notices)
+            into(assetsDir.dir("licenses"))
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val notices =
+        tasks.register<CopyNotices>(
+            "copy${variant.name.replaceFirstChar { it.uppercase() }}Notices",
+        ) {
+            this.notices.from(
+                rootProject.file("LICENSE"),
+                rootProject.file("NOTICE"),
+                rootProject.fileTree("docs/licenses") { include("*.txt") },
+            )
+        }
+    variant.sources.assets?.addGeneratedSourceDirectory(notices, CopyNotices::assetsDir)
+}
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":source-sms"))
