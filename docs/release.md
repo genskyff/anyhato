@@ -24,23 +24,23 @@ The build calculates `versionCode = MAJOR × 1000000 + MINOR × 1000 + PATCH`. T
 
 ### Check reproducibility
 
-Use two clean Git checkouts of the same commit with identical JBR, SDK, and Gradle versions. In each checkout, run `sh ./gradlew --no-build-cache :app:assembleRelease`. Compare the SHA-256 digests of `app/build/outputs/apk/release/app-release-unsigned.apk`. The Android Gradle plugin embeds Git revision metadata that a downloaded source archive lacks.
+Use two clean Git checkouts of the same commit with identical JBR, SDK, and Gradle versions. In each checkout, run `./gradlew --no-build-cache :app:assembleRelease`. Compare the SHA-256 digests of `app/build/outputs/apk/release/app-release-unsigned.apk`. The Android Gradle plugin embeds Git revision metadata that a downloaded source archive lacks.
 
 ## Set up signing
 
-Maintainers should use a separate key and password for each project. The alias is always `release`. Skip key generation if the project already has a signing key. These commands use Nushell on Windows and prompt for the password interactively.
+Use the original signing key for updates. The release workflow expects a PKCS12 keystore with the alias `release`. Replace `<keystore-path>` with the path to a `.p12` file outside the repository.
 
-```nu
-let keytool = 'C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe'
-let signing_dir = ($env.USERPROFILE | path join '.android' 'signing')
-let ks = ($signing_dir | path join 'anyhato-release.p12')
-mkdir $signing_dir
-if ($ks | path exists) { error make {msg: 'The keystore already exists'} }
-^$keytool -genkeypair -keystore $ks -storetype PKCS12 -alias release -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 18263 -dname 'CN=AnyHato,O=Binwalker'
-^$keytool -list -v -keystore $ks -alias release
+Only generate a key if none exists. Choose a new file and enter the password when prompted.
+
+```shell
+keytool -genkeypair -keystore "<keystore-path>" -storetype PKCS12 -alias release -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 18263 -dname "CN=AnyHato,O=Binwalker"
 ```
 
-Use the same strong, random password for this project’s PKCS12 keystore and key entry. Keep an encrypted offline backup of the keystore and save the password separately in a password manager. Run `keytool -list -v` on a backup copy to check the alias, `PrivateKeyEntry` type, and certificate fingerprint.
+Use the same strong, random password for the keystore and key entry. Keep an encrypted offline backup and store the password separately in a password manager. Run this command on the backup to verify the `PrivateKeyEntry` type and certificate fingerprint.
+
+```shell
+keytool -list -v -keystore "<keystore-path>" -alias release
+```
 
 GitHub Secrets cannot be read back after submission. Keep private keys, passwords, and Base64-encoded keystores out of the repository, logs, and command-line arguments.
 
