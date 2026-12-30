@@ -101,7 +101,9 @@ class HomeScreenTest {
                 enabled = true,
                 rules = listOf(SendRule("r", "订单提醒", setOf("a"))),
                 logs =
-                    listOf(LogEntry(1, Receipt(SmsDetails("物流中心", sim), 10L, target), 20L, null)),
+                    listOf(
+                        LogEntry(1, Receipt(SmsDetails("物流中心", sim), 10L, target, "a"), 20L, null),
+                    ),
             )
         var launch by mutableStateOf(0)
         compose.setContent {
@@ -284,6 +286,7 @@ class HomeScreenTest {
                 SmsDetails("13812345678", sim, receiver = "13989995678", senderSlot = 1),
                 111L,
                 target,
+                "a",
             )
         val state =
             ready.copy(
@@ -345,7 +348,7 @@ class HomeScreenTest {
 
     @Test
     fun missingSenderSnapshotShowsOnlyTheCurrentMatch() {
-        val local = Receipt(SmsDetails("8613812345678", sim), 111L, target)
+        val local = Receipt(SmsDetails("8613812345678", sim), 111L, target, "a")
         val other = local.copy(details = local.sms.copy(sender = "8613999995678"))
         val state =
             ready.copy(
@@ -420,6 +423,7 @@ class HomeScreenTest {
                 SmsDetails("甲", sim.copy(carrier = "原运营商")),
                 111L,
                 Destination("原渠道", "会话 ••••4321"),
+                "a",
             )
         val logs =
             listOf(
@@ -478,7 +482,7 @@ class HomeScreenTest {
     @Test
     fun quickDatesAndSimChipsComposeAndPersistAfterReopening() {
         val now = System.currentTimeMillis()
-        val first = Receipt(SmsDetails("10086", sim), now, target)
+        val first = Receipt(SmsDetails("10086", sim), now, target, "a")
         val logs =
             listOf(
                 LogEntry(1, first, now, null),
@@ -547,6 +551,7 @@ class HomeScreenTest {
                 SmsDetails("10086", sim, receiver = "5550123"),
                 now,
                 Destination("工作", "••••4580"),
+                "a",
             )
         val entries =
             listOf(

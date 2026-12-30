@@ -26,6 +26,7 @@ class LogQueryTest {
             SmsDetails("+1 (555) 0101", Sim(2, "Nagi", true), receiver = "+81 555-0123"),
             midnight,
             Destination("个人", "••••1234"),
+            "a",
             zone = ZoneId.of("Asia/Tokyo"),
         )
     private val history =

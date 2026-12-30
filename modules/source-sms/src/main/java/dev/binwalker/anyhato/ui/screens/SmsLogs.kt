@@ -72,8 +72,7 @@ internal fun smsLogs(
                     { selected = null },
                     {
                         selected = null
-                        val id = entry.receipt.channelId
-                        configure(id)
+                        configure(entry.receipt.channelId)
                     },
                 )
             }

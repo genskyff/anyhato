@@ -122,8 +122,8 @@ internal class DeliveryHistory(
                 registry.json.decodeFromString(detailsSerializer, getString(1)),
                 getLong(2),
                 Destination(getString(3), getString(4)),
-                getString(7),
-                getString(8)?.let(ZoneId::of) ?: ZoneId.systemDefault(),
+                requireNotNull(getString(7)),
+                ZoneId.of(requireNotNull(getString(8))),
             )
         val failure = getString(6)?.let { registry.failures[it] ?: Failure.Unavailable }
         return LogEntry(
@@ -140,7 +140,7 @@ internal class DeliveryHistory(
             """CREATE TABLE delivery(
             id INTEGER PRIMARY KEY, metadata TEXT NOT NULL, received INTEGER NOT NULL,
             channel TEXT NOT NULL, target TEXT NOT NULL, finished INTEGER, reason TEXT,
-            channel_id TEXT, zone TEXT, started INTEGER)""",
+            channel_id TEXT NOT NULL, zone TEXT NOT NULL, started INTEGER)""",
         )
     }
 

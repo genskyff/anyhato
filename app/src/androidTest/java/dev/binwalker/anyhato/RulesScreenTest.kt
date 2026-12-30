@@ -250,7 +250,13 @@ class RulesScreenTest {
 
     @Test
     fun cleanupOnlyRunsTheConfirmedAction() {
-        val receipt = Receipt(SmsDetails("10010", state.cards.first()), 10L, personal.destination)
+        val receipt =
+            Receipt(
+                SmsDetails("10010", state.cards.first()),
+                10L,
+                personal.destination,
+                personal.id,
+            )
         var model by mutableStateOf(state.copy(logs = listOf(LogEntry(1, receipt, 20L, null))))
         var resets = 0
         compose.setContent {

@@ -16,12 +16,13 @@ class InboxSearchTest {
             SmsDetails("+1 555-0111", Sim(1, "Test"), smsAt = 44_000L),
             51_000L,
             Destination("A", "••••4821"),
+            "a",
         )
     private val a = LogEntry(1, first, 52_000L, null)
     private val b =
         LogEntry(
             2,
-            first.copy(destination = Destination("B", "••••7777")),
+            first.copy(destination = Destination("B", "••••7777"), channelId = "b"),
             55_000L,
             Failure.Timeout,
         )

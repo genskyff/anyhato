@@ -50,7 +50,7 @@ data class Receipt(
     val details: LogDetails,
     val receivedAt: Long,
     val destination: Destination,
-    val channelId: String? = null,
+    val channelId: String,
     val zone: ZoneId = ZoneId.systemDefault(),
 )
 
