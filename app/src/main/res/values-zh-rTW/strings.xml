@@ -136,6 +136,10 @@
     <string name="listener_unavailable">來源暫時無法使用，請重新開啟轉傳</string>
     <string name="settings_locked">無法解密設定，已停止轉傳並保留原檔。請解鎖裝置後再試</string>
     <string name="dev_conflict">正式版已取得此來源的權限，開發版已停用此來源以避免重複轉傳</string>
+    <string name="last_rule_title">關閉「%1$s」？</string>
+    <string name="last_rule_warning">這是「%1$s」最後一條啟用中的規則。關閉後，轉傳執行時會將此來源的所有內容傳送至全部已啟用的轉傳目標</string>
+    <string name="turn_off_rule">關閉規則</string>
+    <string name="rule_changed">規則已變更，請確認後再試</string>
     <string name="review_scope">查看並授權</string>
     <string name="consent_grant">同意並繼續</string>
     <string name="target_before_access">請先新增轉傳目標，以便在授權前確認收件者與傳送內容</string>

@@ -11,7 +11,6 @@ import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.forward.Rule as ForwardRule
 import dev.binwalker.anyhato.source.sms.R as SmsR
 import dev.binwalker.anyhato.ui.screens.RuleEditor
-import dev.binwalker.anyhato.ui.screens.RulesScreen
 import dev.binwalker.anyhato.ui.screens.SettingsScreen
 import dev.binwalker.anyhato.ui.theme.AppTheme
 import dev.binwalker.anyhato.viewmodel.RuleDraft
@@ -315,8 +314,7 @@ class RulesScreenTest {
             var snapshot by remember { mutableStateOf(state.copy(rules = others + model)) }
             AppTheme {
                 Surface {
-                    RulesScreen(
-                        snapshot.ui,
+                    snapshot.ui.RuleList(
                         {},
                         { id ->
                             opened = id
@@ -328,7 +326,7 @@ class RulesScreenTest {
                                                 ForwardRule("new", "新规则", setOf(personal.id)),
                                     )
                         },
-                        { id ->
+                        { id, _ ->
                             snapshot =
                                 snapshot.copy(
                                     rules =
@@ -350,11 +348,13 @@ class RulesScreenTest {
         compose.runOnIdle { assertEquals("delivery", opened) }
         compose.onNodeWithText("自用 1").assertDoesNotExist()
         search.performTextReplacement("工作")
-        compose
-            .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "物流"))
-            .assertIsOn()
-            .performClick()
-            .assertIsOff()
+        val last =
+            compose.onNodeWithContentDescription(resource(SmsR.string.rule_switch, "物流"))
+        last.assertIsOn().performClick()
+        compose.onNodeWithText(resource(CoreR.string.cancel)).performScrollTo().performClick()
+        last.assertIsOn().performClick()
+        compose.onNodeWithText(resource(R.string.turn_off_rule)).performScrollTo().performClick()
+        last.assertIsOff()
         compose.onNodeWithText(resource(SmsR.string.rules_default)).assertExists()
         search.performTextReplacement("自用 22")
         compose.onNodeWithText(resource(SmsR.string.any_message)).assertExists()

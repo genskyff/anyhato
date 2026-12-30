@@ -34,7 +34,9 @@ import dev.binwalker.anyhato.channel.ChannelDraft
 import dev.binwalker.anyhato.channel.ChannelEditor
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.data.SettingsFailure
+import dev.binwalker.anyhato.forward.SourceUi
 import dev.binwalker.anyhato.ui.AppDialog
+import dev.binwalker.anyhato.ui.Confirm
 import dev.binwalker.anyhato.ui.screens.HomeScreen
 import dev.binwalker.anyhato.ui.screens.SettingRow
 import dev.binwalker.anyhato.ui.screens.SettingsScreen
@@ -100,6 +102,31 @@ private fun slide(forward: Boolean): ContentTransform {
         slideOutHorizontally(tween(320, easing = easing)) { -direction * it / 12 } +
             fadeOut(tween(200))
     return enter togetherWith exit
+}
+
+@Composable
+internal fun SourceUi.RuleList(
+    back: () -> Unit,
+    edit: (String?) -> Unit,
+    toggle: (String, Boolean) -> Unit,
+) {
+    val last = state.rules.singleOrNull { it.enabled && state.source.sendAllWithoutRules }
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    if (last != null && pending == last.id) {
+        Confirm(
+            stringResource(R.string.last_rule_title, last.name),
+            stringResource(R.string.last_rule_warning, stringResource(state.source.title)),
+            stringResource(R.string.turn_off_rule),
+            { pending = null },
+            destructive = true,
+        ) {
+            pending = null
+            toggle(last.id, true)
+        }
+    }
+    Rules(back, edit) { id ->
+        if (id == last?.id) pending = id else toggle(id, false)
+    }
 }
 
 @Composable
@@ -322,10 +349,12 @@ private fun AppNavigation(
                     entry<Rules> { key ->
                         state
                             .source(key.sourceId)
-                            .Rules(
+                            .RuleList(
                                 back = { backFrom(key) },
                                 edit = { id -> navigate(key, EditRule(key.sourceId, id)) },
-                                toggle = { id -> model.toggleRule(key.sourceId, id) },
+                                toggle = { id, confirmed ->
+                                    model.toggleRule(key.sourceId, id, confirmed)
+                                },
                             )
                     }
                     entry<EditRule> { key ->

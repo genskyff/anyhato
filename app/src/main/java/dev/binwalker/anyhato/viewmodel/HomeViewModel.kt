@@ -107,15 +107,17 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
         }
     }
 
-    fun toggleRule(sourceId: String, id: String) {
+    fun toggleRule(sourceId: String, id: String, confirmed: Boolean = false) {
+        val source = registry.sources.getValue(sourceId)
         update { s ->
-            s.copy(
-                rules =
-                    s.rules.map {
-                        if (it.source.id == sourceId && it.id == id) it.withEnabled(!it.enabled)
-                        else it
-                    },
-            )
+            val rules =
+                s.rules.map {
+                    if (it.source.id == sourceId && it.id == id) it.withEnabled(!it.enabled) else it
+                }
+            // Rapid taps can arrive before the UI reflects the last write
+            if (!confirmed && source.sendsAll(rules) && !source.sendsAll(s.rules))
+                throw SettingsFailure(R.string.rule_changed)
+            s.copy(rules = rules)
         }
     }
 
