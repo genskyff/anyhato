@@ -22,6 +22,7 @@ internal data class HomeState(
     val templates: List<MessageTemplate> = emptyList(),
     val noticeMode: NoticeMode = NoticeMode.SHADE_ONLY,
     val askedNotifications: Boolean = false,
+    val dismissedNotificationReview: Boolean = false,
     val noticeAccess: NoticeAccess = NoticeAccess.ALLOWED,
     val incompleteHistory: Boolean = false,
     val listenerFailures: Set<String> = emptySet(),
@@ -43,12 +44,14 @@ internal data class HomeState(
 
     val configuredSources = if (multi && agreed) sources.filter { it.state.agreed } else sources
 
+    val firstNotificationReview = !askedNotifications && !dismissedNotificationReview
+
     val needsNotificationPrompt
         get() =
             enabled &&
                 agreed &&
                 noticeMode != NoticeMode.OFF &&
-                !askedNotifications &&
+                firstNotificationReview &&
                 noticeAccess == NoticeAccess.PERMISSION
 
     fun setupStep(ui: SourceUi) =

@@ -143,4 +143,5 @@
     <string name="review_scope">確認して許可</string>
     <string name="consent_grant">同意して次へ</string>
     <string name="target_before_access">権限を許可する前に送信内容を確認できるよう、まず転送先を追加してください</string>
+    <string name="notice_review">転送状況や送信中の一時的な通知を表示します。許可しなくても転送できます</string>
 </resources>

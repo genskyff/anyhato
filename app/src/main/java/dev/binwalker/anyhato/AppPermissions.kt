@@ -8,9 +8,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import dev.binwalker.anyhato.control.NoticeAccess
 import dev.binwalker.anyhato.control.statusChannelId
+import dev.binwalker.anyhato.core.R as CoreR
+import dev.binwalker.anyhato.ui.Confirm
 import dev.binwalker.anyhato.ui.screens.openAppSettings
 import dev.binwalker.anyhato.viewmodel.HomeState
 import dev.binwalker.anyhato.viewmodel.HomeViewModel
@@ -22,11 +28,20 @@ internal fun notificationPermission(
     model: HomeViewModel,
 ): () -> Unit {
     val permission = Manifest.permission.POST_NOTIFICATIONS
-    val ask = rememberLauncherForActivityResult(RequestPermission()) { model.askedNotifications() }
-    LaunchedEffect(state.needsNotificationPrompt) {
-        if (state.needsNotificationPrompt) ask.launch(permission)
+    val automatic = state.needsNotificationPrompt
+    var review by rememberSaveable(automatic) { mutableStateOf(automatic) }
+    fun dismissReview() {
+        review = false
+        if (state.firstNotificationReview) model.dismissNotificationReview()
     }
-    return {
+    val ask =
+        rememberLauncherForActivityResult(RequestPermission()) { granted ->
+            // Swiping away the first system prompt leaves the permission undecided
+            if (granted || activity.shouldShowRequestPermissionRationale(permission)) {
+                model.askedNotifications()
+            } else dismissReview()
+        }
+    fun request() {
         if (
             state.noticeAccess == NoticeAccess.PERMISSION &&
                 (!state.askedNotifications ||
@@ -50,5 +65,19 @@ internal fun notificationPermission(
                 activity.openAppSettings()
             }
         }
+    }
+    if (review && state.noticeAccess == NoticeAccess.PERMISSION) {
+        Confirm(
+            stringResource(R.string.notice_permission),
+            stringResource(R.string.notice_review),
+            stringResource(CoreR.string.ok),
+            ::dismissReview,
+        ) {
+            review = false
+            request()
+        }
+    }
+    return {
+        if (state.noticeAccess == NoticeAccess.PERMISSION) review = true else request()
     }
 }

@@ -5,8 +5,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.pm.PackageManager.PERMISSION_DENIED
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.binwalker.anyhato.channel.Channel
@@ -41,6 +48,7 @@ class ModuleIntegrationTest {
 
             override fun checkSelfPermission(permission: String): Int =
                 when (permission) {
+                    Manifest.permission.POST_NOTIFICATIONS,
                     Manifest.permission.RECEIVE_SMS,
                     Manifest.permission.READ_SMS,
                     Manifest.permission.READ_PHONE_STATE,
@@ -95,6 +103,62 @@ class ModuleIntegrationTest {
         compose.waitUntil(6000) {
             compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty()
         }
+    }
+
+    private fun enableWithNotifications() {
+        store.update {
+            it.copy(noticeMode = NoticeMode.SHADE_ONLY)
+                .save(SavedChannel("local", "Local", FakeConfig("address")))
+                .save(FakeRule("rule", "Match", setOf("local")))
+                .accept(FakeSource.id, true, startIfFirst = true)
+        }
+        assertTrue(store.settings().enabled)
+    }
+
+    @Test
+    fun cancellingNotificationReviewDoesNotCountAsAPermissionRequest() {
+        enableWithNotifications()
+        show()
+        awaitText(resource(R.string.notice_review))
+        compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
+        compose.waitUntil(5000) { store.settings().dismissedNotificationReview }
+        assertFalse(store.settings().askedNotifications)
+        assertTrue(store.settings().enabled)
+        compose.onNodeWithText(resource(R.string.notice_review)).assertDoesNotExist()
+    }
+
+    @Test
+    fun restoringDuringTheSystemPromptKeepsNotificationReviewClosed() {
+        enableWithNotifications()
+        val requests = mutableListOf<String>()
+        val owner =
+            object : ActivityResultRegistryOwner {
+                override val activityResultRegistry =
+                    object : ActivityResultRegistry() {
+                        override fun <I, O> onLaunch(
+                            requestCode: Int,
+                            contract: ActivityResultContract<I, O>,
+                            input: I,
+                            options: ActivityOptionsCompat?,
+                        ) {
+                            requests += input as String
+                        }
+                    }
+            }
+        val restoration = StateRestorationTester(compose)
+        val activity = compose.activity
+        restoration.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                val model = viewModel { HomeViewModel(Controls(context, store, scope)) }
+                AppTheme { AnyHatoContent(model, activity) }
+            }
+        }
+        val review = resource(R.string.notice_review)
+        awaitText(review)
+        compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(review).assertDoesNotExist()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), requests)
     }
 
     @Test

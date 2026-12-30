@@ -143,4 +143,5 @@
     <string name="review_scope">查看並授權</string>
     <string name="consent_grant">同意並繼續</string>
     <string name="target_before_access">請先新增轉傳目標，以便在授權前確認收件者與傳送內容</string>
+    <string name="notice_review">選用，用於顯示轉傳狀態及傳送時的暫時通知。不授權也能轉傳</string>
 </resources>

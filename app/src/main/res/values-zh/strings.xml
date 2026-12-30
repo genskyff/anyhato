@@ -143,4 +143,5 @@
     <string name="review_scope">查看并授权</string>
     <string name="consent_grant">同意并继续</string>
     <string name="target_before_access">请先添加转发目标，以便在授权前核对接收方和外发内容</string>
+    <string name="notice_review">可选，用于显示转发状态和发送时的临时通知。不授权也能转发</string>
 </resources>

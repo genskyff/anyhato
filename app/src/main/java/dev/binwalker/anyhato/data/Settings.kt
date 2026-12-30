@@ -29,6 +29,7 @@ internal data class Settings(
     val profiles: List<@Polymorphic SourceProfile> = emptyList(),
     val noticeMode: NoticeMode = NoticeMode.SHADE_ONLY,
     val askedNotifications: Boolean = false,
+    val dismissedNotificationReview: Boolean = false,
     val acceptedSources: Set<String> = emptySet(),
     val enabled: Boolean = false,
     val templates: List<MessageTemplate> = emptyList(),

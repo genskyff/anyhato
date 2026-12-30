@@ -45,6 +45,7 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
                     settings.templates,
                     settings.noticeMode,
                     settings.askedNotifications,
+                    settings.dismissedNotificationReview,
                     app.noticeAccess(settings.noticeMode),
                     logs.incomplete,
                     failures,
@@ -74,6 +75,10 @@ internal class HomeViewModel(private val controls: Controls) : ViewModel() {
 
     fun askedNotifications() {
         update { it.copy(askedNotifications = true) }
+    }
+
+    fun dismissNotificationReview() {
+        update { it.copy(dismissedNotificationReview = true) }
     }
 
     suspend fun deleteLogs(): Boolean =

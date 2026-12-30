@@ -144,4 +144,5 @@
     <string name="review_scope">Review and allow</string>
     <string name="consent_grant">Agree and continue</string>
     <string name="target_before_access">Add a destination first so you can check who will receive your messages before granting access</string>
+    <string name="notice_review">Optional. Show forwarding status and temporary progress notifications. Forwarding works without this permission</string>
 </resources>
