@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HomeViewModelTest {
-    private val route = Route("a", Destination("Test", "••••1234"))
+    private val route = Route("a", Destination("Test", "••••1234"), 0, "test")
 
     private fun state(
         configured: Boolean = true,

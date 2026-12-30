@@ -14,6 +14,7 @@ import dev.binwalker.anyhato.channel.telegram.Telegram
 import dev.binwalker.anyhato.channel.telegram.TelegramFormatter
 import dev.binwalker.anyhato.channel.telegram.telegramUpdatesClip
 import dev.binwalker.anyhato.forward.*
+import dev.binwalker.anyhato.testRoute
 import dev.binwalker.anyhato.ui.screens.permissionGroups
 import java.util.Locale
 import org.junit.Assert.*
@@ -95,7 +96,7 @@ class SystemControlsTest {
         val sim = Sim(1, "Test")
         val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "原文 SMS")
         val status =
-            Routing(listOf(Route("a", Destination("A", "••••1234"))), emptyList())
+            Routing(listOf(testRoute("a", Destination("A", "••••1234"))), emptyList())
                 .summary(Access(true, true), true, true, listOf(sim))
         val cases =
             listOf(

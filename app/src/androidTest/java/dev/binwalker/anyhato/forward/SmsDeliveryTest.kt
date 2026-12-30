@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Telephony
 import android.telephony.SubscriptionManager
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.binwalker.anyhato.testRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,7 +46,8 @@ class SmsDeliveryTest {
                 .putExtra("format", "3gpp")
                 .putExtra("pdus", arrayOf(segment("测试")))
                 .putExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, 24)
-        val routes = listOf("all", "slot", "bound").map { Route(it, Destination(it, "••••1234")) }
+        val routes =
+            listOf("all", "slot", "bound").map { testRoute(it, Destination(it, "••••1234")) }
         val slot = Rule("s", "slot", setOf("slot"), slots = setOf(2))
         val bound = Rule("b", "bound", setOf("bound"), subscriptions = mapOf(24 to "B"))
         val all = Rule("a", "all", setOf("all"))
@@ -103,7 +105,7 @@ class SmsDeliveryTest {
         Delivery(
                 log,
                 prepared,
-                listOf(Target(Route("one", Destination("测试渠道", "会话 ••••1133")), channel)),
+                listOf(Target(testRoute("one", Destination("测试渠道", "会话 ••••1133")), channel)),
             )
             .send(1000)
         val receipt = saved.single()

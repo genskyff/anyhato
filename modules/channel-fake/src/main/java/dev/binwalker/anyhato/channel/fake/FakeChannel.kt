@@ -6,7 +6,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import dev.binwalker.anyhato.channel.*
 import dev.binwalker.anyhato.core.R
-import dev.binwalker.anyhato.forward.Destination
 import dev.binwalker.anyhato.forward.Failure
 import dev.binwalker.anyhato.forward.ForwardChannel
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -50,8 +49,8 @@ data class FakeConfig(val address: String) : ChannelConfig {
     override val channel
         get() = FakeChannel
 
-    override val destination
-        get() = Destination("Test", "••" + address.takeLast(2))
+    override val maskedTarget
+        get() = "••" + address.takeLast(2)
 
     override fun sameTarget(other: ChannelConfig) = this == other
 

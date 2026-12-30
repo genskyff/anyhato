@@ -6,7 +6,7 @@ import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.*
 
 private fun Settings.routes(context: Context) = channels.map {
-    it.route.copy(granted = it.config.channel.granted(context))
+    if (it.config.channel.granted(context)) it.route else it.route.copy(granted = false)
 }
 
 internal fun Settings.snapshots(

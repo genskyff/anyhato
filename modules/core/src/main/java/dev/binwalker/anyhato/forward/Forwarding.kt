@@ -8,10 +8,10 @@ data class Destination(val name: String, val maskedTarget: String)
 data class Route(
     val id: String,
     val destination: Destination,
+    @androidx.annotation.DrawableRes val icon: Int,
+    val channelType: String,
     val enabled: Boolean = true,
-    @androidx.annotation.DrawableRes val icon: Int? = null,
     val templateIds: Map<String, String> = emptyMap(),
-    val channelType: String? = null,
     val granted: Boolean = true,
 )
 

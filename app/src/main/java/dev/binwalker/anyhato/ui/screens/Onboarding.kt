@@ -155,7 +155,7 @@ internal fun ConsentDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Symbol(route.icon ?: R.drawable.ic_dove, 24, c.onSecondaryContainer)
+                    Symbol(route.icon, 24, c.onSecondaryContainer)
                     Column {
                         Text(
                             destination.name,

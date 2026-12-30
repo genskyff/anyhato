@@ -19,7 +19,6 @@ import dev.binwalker.anyhato.forward.Failure
 import dev.binwalker.anyhato.forward.LogEntry
 import dev.binwalker.anyhato.forward.NumberDisplay
 import dev.binwalker.anyhato.forward.Receipt
-import dev.binwalker.anyhato.forward.Route
 import dev.binwalker.anyhato.forward.Rule as SendRule
 import dev.binwalker.anyhato.forward.Sim
 import dev.binwalker.anyhato.forward.SmsDetails
@@ -38,7 +37,7 @@ class HomeScreenTest {
     private val sim = Sim(2, "澄湾通信", true)
     private val ready =
         SmsScenario(
-            listOf(Route("a", target)),
+            listOf(testRoute("a", target)),
             Access(true, true),
             false,
             false,
@@ -139,7 +138,7 @@ class HomeScreenTest {
                 agreed = true,
                 enabled = true,
                 cards = listOf(Sim(1, "澄海通信"), sim),
-                routes = ready.routes + Route("b", Destination("归档", "••••2345")),
+                routes = ready.routes + testRoute("b", Destination("归档", "••••2345")),
                 rules =
                     listOf(
                         SendRule("one", "取件", setOf("a"), setOf(1)),
@@ -170,7 +169,7 @@ class HomeScreenTest {
 
     @Test
     fun everyDestinationCanBeEditedFromDetailsEvenWithoutAnActiveSim() {
-        val other = Route("b", Destination("备用目标", "••••6789"), enabled = false)
+        val other = testRoute("b", Destination("备用目标", "••••6789"), enabled = false)
         val state = ready.copy(cards = emptyList(), routes = ready.routes + other)
         val edited = mutableListOf<String?>()
         compose.setContent {

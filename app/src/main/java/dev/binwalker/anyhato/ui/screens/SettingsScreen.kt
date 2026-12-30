@@ -89,7 +89,7 @@ internal fun SettingsScreen(
                     target.destination.maskedTarget,
                     i,
                     state.routes.size,
-                    target.icon ?: R.drawable.ic_dove,
+                    target.icon,
                     { configure(target.id) },
                 ) {
                     ForwardSwitch(

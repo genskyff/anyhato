@@ -37,9 +37,9 @@ class TelegramTest {
         listOf("", "1234", "+123456", "id", "12345678901234567").forEach {
             assertNotNull(chatError(it))
         }
-        assertEquals("••••4821", config.destination.maskedTarget)
+        assertEquals("••••4821", config.maskedTarget)
         assertFalse(config.toString().contains(token))
-        assertFalse(config.destination.toString().contains(config.chatId))
+        assertFalse(config.maskedTarget.contains(config.chatId))
     }
 
     @Test

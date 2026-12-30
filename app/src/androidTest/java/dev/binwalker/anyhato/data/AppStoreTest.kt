@@ -18,13 +18,13 @@ import dev.binwalker.anyhato.forward.IncomingSms
 import dev.binwalker.anyhato.forward.LogEntry
 import dev.binwalker.anyhato.forward.MessageTemplate
 import dev.binwalker.anyhato.forward.Receipt
-import dev.binwalker.anyhato.forward.Route
 import dev.binwalker.anyhato.forward.Rule
 import dev.binwalker.anyhato.forward.Sim
 import dev.binwalker.anyhato.forward.SmsDetails
 import dev.binwalker.anyhato.forward.SmsProfile
 import dev.binwalker.anyhato.forward.SmsSource
 import dev.binwalker.anyhato.forward.Target
+import dev.binwalker.anyhato.testRoute
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.flow.first
@@ -182,7 +182,7 @@ class AppStoreTest {
             val prepared = SmsProfile().prepare(sms, context::getString)
             val targets =
                 listOf("a", "b").map { id ->
-                    val route = Route(id, Destination(id, "••••1234"))
+                    val route = testRoute(id, Destination(id, "••••1234"))
                     Target(
                         route,
                         ForwardChannel {
@@ -225,7 +225,7 @@ class AppStoreTest {
             Receipt(
                 SmsDetails("海雀快递", Sim(2, "测试", true), 90L, "+1 555 0111", senderSlot = 1),
                 100L,
-                config.destination,
+                Destination("测试", config.maskedTarget),
                 "id",
                 java.time.ZoneId.of("Asia/Tokyo"),
             )

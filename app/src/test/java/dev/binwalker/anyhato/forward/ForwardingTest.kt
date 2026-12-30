@@ -85,7 +85,7 @@ class ForwardingTest {
     private val event = SmsProfile().prepare(sms, ::label)
 
     private fun target(id: String = "a", send: suspend (List<MessagePart>) -> Failure?) =
-        Target(Route(id, destination), ForwardChannel { send(it) })
+        Target(Route(id, destination, 0, "test"), ForwardChannel { send(it) })
 
     @Test
     fun pendingComesBeforeSendingAndOnlyOutboundNumbersAreMasked() = runBlocking {

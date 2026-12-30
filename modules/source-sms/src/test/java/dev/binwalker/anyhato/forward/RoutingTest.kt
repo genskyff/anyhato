@@ -4,9 +4,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class RoutingTest {
-    private val a = Route("a", Destination("工作", "会话 ••••1111"))
-    private val b = Route("b", Destination("个人", "会话 ••••1111"))
-    private val c = Route("c", Destination("备用", "会话 ••••2222"), enabled = false)
+    private val a = Route("a", Destination("工作", "会话 ••••1111"), 0, "test")
+    private val b = Route("b", Destination("个人", "会话 ••••1111"), 0, "test")
+    private val c = Route("c", Destination("备用", "会话 ••••2222"), 0, "test", enabled = false)
     private val routes = listOf(a, b, c)
 
     private fun sms(slot: Int?, body: String = "快递到站", sender: String = "+8613512345678") =

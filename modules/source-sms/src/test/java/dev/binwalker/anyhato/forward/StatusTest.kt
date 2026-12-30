@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StatusTest {
-    private val target = Route("a", Destination("Example", "••••7890"))
+    private val target = Route("a", Destination("Example", "••••7890"), 0, "test")
     private val ready = Routing(listOf(target), emptyList())
     private val sms = Access(true, false)
 

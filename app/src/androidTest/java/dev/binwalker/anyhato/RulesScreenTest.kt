@@ -21,8 +21,8 @@ import org.junit.Test
 
 class RulesScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val personal = Route("a", Destination("个人", "会话 ••••4821"))
-    private val work = Route("b", Destination("工作", "会话 ••••3021"))
+    private val personal = testRoute("a", Destination("个人", "会话 ••••4821"))
+    private val work = testRoute("b", Destination("工作", "会话 ••••3021"))
     private val state =
         SmsScenario(
             listOf(personal, work),

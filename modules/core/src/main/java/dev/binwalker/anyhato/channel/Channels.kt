@@ -13,6 +13,7 @@ import dev.binwalker.anyhato.forward.TemplateFormat
 import dev.binwalker.anyhato.forward.granted
 import kotlinx.serialization.Polymorphic
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.modules.SerializersModuleBuilder
 
 interface Channel {
@@ -47,7 +48,7 @@ interface ChannelForm {
 
 interface ChannelConfig {
     val channel: Channel
-    val destination: Destination
+    val maskedTarget: String
 
     fun open(context: Context): ForwardChannel
 
@@ -62,14 +63,14 @@ data class SavedChannel(
     val enabled: Boolean = true,
     val templateIds: Map<String, String> = emptyMap(),
 ) {
-    val route
-        get() =
-            Route(
-                id,
-                config.destination.copy(name = name),
-                enabled,
-                config.channel.icon,
-                templateIds,
-                config.channel.id,
-            )
+    @Transient
+    val route =
+        Route(
+            id,
+            Destination(name, config.maskedTarget),
+            config.channel.icon,
+            config.channel.id,
+            enabled,
+            templateIds,
+        )
 }

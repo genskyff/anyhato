@@ -104,7 +104,7 @@ class TemplateTest {
                 override val source = first
             }
         val dest = Destination("Example", "1234")
-        val routes = listOf(Route("a", dest), Route("b", dest, false))
+        val routes = listOf(Route("a", dest, 0, "test"), Route("b", dest, 0, "test", false))
         fun rule(owner: Source) =
             object : SourceRule {
                 override val source = owner
@@ -165,7 +165,11 @@ class TemplateTest {
         }
         val targets =
             listOf(null, "{{missing}}", "custom", "").mapIndexed { index, pattern ->
-                Target(Route(index.toString(), Destination("Test", "1234")), channel, pattern)
+                Target(
+                    Route(index.toString(), Destination("Test", "1234"), 0, "test"),
+                    channel,
+                    pattern,
+                )
             }
         Delivery(history, event, targets).send(1000)
         assertEquals(listOf("original", "custom"), sent)

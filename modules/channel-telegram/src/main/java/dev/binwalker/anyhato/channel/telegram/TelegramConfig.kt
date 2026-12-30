@@ -5,7 +5,6 @@ import android.content.Context
 import dev.binwalker.anyhato.channel.Channel
 import dev.binwalker.anyhato.channel.ChannelConfig
 import dev.binwalker.anyhato.channel.ChannelForm
-import dev.binwalker.anyhato.forward.Destination
 import dev.binwalker.anyhato.forward.ForwardChannel
 import dev.binwalker.anyhato.forward.PermissionKind
 import dev.binwalker.anyhato.forward.PermissionUse
@@ -46,8 +45,8 @@ class TelegramConfig(val token: String, val chatId: String) : ChannelConfig {
     override val channel
         get() = Telegram
 
-    override val destination
-        get() = Destination("Telegram Bot", "••••" + chatId.takeLast(4))
+    override val maskedTarget
+        get() = "••••" + chatId.takeLast(4)
 
     override fun open(context: Context): ForwardChannel = TelegramChannel(this)
 

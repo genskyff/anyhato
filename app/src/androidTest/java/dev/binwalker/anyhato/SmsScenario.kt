@@ -1,9 +1,13 @@
 package dev.binwalker.anyhato
 
+import dev.binwalker.anyhato.channel.telegram.Telegram
 import dev.binwalker.anyhato.data.NoticeMode
 import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.viewmodel.HomeState
 import dev.binwalker.anyhato.viewmodel.SmsUi
+
+internal fun testRoute(id: String, destination: Destination, enabled: Boolean = true) =
+    Route(id, destination, Telegram.icon, Telegram.id, enabled)
 
 internal data class SmsScenario(
     val routes: List<Route>,
