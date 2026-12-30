@@ -157,7 +157,7 @@ data class SmsProfile(
     ): PreparedEvent {
         val sim = sms.sim.copy(subscriptionId = null)
         val senderSim = senderCard?.copy(subscriptionId = null)
-        // 转发与日志对本机号码的授权相互独立
+        // Logging and forwarding the SIM number are separate user choices
         val details =
             SmsDetails(
                 sms.sender,

@@ -55,7 +55,7 @@ internal data class LogQuery(
         }
 }
 
-// 正文搜索词和命中编号仅保留在内存中
+// Keep body search terms and matching row IDs out of persistent storage
 internal fun SharedPreferences.readQuery() =
     LogQuery(
         status = LogFilter.entries.find { it.name == getString("status", null) } ?: LogFilter.ALL,
@@ -108,7 +108,7 @@ internal fun groupLogs(
             continue
         if (receiver.isNotEmpty() && receipt.sms.receiver?.phoneKey()?.contains(receiver) != true)
             continue
-        // 按接收时的时区分组，换时区后仍归入原来的日期
+        // Keep messages on their original local date when the device changes time zones
         val day = Instant.ofEpochMilli(receipt.receivedAt).atZone(receipt.zone).toLocalDate()
         if (start != null && day < start || end != null && day > end) continue
         if (

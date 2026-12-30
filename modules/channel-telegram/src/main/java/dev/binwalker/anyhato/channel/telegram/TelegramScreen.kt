@@ -54,7 +54,7 @@ import dev.binwalker.anyhato.ui.theme.Type
 import dev.binwalker.anyhato.ui.theme.digits
 import kotlinx.coroutines.delay
 
-// 凭据只随 ViewModel 保留，避免写入 Activity 的保存状态
+// Keep credentials in the ViewModel and out of saved activity state
 internal class TelegramDraft(config: TelegramConfig?) : ChannelForm {
     private var help by mutableStateOf(false)
     private val token = TextFieldState(config?.token.orEmpty())

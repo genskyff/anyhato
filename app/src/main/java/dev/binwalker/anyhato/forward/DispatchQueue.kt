@@ -33,7 +33,7 @@ internal class DispatchQueue(private val app: AnyHato) {
     suspend fun enqueue(delivery: Delivery, deadline: Long) {
         val id = nextId.incrementAndGet()
         val started = CompletableDeferred<Unit>()
-        // 任务和前台服务共用同一协程，防止重复投递
+        // Share one coroutine so the job and fallback service cannot send twice
         val work =
             app.scope.launch(start = CoroutineStart.LAZY) {
                 started.complete(Unit)
@@ -65,7 +65,7 @@ internal class DispatchQueue(private val app: AnyHato) {
             }
         if (queued && withTimeoutOrNull(2000) { started.await() } != null) return
 
-        // 调度受限时，利用剩余的广播处理时间开始发送
+        // Keep the fallback wait within the broadcast time limit
         val fallback = startService(id)
         work.start()
         if (queued) work.invokeOnCompletion { scheduler.cancel(id) }

@@ -260,7 +260,6 @@ private fun PreviewMessage(parts: List<MessagePart>) {
     )
 }
 
-// 平铺固定大小的纹理，避免输入时反复创建位图或持续重绘
 private fun Density.spoilerBrush(ink: Color): Brush {
     val width = 168.dp.roundToPx()
     val height = 39.dp.roundToPx()
@@ -284,7 +283,7 @@ private fun TextLayoutResult.spoilerMask(revealed: Set<Int>): Path {
     val text = layoutInput.text
     for (link in text.getLinkAnnotations(0, text.length)) {
         if (link.start in revealed) continue
-        // 分行裁掉末尾空白，避免换行符把遮罩拉到整行末端
+        // Newlines would extend the spoiler mask to the edge of the line
         for (line in getLineForOffset(link.start)..getLineForOffset(link.end - 1)) {
             val start = maxOf(link.start, getLineStart(line))
             val end = minOf(link.end, getLineEnd(line, visibleEnd = true))

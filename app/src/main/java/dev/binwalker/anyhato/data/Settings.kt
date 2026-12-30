@@ -53,7 +53,7 @@ internal data class Settings(
 
     fun accept(sourceId: String, allow: Boolean, startIfFirst: Boolean = false): Settings {
         val accepted = if (allow) acceptedSources + sourceId else acceptedSources - sourceId
-        // 同意另一个来源不能顺带恢复用户暂停的转发
+        // Adding a source must not resume forwarding while paused
         val start = allow && startIfFirst && !agreed
         return copy(
             acceptedSources = accepted,
@@ -89,7 +89,7 @@ internal data class Settings(
 
     fun patternFor(channel: SavedChannel, source: Source): String? {
         val id = channel.templateIds[source.id] ?: return null
-        // 仅未指定模板时使用内置格式，失效的引用不能意外发出正文
+        // A broken template reference must not fall back to sending the full message
         val pattern =
             templates
                 .singleOrNull { it.id == id && it.matches(source.id, channel.config.channel.id) }

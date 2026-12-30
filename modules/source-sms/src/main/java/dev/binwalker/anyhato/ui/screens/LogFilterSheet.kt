@@ -50,7 +50,6 @@ internal fun LogQuery.summary() =
         )
         .joinToString(" · ")
 
-// 仅在用户修改正文条件并返回后查询收件箱
 @Composable
 internal fun SearchBody(term: String, logs: List<LogEntry>, done: (BodyMatch) -> Unit) {
     val context = LocalContext.current
@@ -65,7 +64,7 @@ internal fun SearchBody(term: String, logs: List<LogEntry>, done: (BodyMatch) ->
                 } catch (_: SecurityException) {
                     BodyMatch(term, error = R.string.log_body_denied)
                 } catch (_: RuntimeException) {
-                    // 短信提供器的异常原文可能包含搜索词
+                    // Provider errors can include the search term
                     BodyMatch(term, error = R.string.log_body_error)
                 }
             done(result)
@@ -247,7 +246,7 @@ private fun FilterInput(
     )
 }
 
-// Material 日期选择器用 UTC 零点表示日历日期
+// Material date pickers represent calendar dates as midnight UTC
 private fun LocalDate.asPickerDay() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 private fun Long.asDate() = Instant.ofEpochMilli(this).atOffset(ZoneOffset.UTC).toLocalDate()

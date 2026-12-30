@@ -30,7 +30,7 @@ internal class InboxIndex(logs: List<LogEntry>) {
         val key = sender.addressKey()
         if (key.isEmpty()) return emptyList()
         val entries = senders[key] ?: return emptyList()
-        // 缺少短信中心时间时，才用到达时间近似匹配
+        // Use arrival time only if either SMS service center timestamp is missing
         val matches =
             entries[sent]
                 ?: run {
@@ -42,7 +42,7 @@ internal class InboxIndex(logs: List<LogEntry>) {
                         .toList()
                 }
         val first = matches.firstOrNull()?.receipt ?: return emptyList()
-        // 同一短信可对应多个目标，无法区分的多条短信不匹配
+        // Allow multiple deliveries of one SMS but reject ambiguous matches
         if (
             matches.any {
                 it.receipt.receivedAt != first.receivedAt ||
@@ -67,7 +67,7 @@ suspend fun Context.searchInbox(logs: List<LogEntry>, term: String): Set<Long> =
         }
         val last = logs.maxOf { it.receipt.receivedAt }
         val literal = term.replace("!", "!!").replace("%", "!%").replace("_", "!_")
-        // 由系统匹配正文，应用只读取关联日志所需的字段
+        // Let the provider match message bodies without returning them to the app
         val cursor =
             contentResolver.query(
                 Sms.Inbox.CONTENT_URI,

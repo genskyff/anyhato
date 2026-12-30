@@ -23,7 +23,7 @@ sealed interface Condition {
 
     fun matches(sms: IncomingSms): Boolean = evaluate(sms) == true
 
-    // 保留未知状态，避免取反时误匹配缺失的运营商
+    // Negating a filter must not turn a missing carrier into a match
     fun evaluate(sms: IncomingSms): Boolean?
 }
 
@@ -57,7 +57,7 @@ data class TextCondition(
     val regex: Boolean = false,
     override val negated: Boolean = false,
 ) : Condition {
-    // RE2/J 避免正则回溯耗尽广播处理时间
+    // RE2/J avoids backtracking that could exceed the broadcast time limit
     private val pattern by lazy { if (regex) Pattern.compile(value) else null }
     private val keywords by lazy { value.lines().map(String::trim).filter(String::isNotEmpty) }
 

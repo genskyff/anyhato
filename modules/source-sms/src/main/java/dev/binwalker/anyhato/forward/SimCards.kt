@@ -40,7 +40,7 @@ fun identifySim(cards: List<Subscription>, subscriptionId: Int?, slot: Int?): Si
     val byId = cards.find { it.id == subscriptionId }
     if (byId != null) return byId.sim
     if (slot != null && slot >= 0) {
-        // 订阅 ID 过期时，不能把短信归给同槽的新卡
+        // A stale subscription ID may refer to a previous SIM in this slot
         if (subscriptionId == null)
             cards
                 .singleOrNull { it.slot == slot }
@@ -77,7 +77,7 @@ fun Context.subscriptions(): List<Subscription> {
                 )
             }
     } catch (_: SecurityException) {
-        // 查询期间电话权限可能被撤销
+        // Permission can be revoked between the check and the query
         emptyList()
     }
 }
@@ -87,7 +87,6 @@ fun Context.canReadNumbers() =
 
 internal fun Context.phoneNumber(id: Int): String? {
     if (!canReadNumbers()) return null
-    // 取不到本机号码时仍需转发
     return try {
         getSystemService(SubscriptionManager::class.java)?.getPhoneNumber(id)?.trim()?.ifBlank {
             null
@@ -121,7 +120,6 @@ fun localSenderCard(
             val localDigits = number.removePrefix("+")
             if (digits == localDigits) return@singleOrNull true
             val iso = card.countryIso.uppercase()
-            // 尾号仅用于排除不匹配的号码
             if (iso.isBlank() || digits.takeLast(4) != localDigits.takeLast(4))
                 return@singleOrNull false
             val local = PhoneNumberUtils.formatNumberToE164(number, iso)?.removePrefix("+")

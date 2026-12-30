@@ -41,7 +41,7 @@ fun ForwardSwitch(
             .semantics { contentDescription = label }
             .then(
                 if (enabled) Modifier.toggleable(checked, role = Role.Switch) { toggle() }
-                // 禁用的 toggleable 仍会拦截点击，由外层设置行说明原因
+                // A disabled toggleable would intercept taps meant for the parent row
                 else
                     Modifier.semantics(mergeDescendants = true) {
                         role = Role.Switch

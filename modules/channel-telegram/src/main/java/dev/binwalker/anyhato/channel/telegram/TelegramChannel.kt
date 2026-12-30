@@ -85,7 +85,7 @@ internal class TelegramChannel(
                 .add("link_preview_options", """{"is_disabled":true}""")
                 .build()
         val request = Request.Builder().url(url).post(body).build()
-        // 进入网络拦截器后禁止重试，避免重复投递
+        // Retrying after transmission starts can deliver the same message twice
         val started = AtomicBoolean()
         val client =
             http

@@ -45,7 +45,7 @@ internal class DeliveryHistory(
         try {
             action()
         } catch (_: SQLiteException) {
-            // 日志存储故障不能取消其他目标的投递
+            // Log failures must not interrupt other deliveries
             onError()
             null
         }
@@ -88,7 +88,7 @@ internal class DeliveryHistory(
     }
 
     fun deleteLogs() {
-        // 保留发送中的记录，供投递任务写回结果
+        // Pending deliveries still need their rows to record the outcome
         if (writableDatabase.delete("delivery", "finished IS NOT NULL", null) > 0)
             revision.update { Change(it.version + 1) }
     }
@@ -98,7 +98,7 @@ internal class DeliveryHistory(
         var current = emptyHistory
         changes.collect { change ->
             val id = change.completedId
-            // 清空、重新订阅或多次写入合并时，全量同步，避免丢失记录或复用旧编号
+            // A missed revision can hide a deletion or a reused row ID
             current =
                 if (id == null || current.entries.isEmpty() || change.version != version + 1)
                     snapshot()
@@ -131,7 +131,6 @@ internal class DeliveryHistory(
             .use { rows ->
                 val entries = buildList {
                     while (rows.moveToNext()) {
-                        // 单条记录解析失败不能阻断其余日志
                         val entry =
                             try {
                                 rows.entry()
@@ -178,7 +177,7 @@ internal class DeliveryHistory(
     }
 
     override fun onOpen(db: SQLiteDatabase) {
-        // 上个进程的消息内容已丢失，未完成的投递只能记为超时
+        // Message bodies are lost with the process, so pending deliveries cannot be retried
         db.execSQL(
             "UPDATE delivery SET finished = MIN(received + ?, ?), reason = ? WHERE finished IS NULL",
             arrayOf<Any>(

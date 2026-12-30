@@ -57,7 +57,7 @@ class Delivery(
         } catch (_: IOException) {
             failure = if (target.requiresNetwork) Failure.Timeout else Failure.Unavailable
         } catch (_: Exception) {
-            // 隔离渠道故障，异常原文可能包含凭据
+            // Channel exceptions may include credentials in the request URL
             failure = Failure.Unavailable
         } finally {
             val finishedAt = System.currentTimeMillis()

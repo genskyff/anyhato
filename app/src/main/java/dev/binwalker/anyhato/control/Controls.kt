@@ -32,7 +32,7 @@ internal class Controls(
 ) {
     val app: Context = context.applicationContext
 
-    // 首页和磁贴串行写入，避免旧状态覆盖新设置
+    // Serialize home screen and tile actions to prevent stale writes
     private val serial = Dispatchers.IO.limitedParallelism(1)
 
     suspend fun settings() = withContext(serial) { store.settings() }
@@ -51,7 +51,6 @@ internal class Controls(
     suspend fun quickToggle() =
         withContext(serial) {
             val action = store.status().first.action
-            // 首次开启需在应用内确认
             if (
                 action != QuickAction.OPEN &&
                     app.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
@@ -79,7 +78,7 @@ class StatusReceiver : BroadcastReceiver() {
         val app = context.applicationContext as AnyHato
         app.scope.launch {
             try {
-                // 广播结束前完成通知更新，避免系统提前回收进程
+                // Android may reclaim the process once the broadcast ends
                 app.controls.publishStatus()
             } finally {
                 pending.finish()

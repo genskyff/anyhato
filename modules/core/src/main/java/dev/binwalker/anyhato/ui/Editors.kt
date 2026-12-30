@@ -130,7 +130,7 @@ internal fun choiceShape(selected: Boolean, first: Boolean, last: Boolean) =
         RoundedCornerShape(start, end, end, start)
     }
 
-// 优先整组换行，避免大字号下拆开标签
+// Wrap choices as a group to keep labels intact at large font sizes
 @Composable
 fun FlowRowScope.ChoiceGroup(
     labels: List<String>,

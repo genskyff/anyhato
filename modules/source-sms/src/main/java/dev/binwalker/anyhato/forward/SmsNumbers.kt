@@ -26,7 +26,6 @@ fun String.maskedNumber(): String {
     val digits = filter(Char::isDigit)
     if (digits.length <= 7) return this
     if (any(Char::isLetter)) return numberInName.replace(this) { it.value.maskedNumber() }
-    // 仅显式带 + 的号码分离国家码，未列出的国家码按三位处理
     val prefix =
         when {
             !trimStart().startsWith('+') -> 0
@@ -55,7 +54,7 @@ fun String.maskedNumber(): String {
     return country + digits.substring(prefix, prefix + 3) + "••••" + digits.takeLast(4)
 }
 
-// 避免自动生成的 toString 暴露短信正文
+// A data class would expose the message body through its generated toString()
 class ForwardMessage(
     sender: String,
     val sim: Sim,

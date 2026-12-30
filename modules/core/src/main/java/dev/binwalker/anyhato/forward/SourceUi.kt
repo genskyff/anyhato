@@ -12,7 +12,6 @@ data class SetupGuide(
     @StringRes val note: Int? = null,
 )
 
-// 每个来源只接收自己的配置、规则和日志
 data class SourceState(
     val source: Source,
     val profile: SourceProfile,

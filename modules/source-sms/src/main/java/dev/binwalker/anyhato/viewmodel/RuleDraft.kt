@@ -14,7 +14,7 @@ class RuleDraft(val original: Rule?, state: SmsUi, defaultName: (Int) -> String)
         return generateSequence(1) { it + 1 }.map(defaultName).first { it !in names }
     }
 
-    // 进程重建后，旧弹窗的下标对新草稿无效
+    // A restored dialog may still refer to indices from the previous draft
     val sessionId = UUID.randomUUID().toString()
     private val initial =
         original

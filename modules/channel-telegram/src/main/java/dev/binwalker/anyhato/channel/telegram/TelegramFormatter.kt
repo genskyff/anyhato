@@ -19,7 +19,7 @@ object TelegramFormatter {
         var bold = false
         var spoiler = false
 
-        // 剧透始终包在加粗外面，样式交界和分段处都按相反顺序闭合
+        // Bold must stay inside spoilers, even across message splits
         fun style(part: MessagePart? = null) {
             val nextSpoiler = part?.spoiler == true
             val nextBold = part?.bold == true
@@ -33,7 +33,7 @@ object TelegramFormatter {
         for (part in message) {
             var offset = 0
             while (offset < part.value.length) {
-                // Telegram 按解析后的长度限制消息，先分段再转义
+                // Telegram counts characters after parsing escapes
                 var end = minOf(part.value.length, offset + LIMIT - length)
                 if (
                     end < part.value.length && end > offset && part.value[end - 1].isHighSurrogate()

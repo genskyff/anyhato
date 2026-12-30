@@ -218,7 +218,6 @@ private val logGap = 8.dp
 
 internal data class LogLayout(val directionWidth: Dp, val separateStatus: Boolean)
 
-// 整列共用测量结果，避免时间和状态挤断号码
 @Composable
 internal fun measureLogLayout(width: Dp): LogLayout {
     val measure = rememberTextMeasurer()

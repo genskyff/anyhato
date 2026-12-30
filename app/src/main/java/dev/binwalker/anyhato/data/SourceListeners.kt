@@ -18,7 +18,7 @@ internal inline fun <T> AppStore.sourceCall(error: Int = R.string.event_error, b
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (_: Exception) {
-        // 单个来源故障不能终止其他投递，异常原文可能包含私密消息
+        // Source exceptions may contain private messages
         report(error)
         null
     }
@@ -48,7 +48,7 @@ internal fun AppStore.startListeners(
                         }
                     }
                 }
-                // 监听器异常退出时等待下一次刷新重试，避免后台循环重启
+                // Retry on the next refresh to avoid a tight restart loop
                 .distinctUntilChanged { old, new ->
                     old == new && source.id !in listenerFailures.value
                 }
