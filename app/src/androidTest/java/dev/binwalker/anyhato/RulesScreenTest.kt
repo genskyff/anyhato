@@ -2,6 +2,7 @@ package dev.binwalker.anyhato
 
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -457,6 +458,19 @@ class RulesScreenTest {
         }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
         val input = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
+        fun addCondition(value: String) {
+            click(SmsR.string.add_condition)
+            input.performTextReplacement(value)
+            input.assertTextContains(value)
+            compose
+                .onNode(hasText(resource(CoreR.string.ok)) and hasAnyAncestor(isDialog()))
+                .performScrollTo()
+                .assertIsDisplayed()
+                .assertIsEnabled()
+                .performSemanticsAction(SemanticsActions.OnClick)
+            compose.onNode(isDialog()).assertDoesNotExist()
+            compose.onNodeWithText(value).assertExists()
+        }
         click(SmsR.string.add_group)
         compose.onNodeWithText(resource(SmsR.string.first_condition)).assertExists()
         click(CoreR.string.cancel)
@@ -473,9 +487,7 @@ class RulesScreenTest {
         compose.onNodeWithText(resource(SmsR.string.add_group)).assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.add_subgroup)).assertExists()
 
-        click(SmsR.string.add_condition)
-        input.performTextReplacement("物流")
-        click(CoreR.string.ok)
+        addCondition("物流")
         fun select(current: Int, next: Int, logic: Logic, negate: Boolean) {
             click(current)
             compose.onNodeWithText(resource(next)).performClick()
@@ -490,9 +502,7 @@ class RulesScreenTest {
         select(SmsR.string.exclude_any, SmsR.string.match_all, Logic.ALL, false)
         select(SmsR.string.match_all, SmsR.string.match_any, Logic.ANY, false)
         click(CoreR.string.collapse)
-        click(SmsR.string.add_condition)
-        input.performTextReplacement("商店")
-        click(CoreR.string.ok)
+        addCondition("商店")
         click(CoreR.string.save)
         compose.runOnIdle {
             val inner =
