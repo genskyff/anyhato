@@ -95,7 +95,7 @@ class SystemControlsTest {
     @Test
     fun languageCoversBrandStatusAndOutgoingLabelsWithoutTranslatingText() {
         val sim = Sim(1, "Test")
-        val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "原文 SMS")
+        val message = ForwardMessage("+1234567890", sim, null, 1L, 2L, "Original SMS")
         val status =
             SmsScenario(
                     listOf(testRoute("a", Destination("A", "••••1234"))),
@@ -128,7 +128,7 @@ class SystemControlsTest {
                 TelegramFormatter.parts(formatSms(message, ctx::getString, Telegram.templateFormat))
                     .single()
             assertTrue(forwarded.startsWith("*$from*  \\+1 234••••7890\n*$to*  SIM 1 · Test\n\n"))
-            assertTrue(forwarded.endsWith("\n\n||原文 SMS||"))
+            assertTrue(forwarded.endsWith("\n\n||Original SMS||"))
         }
     }
 }

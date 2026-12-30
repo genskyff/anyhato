@@ -392,9 +392,15 @@ class AppStoreTest {
         val config = TelegramConfig("123456:" + "a".repeat(35), "-100012344444")
         val receipt =
             Receipt(
-                SmsDetails("海雀快递", Sim(2, "测试", true), 90L, "+1 555 0111", senderSlot = 1),
+                SmsDetails(
+                    "Puffin Express",
+                    Sim(2, "Test", true),
+                    90L,
+                    "+1 555 0111",
+                    senderSlot = 1,
+                ),
                 100L,
-                Destination("测试", config.maskedTarget),
+                Destination("Test", config.maskedTarget),
                 "id",
                 java.time.ZoneId.of("Asia/Tokyo"),
             )
@@ -403,7 +409,7 @@ class AppStoreTest {
         try {
             val historyVersion = store.history.changes.value
             store.update {
-                it.save(SavedChannel("id", "测试", config))
+                it.save(SavedChannel("id", "Test", config))
                     .copy(acceptedSources = setOf(SmsSource.id), enabled = true)
             }
             assertEquals(historyVersion, store.history.changes.value)

@@ -1,7 +1,6 @@
 package dev.binwalker.anyhato.forward
 
 import dev.binwalker.anyhato.core.R as CoreR
-import dev.binwalker.anyhato.source.sms.R as SmsR
 import java.io.IOException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
@@ -15,20 +14,20 @@ class ForwardingTest {
     private val cards =
         listOf(
             Subscription(11, 0, "Nagi Mobile", false),
-            Subscription(34, 1, "澄湾通信", true),
+            Subscription(34, 1, "Bay Mobile", true),
             Subscription(29, 2, " ", true),
         )
 
     @Test
     fun subscriptionIdWinsOverConflictingSlotAndPreservesEsim() {
-        assertEquals(Sim(2, "澄湾通信", true, 34), identifySim(cards, 34, 0))
+        assertEquals(Sim(2, "Bay Mobile", true, 34), identifySim(cards, 34, 0))
         assertEquals(Sim(1, "Nagi Mobile", subscriptionId = 11), identifySim(cards, null, 0))
         assertEquals(Sim(3, UNKNOWN_CARRIER, true, 29), identifySim(cards, 29, null))
     }
 
     @Test
     fun missingSubscriptionDoesNotFabricateTheFirstCard() {
-        assertEquals(Sim(2, "澄湾通信", true, 34), identifySim(listOf(cards[1]), null, null))
+        assertEquals(Sim(2, "Bay Mobile", true, 34), identifySim(listOf(cards[1]), null, null))
         assertEquals(Sim(null, UNKNOWN_CARRIER), identifySim(cards, null, null))
         assertEquals(Sim(null, UNKNOWN_CARRIER), identifySim(listOf(cards[1]), 77, null))
         assertEquals(Sim(2, UNKNOWN_CARRIER), identifySim(cards, 77, 1))
@@ -46,13 +45,13 @@ class ForwardingTest {
         assertEquals("+81 901••••4567", sender("+81 (90) 123-4567"))
         assertEquals("+1 555••••4567", sender("+15551234567"))
         assertEquals("+852 123••••5678", sender("+85212345678"))
-        assertEquals("海雀快递", sender("海雀快递"))
+        assertEquals("Puffin Express", sender("Puffin Express"))
         assertEquals("AB123••••5678", sender("AB12345678"))
         assertEquals("ID +1 555••••4567", sender("ID +1 555-123-4567"))
         assertEquals("123••••5678@example.org", sender("12345678@example.org"))
     }
 
-    private val destination = Destination("测试渠道", "••••4821")
+    private val destination = Destination("Test chat", "••••4821")
     private val sms = IncomingSms("+8613512345678", cards[1].sim, 100L, "only-in-memory", 80L)
 
     private class MemoryLog : DeliveryLog {
@@ -69,20 +68,7 @@ class ForwardingTest {
         }
     }
 
-    private fun label(id: Int) =
-        when (id) {
-            SmsR.string.log_from -> "发"
-            SmsR.string.log_to -> "收"
-            SmsR.string.carrier_esim -> "%1\$s（eSIM）"
-            SmsR.string.unknown_sender -> "未知发件人"
-            SmsR.string.unknown_sim -> "未知 SIM"
-            SmsR.string.sms_time -> "短信中心时间"
-            SmsR.string.received_time -> "接收时间"
-            SmsR.string.forward_time -> "开始转发"
-            else -> error("unexpected label")
-        }
-
-    private val event = SmsProfile().prepare(sms, ::label)
+    private val event = SmsProfile().prepare(sms, ::smsLabel)
 
     private fun target(id: String = "a", send: suspend (List<MessagePart>) -> Failure?) =
         Target(Route(id, destination, 0, "test"), ForwardChannel { send(it) })
@@ -95,7 +81,7 @@ class ForwardingTest {
                 val text = message.joinToString("") { it.value }
                 when (display) {
                     NumberDisplay.HIDDEN -> {
-                        assertTrue(text.startsWith("收  SIM 2"))
+                        assertTrue(text.startsWith("To  SIM 2"))
                         assertFalse(text.contains("5678"))
                     }
                     NumberDisplay.MASKED -> assertTrue(text.contains("+86 135••••5678"))
@@ -108,7 +94,7 @@ class ForwardingTest {
             val job =
                 Delivery(
                     log,
-                    SmsProfile(senderDisplay = display).prepare(sms, ::label),
+                    SmsProfile(senderDisplay = display).prepare(sms, ::smsLabel),
                     listOf(channel),
                 )
             assertEquals(sms.sender, log.receipts.single().sms.sender)
@@ -140,15 +126,15 @@ class ForwardingTest {
                 }
                 val prepared =
                     SmsProfile(recordReceiver = record, receiverDisplay = display)
-                        .prepare(sms, ::label, number, cards[0].sim)
+                        .prepare(sms, ::smsLabel, number, cards[0].sim)
                 Delivery(log, prepared, listOf(channel)).send(1000)
                 val details = log.receipts.single().sms
                 assertEquals(if (record) number else null, details.receiver)
                 assertEquals(1, details.senderSlot)
-                assertEquals(Sim(2, "澄湾通信", true), details.sim)
+                assertEquals(Sim(2, "Bay Mobile", true), details.sim)
                 assertTrue(
                     sent.startsWith(
-                        "发  SIM 1 · Nagi Mobile · +86 135••••5678\n收  SIM 2 · 澄湾通信（eSIM）" +
+                        "From  SIM 1 · Nagi Mobile · +86 135••••5678\nTo  SIM 2 · Bay Mobile (eSIM)" +
                             (expected?.let { " · $it" } ?: "") +
                             "\n",
                     ),

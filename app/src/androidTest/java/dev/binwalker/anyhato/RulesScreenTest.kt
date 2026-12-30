@@ -21,14 +21,14 @@ import org.junit.Test
 
 class RulesScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val personal = testRoute("a", Destination("个人", "会话 ••••4821"))
-    private val work = testRoute("b", Destination("工作", "会话 ••••3021"))
+    private val personal = testRoute("a", Destination("Personal", "Chat ••••4821"))
+    private val work = testRoute("b", Destination("Work", "Chat ••••3021"))
     private val state =
         SmsScenario(
             listOf(personal, work),
             true,
             true,
-            listOf(Sim(1, "测试卡", subscriptionId = 11), Sim(2, "测试卡", true, 22)),
+            listOf(Sim(1, "Test SIM", subscriptionId = 11), Sim(2, "Test SIM", true, 22)),
             emptyList(),
         )
 
@@ -39,7 +39,7 @@ class RulesScreenTest {
 
     @Test
     fun settingsTogglesAreIndependentAndGuideIsCollapsed() {
-        val rule = ForwardRule("rule", "物流", setOf(work.id))
+        val rule = ForwardRule("rule", "Shipping", setOf(work.id))
         var opened = false
         compose.setContent {
             var model by remember {
@@ -79,14 +79,14 @@ class RulesScreenTest {
             }
         }
         fun toggle(name: String) = compose.onNodeWithContentDescription(name).performScrollTo()
-        toggle(resource(R.string.target_switch, "工作")).assertIsOn().performClick().assertIsOff()
-        compose.onNodeWithText("物流").assertDoesNotExist()
+        toggle(resource(R.string.target_switch, "Work")).assertIsOn().performClick().assertIsOff()
+        compose.onNodeWithText("Shipping").assertDoesNotExist()
         compose
             .onNodeWithText(resource(R.string.rules_count, 1, 1))
             .performScrollTo()
             .performClick()
         compose.runOnIdle { check(opened) }
-        toggle(resource(R.string.target_switch, "个人")).assertIsOn()
+        toggle(resource(R.string.target_switch, "Personal")).assertIsOn()
         toggle(resource(SmsR.string.record_receiver)).assertIsOff().performClick().assertIsOn()
         check(
             !resource(SmsR.string.record_receiver_hint).endsWith(".") &&
@@ -299,15 +299,16 @@ class RulesScreenTest {
         val model =
             ForwardRule(
                 "delivery",
-                "物流",
+                "Shipping",
                 setOf(work.id),
                 setOf(2),
                 FilterGroup(listOf(FilterGroup(listOf(TextCondition(MatchField.BODY, "Parcel"))))),
             )
         val others =
             List(23) {
-                if (it == 0) ForwardRule("r0", "自用 0", setOf(work.id), setOf(3), enabled = false)
-                else ForwardRule("r$it", "自用 $it", setOf(personal.id), enabled = false)
+                if (it == 0)
+                    ForwardRule("r0", "Private 0", setOf(work.id), setOf(3), enabled = false)
+                else ForwardRule("r$it", "Private $it", setOf(personal.id), enabled = false)
             }
         var opened: String? = null
         compose.setContent {
@@ -323,7 +324,7 @@ class RulesScreenTest {
                                     snapshot.copy(
                                         rules =
                                             snapshot.rules +
-                                                ForwardRule("new", "新规则", setOf(personal.id)),
+                                                ForwardRule("new", "New rule", setOf(personal.id)),
                                     )
                         },
                         { id, _ ->
@@ -344,50 +345,51 @@ class RulesScreenTest {
         search.performTextReplacement("nothing")
         compose.onNodeWithText(resource(SmsR.string.no_rules_found)).assertExists()
         search.performTextReplacement("parcel")
-        compose.onNodeWithText("物流").performClick()
+        compose.onNodeWithText("Shipping").performClick()
         compose.runOnIdle { assertEquals("delivery", opened) }
-        compose.onNodeWithText("自用 1").assertDoesNotExist()
-        search.performTextReplacement("工作")
+        compose.onNodeWithText("Private 1").assertDoesNotExist()
+        search.performTextReplacement("Work")
         val last =
-            compose.onNodeWithContentDescription(resource(SmsR.string.rule_switch, "物流"))
+            compose.onNodeWithContentDescription(resource(SmsR.string.rule_switch, "Shipping"))
         last.assertIsOn().performClick()
         compose.onNodeWithText(resource(CoreR.string.cancel)).performScrollTo().performClick()
         last.assertIsOn().performClick()
         compose.onNodeWithText(resource(R.string.turn_off_rule)).performScrollTo().performClick()
         last.assertIsOff()
         compose.onNodeWithText(resource(SmsR.string.rules_default)).assertExists()
-        search.performTextReplacement("自用 22")
+        search.performTextReplacement("Private 22")
         compose.onNodeWithText(resource(SmsR.string.any_message)).assertExists()
         compose
-            .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "自用 22"))
+            .onNodeWithContentDescription(resource(SmsR.string.rule_switch, "Private 22"))
             .assertIsOff()
         compose.onNodeWithContentDescription(resource(SmsR.string.clear_search)).performClick()
-        compose.onNodeWithText("自用 0").assertExists()
+        compose.onNodeWithText("Private 0").assertExists()
         compose.onNodeWithText(resource(SmsR.string.waiting_card), substring = true).assertExists()
         search.performTextReplacement("parcel")
         compose.onNodeWithText(resource(SmsR.string.add_rule)).performClick()
-        compose.onNodeWithText("新规则").assertIsDisplayed()
+        compose.onNodeWithText("New rule").assertIsDisplayed()
     }
 
     @Test
     fun restoringAConditionDialogRequiresTheSameDraft() {
-        val saved = ForwardRule("existing", "物流", setOf(personal.id))
+        val saved = ForwardRule("existing", "Shipping", setOf(personal.id))
         fun newDraft() = RuleDraft(saved, state.ui) { resource(R.string.default_rule, it) }
         var draft = newDraft()
-        draft.value = saved.copy(filter = FilterGroup(listOf(TextCondition(MatchField.BODY, "取件"))))
+        draft.value =
+            saved.copy(filter = FilterGroup(listOf(TextCondition(MatchField.BODY, "pickup"))))
         val restore = StateRestorationTester(compose)
         restore.setContent {
             AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } }
         }
         compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         val field = compose.onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
-        field.performTextReplacement("编辑中")
+        field.performTextReplacement("Draft")
         restore.emulateSavedInstanceStateRestore()
-        field.assertTextContains("编辑中")
+        field.assertTextContains("Draft")
         draft = newDraft()
         restore.emulateSavedInstanceStateRestore()
         compose.onNode(isDialog()).assertDoesNotExist()
-        compose.onNodeWithText("取件").assertDoesNotExist()
+        compose.onNodeWithText("pickup").assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
         compose.runOnIdle { assertEquals(saved, draft.value) }
@@ -398,8 +400,8 @@ class RulesScreenTest {
         val group =
             FilterGroup(
                 listOf(
-                    TextCondition(MatchField.SENDER, "快递"),
-                    TextCondition(MatchField.BODY, "免打扰", negated = true),
+                    TextCondition(MatchField.SENDER, "Courier"),
+                    TextCondition(MatchField.BODY, "Do not disturb", negated = true),
                 ),
                 Logic.ANY,
                 negated = true,
@@ -407,10 +409,10 @@ class RulesScreenTest {
         val old =
             ForwardRule(
                 "rule",
-                "通知",
+                "Alerts",
                 setOf(work.id),
                 setOf(2),
-                FilterGroup(listOf(TextCondition(MatchField.CARRIER, "测试卡"), group)),
+                FilterGroup(listOf(TextCondition(MatchField.CARRIER, "Test SIM"), group)),
                 enabled = false,
             )
         val draft =
@@ -424,12 +426,12 @@ class RulesScreenTest {
                 Surface { RuleEditor(draft, state.ui, { closed = true }, { saved = it }, {}) }
             }
         }
-        compose.onNodeWithText("免打扰").assertDoesNotExist()
+        compose.onNodeWithText("Do not disturb").assertDoesNotExist()
         compose
             .onNodeWithContentDescription(resource(CoreR.string.expand))
             .performScrollTo()
             .performClick()
-        compose.onNodeWithText("免打扰").assertExists()
+        compose.onNodeWithText("Do not disturb").assertExists()
         compose.onNodeWithText(resource(CoreR.string.save)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals(old, saved) }
         compose
@@ -437,7 +439,7 @@ class RulesScreenTest {
             .onFirst()
             .performScrollTo()
             .performClick()
-        compose.onNodeWithText("免打扰").assertExists()
+        compose.onNodeWithText("Do not disturb").assertExists()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithText(resource(CoreR.string.discard_title)).assertExists()
         compose.onNodeWithText(resource(CoreR.string.cancel)).performClick()
@@ -478,16 +480,16 @@ class RulesScreenTest {
 
         click(SmsR.string.add_group)
         compose.onNodeWithText(resource(SmsR.string.message_body)).performClick()
-        input.performTextReplacement("取件")
+        input.performTextReplacement("pickup")
         restore.emulateSavedInstanceStateRestore()
-        input.assertTextContains("取件")
+        input.assertTextContains("pickup")
         click(SmsR.string.create_group)
-        compose.onAllNodesWithText("取件", substring = true).assertCountEquals(1)
+        compose.onAllNodesWithText("pickup", substring = true).assertCountEquals(1)
         compose.onAllNodesWithText(resource(SmsR.string.add_condition)).assertCountEquals(1)
         compose.onNodeWithText(resource(SmsR.string.add_group)).assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.add_subgroup)).assertExists()
 
-        addCondition("物流")
+        addCondition("Shipping")
         fun select(current: Int, next: Int, logic: Logic, negate: Boolean) {
             click(current)
             compose.onNodeWithText(resource(next)).performClick()
@@ -502,19 +504,19 @@ class RulesScreenTest {
         select(SmsR.string.exclude_any, SmsR.string.match_all, Logic.ALL, false)
         select(SmsR.string.match_all, SmsR.string.match_any, Logic.ANY, false)
         click(CoreR.string.collapse)
-        addCondition("商店")
+        addCondition("Shop")
         click(CoreR.string.save)
         compose.runOnIdle {
             val inner =
                 FilterGroup(
                     listOf(
-                        TextCondition(MatchField.BODY, "取件"),
-                        TextCondition(MatchField.SENDER, "物流"),
+                        TextCondition(MatchField.BODY, "pickup"),
+                        TextCondition(MatchField.SENDER, "Shipping"),
                     ),
                     Logic.ANY,
                 )
             assertEquals(
-                FilterGroup(listOf(inner, TextCondition(MatchField.SENDER, "商店"))),
+                FilterGroup(listOf(inner, TextCondition(MatchField.SENDER, "Shop"))),
                 saved!!.filter,
             )
         }
@@ -522,13 +524,13 @@ class RulesScreenTest {
 
     @Test
     fun deletionBeforeAnExpandedBranchPreservesWhereTheNextConditionGoes() {
-        val first = TextCondition(MatchField.BODY, "签收")
+        val first = TextCondition(MatchField.BODY, "signed")
         val inner = FilterGroup(listOf(first), Logic.ANY)
         val outer = FilterGroup(listOf(inner))
-        val old = FilterGroup(listOf(TextCondition(MatchField.CARRIER, "测试卡"), outer))
+        val old = FilterGroup(listOf(TextCondition(MatchField.CARRIER, "Test SIM"), outer))
         val draft =
             RuleDraft(
-                ForwardRule("old", "收货", setOf(personal.id), filter = old),
+                ForwardRule("old", "Deliveries", setOf(personal.id), filter = old),
                 state.ui,
             ) {
                 resource(R.string.default_rule, it)
@@ -551,23 +553,23 @@ class RulesScreenTest {
         compose.onNodeWithText(resource(SmsR.string.add_condition)).performScrollTo().performClick()
         compose
             .onNode(hasSetTextAction() and hasAnyAncestor(isDialog()))
-            .performTextReplacement("快递")
+            .performTextReplacement("Courier")
         compose.onNodeWithText(resource(CoreR.string.ok)).performScrollTo().performClick()
         compose.runOnIdle {
             val edited =
-                inner.copy(children = listOf(first, TextCondition(MatchField.SENDER, "快递")))
+                inner.copy(children = listOf(first, TextCondition(MatchField.SENDER, "Courier")))
             assertEquals(FilterGroup(listOf(FilterGroup(listOf(edited)))), draft.value.filter)
         }
     }
 
     @Test
     fun removingLastItemCannotLeaveAnEmptyGroupOrSilentlyClearTheFilter() {
-        val keep = TextCondition(MatchField.SENDER, "物流")
-        val group = FilterGroup(listOf(TextCondition(MatchField.BODY, "到达")))
+        val keep = TextCondition(MatchField.SENDER, "Shipping")
+        val group = FilterGroup(listOf(TextCondition(MatchField.BODY, "arrived")))
         val filter = FilterGroup(listOf(keep, group))
         val draft =
             RuleDraft(
-                ForwardRule("old", "收货", setOf(personal.id), filter = filter),
+                ForwardRule("old", "Deliveries", setOf(personal.id), filter = filter),
                 state.ui,
             ) {
                 resource(R.string.default_rule, it)
@@ -604,14 +606,15 @@ class RulesScreenTest {
 
     @Test
     fun pickingSubscriptionsIsExplicitAndKeepsAbsentCardsUntilRemoved() {
-        val rule = ForwardRule("sub", "家庭", setOf(work.id), subscriptions = mapOf(33 to "旧卡"))
+        val rule =
+            ForwardRule("sub", "Family", setOf(work.id), subscriptions = mapOf(33 to "Old SIM"))
         val draft = RuleDraft(rule, state.ui) { resource(R.string.default_rule, it) }
         compose.setContent {
             AppTheme { Surface { RuleEditor(draft, state.ui, {}, {}, {}) } }
         }
         fun click(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
         click(resource(SmsR.string.by_subscription))
-        compose.onNodeWithText("旧卡").assertIsOn().performClick()
+        compose.onNodeWithText("Old SIM").assertIsOn().performClick()
         click(resource(CoreR.string.ok))
         compose.onNodeWithText(resource(SmsR.string.pick_subscription)).assertExists()
         click("SIM 2 · #22")
@@ -652,33 +655,33 @@ class RulesScreenTest {
         input.performTextReplacement("[")
         compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
         compose.onNodeWithText(resource(SmsR.string.bad_pattern)).assertExists()
-        input.performTextReplacement("物流|配送\n")
+        input.performTextReplacement("parcel|delivery\n")
         compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
         compose.onNodeWithText(resource(SmsR.string.regex_line_break)).assertExists()
-        input.performTextReplacement("物流|配送")
+        input.performTextReplacement("parcel|delivery")
         compose.onNodeWithText(resource(CoreR.string.ok)).performClick()
         compose
             .onNode(
                 hasText(resource(SmsR.string.message_body)) and
                     hasText(resource(SmsR.string.regex_exclude)) and
-                    hasText("物流|配送"),
+                    hasText("parcel|delivery"),
             )
             .assertExists()
         compose.onNodeWithText(resource(SmsR.string.match_any)).assertDoesNotExist()
-        compose.onNodeWithText("个人").assertIsOn()
-        click("个人")
-        click("工作")
+        compose.onNodeWithText("Personal").assertIsOn()
+        click("Personal")
+        click("Work")
         click(resource(CoreR.string.save))
         compose.onNodeWithText(resource(SmsR.string.target_required)).assertExists()
         assertNull(saved)
-        click("工作")
+        click("Work")
         click(resource(CoreR.string.save))
         compose.runOnIdle {
             val rule = checkNotNull(saved)
             assertEquals(setOf(2), rule.slots)
             assertEquals(setOf("b"), rule.targets)
             assertEquals(
-                TextCondition(MatchField.BODY, "物流|配送", regex = true, negated = true),
+                TextCondition(MatchField.BODY, "parcel|delivery", regex = true, negated = true),
                 rule.filter?.children?.single(),
             )
         }

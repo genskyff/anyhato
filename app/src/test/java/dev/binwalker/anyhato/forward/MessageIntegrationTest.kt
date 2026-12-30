@@ -11,65 +11,52 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MessageIntegrationTest {
-    private fun label(id: Int) =
-        when (id) {
-            SmsR.string.log_from -> "发"
-            SmsR.string.log_to -> "收"
-            SmsR.string.carrier_esim -> "%1\$s（eSIM）"
-            SmsR.string.unknown_sender -> "未知发件人"
-            SmsR.string.unknown_sim -> "未知 SIM"
-            SmsR.string.sms_time -> "短信中心时间"
-            SmsR.string.received_time -> "接收时间"
-            SmsR.string.forward_time -> "开始转发"
-            else -> error("unexpected label")
-        }
-
     private val received = Instant.parse("2026-12-27T06:32:06Z").toEpochMilli()
 
     private fun message(text: String) =
         ForwardMessage(
             "+86 138-0000-2468",
-            Sim(1, "A_卡"),
+            Sim(1, "A_Mobile"),
             received - 3000,
             received,
             received + 2000,
             text,
             ZoneOffset.ofHours(8),
             receiver = "139••••1357",
-            senderSim = Sim(2, "B_卡", embedded = true),
+            senderSim = Sim(2, "B_Mobile", embedded = true),
         )
 
     @Test
     fun defaultFormatPreservesBothCardsAndAllTimestamps() {
         val joined =
-            TelegramFormatter.parts(formatSms(message("test"), ::label, Telegram.templateFormat))
+            TelegramFormatter.parts(formatSms(message("test"), ::smsLabel, Telegram.templateFormat))
                 .single()
         assertTrue(
             joined.startsWith(
-                "*发*  SIM 2 · B\\_卡（eSIM） · \\+86 138••••2468\n" +
-                    "*收*  SIM 1 · A\\_卡 · 139••••1357\n",
+                "*From*  SIM 2 · B\\_Mobile \\(eSIM\\) · \\+86 138••••2468\n" +
+                    "*To*  SIM 1 · A\\_Mobile · 139••••1357\n",
             ),
         )
         assertEquals("||test||", joined.substringAfterLast("\n\n"))
         assertFalse(joined.substringBeforeLast("\n\n").contains("||"))
         assertFalse(joined.contains("0000"))
-        assertTrue(joined.contains("*短信中心时间*  2026\\-12\\-27 14:32:03 UTC\\+08:00"))
-        assertTrue(joined.contains("*接收时间*  2026\\-12\\-27 14:32:06 UTC\\+08:00"))
-        assertTrue(joined.contains("*开始转发*  2026\\-12\\-27 14:32:08 UTC\\+08:00"))
+        assertTrue(joined.contains("*SMS timestamp*  2026\\-12\\-27 14:32:03 UTC\\+08:00"))
+        assertTrue(joined.contains("*Received*  2026\\-12\\-27 14:32:06 UTC\\+08:00"))
+        assertTrue(joined.contains("*Forwarding started*  2026\\-12\\-27 14:32:08 UTC\\+08:00"))
     }
 
     @Test
     fun absentFieldsLeaveNoGapsOrDanglingSeparators() {
         fun parties(sender: String, sim: Sim, receiver: String? = null): String {
             val sms = ForwardMessage(sender, sim, null, 1L, 2L, "test", receiver = receiver)
-            return TelegramFormatter.parts(formatSms(sms, ::label, Telegram.templateFormat))
+            return TelegramFormatter.parts(formatSms(sms, ::smsLabel, Telegram.templateFormat))
                 .single()
                 .substringBefore("\n\n")
         }
-        assertEquals("*发*  10010\n*收*  SIM 2", parties("10010", Sim(2, "")))
-        assertEquals("*发*  未知发件人\n*收*  未知 SIM", parties("", Sim(null, "")))
+        assertEquals("*From*  10010\n*To*  SIM 2", parties("10010", Sim(2, "")))
+        assertEquals("*From*  Unknown sender\n*To*  Unknown SIM", parties("", Sim(null, "")))
         assertEquals(
-            "*发*  Service\n*收*  SIM 1 · 139••••1357",
+            "*From*  Service\n*To*  SIM 1 · 139••••1357",
             parties("Service", Sim(1, ""), "139••••1357"),
         )
     }
@@ -82,7 +69,7 @@ class MessageIntegrationTest {
         val sms = IncomingSms("10010", Sim(2, "Nagi"), received, "Sample")
         fun render(card: Sim?) =
             profile
-                .prepare(sms, ::label, "13900001357", card)
+                .prepare(sms, ::smsLabel, "13900001357", card)
                 .render(received, pattern, Telegram.templateFormat)
                 .joinToString("") { it.value }
         assertEquals("To SIM 2 · Nagi\nSample", render(null))
@@ -91,7 +78,7 @@ class MessageIntegrationTest {
             val preview =
                 profile
                     .preview(example, pattern, Telegram.templateFormat) {
-                        if (it == SmsR.string.carrier_esim) label(it) else "Sample"
+                        if (it == SmsR.string.carrier_esim) smsLabel(it) else "Sample"
                     }
                     .joinToString("") { it.value }
             assertFalse(preview.contains("Number"))
@@ -111,7 +98,7 @@ class MessageIntegrationTest {
         val sms =
             IncomingSms(
                 "+86 138-0000-2468",
-                Sim(2, "B_卡", true, 101),
+                Sim(2, "B_Mobile", true, 101),
                 received,
                 payload,
                 received - 3000,
@@ -119,19 +106,20 @@ class MessageIntegrationTest {
             )
         val pattern = SmsSource.variables.joinToString("\n") { it.token }
         val profile = SmsProfile(recordReceiver = true)
-        val event = profile.prepare(sms, ::label, "13900001357", Sim(1, "A_卡", subscriptionId = 33))
+        val event =
+            profile.prepare(sms, ::smsLabel, "13900001357", Sim(1, "A_Mobile", subscriptionId = 33))
         val parts = event.render(received + 2000, pattern, Telegram.templateFormat)
         assertEquals(
             listOf(
-                "SIM 1 · A_卡 · +86 138••••2468",
-                "SIM 2 · B_卡（eSIM） · 139••••1357",
+                "SIM 1 · A_Mobile · +86 138••••2468",
+                "SIM 2 · B_Mobile (eSIM) · 139••••1357",
                 payload,
                 "+86 138••••2468",
                 "SIM 1",
-                "A_卡",
+                "A_Mobile",
                 "139••••1357",
                 "SIM 2",
-                "B_卡",
+                "B_Mobile",
                 "2026-12-27 14:32:03 UTC+08:00",
                 "2026-12-27 14:32:06 UTC+08:00",
                 "2026-12-27 14:32:08 UTC+08:00",
@@ -147,7 +135,8 @@ class MessageIntegrationTest {
         assertFalse(encoded.contains("13900001357"))
         assertFalse(event.details.toString().contains(payload))
         val full =
-            SmsProfile(NumberDisplay.FULL, NumberDisplay.FULL).prepare(sms, ::label, "13900001357")
+            SmsProfile(NumberDisplay.FULL, NumberDisplay.FULL)
+                .prepare(sms, ::smsLabel, "13900001357")
         assertEquals(
             "+86 138-0000-2468\n13900001357",
             full

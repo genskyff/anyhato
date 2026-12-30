@@ -14,11 +14,11 @@ class SettingsTest {
 
     private val config = TelegramConfig("123456789:" + "A".repeat(35), "123454821")
     private val other = TelegramConfig("123456780:" + "B".repeat(35), config.chatId)
-    private val a = SavedChannel("a", "个人", config)
-    private val b = SavedChannel("b", "备用", other)
+    private val a = SavedChannel("a", "Personal", config)
+    private val b = SavedChannel("b", "Backup", other)
     private val ready =
         Settings(channels = listOf(a, b), acceptedSources = setOf(SmsSource.id), enabled = true)
-    private val sms = IncomingSms("海雀快递", Sim(1, "测试"), 111L, "包裹已到")
+    private val sms = IncomingSms("Puffin Express", Sim(1, "Test"), 111L, "Your parcel has arrived")
 
     private fun Settings.roundTrip() = installed.decodeSettings(settingsJson.encodeToString(this))
 
@@ -86,19 +86,19 @@ class SettingsTest {
 
     @Test
     fun targetUniquenessUsesBothBotAndChatAndNotLastFourDigits() {
-        assertNotNull(ready.channelProblem(SavedChannel("c", "同目标", config)))
+        assertNotNull(ready.channelProblem(SavedChannel("c", "Duplicate", config)))
         assertNotNull(
             ready.channelProblem(
                 SavedChannel(
                     "c",
-                    "相同 Bot",
+                    "Same bot",
                     TelegramConfig("123456789:" + "B".repeat(35), config.chatId),
                 ),
             ),
         )
         assertNull(
             ready.channelProblem(
-                SavedChannel("c", "其他账号", TelegramConfig(config.token, "987654821")),
+                SavedChannel("c", "Other account", TelegramConfig(config.token, "987654821")),
             ),
         )
         assertNull(ready.channelProblem(b))
@@ -111,8 +111,11 @@ class SettingsTest {
     @Test
     fun filterAndTargetSwitchesRoundTripWithoutBroadeningRoutes() {
         val child =
-            FilterGroup(listOf(TextCondition(MatchField.BODY, "包裹|到站", regex = true)), Logic.ANY)
-        val rule = Rule("id", "物流", setOf("a", "b"), setOf(1), FilterGroup(listOf(child)))
+            FilterGroup(
+                listOf(TextCondition(MatchField.BODY, "parcel|arrived", regex = true)),
+                Logic.ANY,
+            )
+        val rule = Rule("id", "Shipping", setOf("a", "b"), setOf(1), FilterGroup(listOf(child)))
         val state =
             ready
                 .save(a.copy(enabled = false))
@@ -138,12 +141,12 @@ class SettingsTest {
         assertTrue(restored.askedNotifications)
         assertEquals(listOf("b"), restored.targetsFor(sms).map { it.route.id })
         assertThrows(IllegalArgumentException::class.java) { restored.removeChannel("a") }
-        assertTrue(restored.targetsFor(IncomingSms("A", Sim(1, "测试"), 111, "hello")).isEmpty())
+        assertTrue(restored.targetsFor(IncomingSms("A", Sim(1, "Test"), 111, "hello")).isEmpty())
     }
 
     @Test
     fun subscriptionChoicesAndReceiverOptInRoundTrip() {
-        val rule = Rule("r", "家庭", setOf("b"), subscriptions = mapOf(10 to "A", 20 to "B"))
+        val rule = Rule("r", "Family", setOf("b"), subscriptions = mapOf(10 to "A", 20 to "B"))
         val state = ready.save(rule).copy(profiles = listOf(SmsProfile(recordReceiver = true)))
         val current = state.roundTrip()
         assertEquals(rule, current.rules.single())
@@ -158,14 +161,14 @@ class SettingsTest {
 
     @Test
     fun templateSelectionFollowsIdsAcrossRenameReplacementAndRestart() {
-        val shared = MessageTemplate("t", SmsSource.id, Telegram.id, "收件", "{{to}}")
+        val shared = MessageTemplate("t", SmsSource.id, Telegram.id, "Inbox", "{{to}}")
         val customized = ready.save(shared)
         val first = a.copy(templateIds = mapOf("sms" to "t"))
         val second = b.copy(enabled = false, templateIds = first.templateIds)
         val state = customized.save(first).save(second)
         assertEquals("{{to}}", state.patternFor(first, SmsSource))
         assertNull(ready.patternFor(a, SmsSource))
-        val renamed = state.save(shared.copy(name = "名称已变", pattern = "{{sender_number}}"))
+        val renamed = state.save(shared.copy(name = "Renamed", pattern = "{{sender_number}}"))
         val again = renamed.roundTrip()
         assertEquals(listOf(a.id), again.targetsFor(sms).map { it.id })
         assertTrue(again.channels.all { again.patternFor(it, SmsSource) == "{{sender_number}}" })

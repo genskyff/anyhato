@@ -33,8 +33,8 @@ import org.junit.Test
 
 class HomeScreenTest {
     @get:Rule val compose = createComposeRule()
-    private val target = Destination("测试渠道", "会话 ••••1234")
-    private val sim = Sim(2, "澄湾通信", true)
+    private val target = Destination("Test chat", "Chat ••••1234")
+    private val sim = Sim(2, "Bay Mobile", true)
     private val ready =
         SmsScenario(
             listOf(testRoute("a", target)),
@@ -46,13 +46,13 @@ class HomeScreenTest {
 
     @Test
     fun homeShowsRulesAndOnlyTheOverviewOpensFromTheRoute() {
-        val carrier = "KDDI — 中国移动"
+        val carrier = "KDDI — China Mobile"
         val state =
             ready.copy(
                 agreed = true,
                 enabled = true,
                 cards = listOf(Sim(1, carrier), sim),
-                rules = listOf(SendRule("r", "出行通知", setOf("a"))),
+                rules = listOf(SendRule("r", "Travel alerts", setOf("a"))),
             )
         var opens = 0
         var edits = 0
@@ -71,11 +71,11 @@ class HomeScreenTest {
         assertFalse(text.multiParagraph.didExceedMaxLines)
         assertEquals(carrier.length, text.getLineEnd(text.lineCount - 1))
         name.performTouchInput { click() }
-        compose.onNodeWithText("出行通知").assertIsDisplayed()
+        compose.onNodeWithText("Travel alerts").assertIsDisplayed()
         compose.onNodeWithText(target.name).assertHasNoClickAction()
         val header = compose.onNodeWithText(resource(SmsR.string.forward_paths))
         header.performClick()
-        compose.onNodeWithText("出行通知").assertDoesNotExist()
+        compose.onNodeWithText("Travel alerts").assertDoesNotExist()
         val summary = compose.onNode(hasText(carrier) and hasText(target.name))
         summary.assertHasClickAction()
         name.performTouchInput { click() }
@@ -100,10 +100,15 @@ class HomeScreenTest {
             ready.copy(
                 agreed = true,
                 enabled = true,
-                rules = listOf(SendRule("r", "订单提醒", setOf("a"))),
+                rules = listOf(SendRule("r", "Order alerts", setOf("a"))),
                 logs =
                     listOf(
-                        LogEntry(1, Receipt(SmsDetails("物流中心", sim), 10L, target, "a"), 20L, null),
+                        LogEntry(
+                            1,
+                            Receipt(SmsDetails("Parcel Hub", sim), 10L, target, "a"),
+                            20L,
+                            null,
+                        ),
                     ),
             )
         var launch by mutableStateOf(0)
@@ -113,8 +118,8 @@ class HomeScreenTest {
             }
         }
         fun click(id: Int) = compose.onNodeWithText(resource(id)).performScrollTo().performClick()
-        val row = compose.onNodeWithText("物流中心")
-        val rule = compose.onNodeWithText("订单提醒")
+        val row = compose.onNodeWithText("Parcel Hub")
+        val rule = compose.onNodeWithText("Order alerts")
         row.assertExists()
         rule.assertExists()
         click(CoreR.string.log_heading)
@@ -138,12 +143,12 @@ class HomeScreenTest {
             ready.copy(
                 agreed = true,
                 enabled = true,
-                cards = listOf(Sim(1, "澄海通信"), sim),
-                routes = ready.routes + testRoute("b", Destination("归档", "••••2345")),
+                cards = listOf(Sim(1, "Sea Mobile"), sim),
+                routes = ready.routes + testRoute("b", Destination("Archive", "••••2345")),
                 rules =
                     listOf(
-                        SendRule("one", "取件", setOf("a"), setOf(1)),
-                        SendRule("two", "订阅", setOf("b"), setOf(2)),
+                        SendRule("one", "pickup", setOf("a"), setOf(1)),
+                        SendRule("two", "Subscriptions", setOf("b"), setOf(2)),
                     ),
             )
         var rule: String? = null
@@ -154,23 +159,23 @@ class HomeScreenTest {
             }
         }
         compose.onNodeWithText(resource(CoreR.string.source)).assertIsDisplayed()
-        compose.onNodeWithText("取件").assertExists()
+        compose.onNodeWithText("pickup").assertExists()
         compose.onNode(hasText("SIM 2") and hasClickAction()).performClick()
-        compose.onNodeWithText("取件").assertDoesNotExist()
+        compose.onNodeWithText("pickup").assertDoesNotExist()
         compose.onNodeWithText(target.name).assertDoesNotExist()
-        compose.onNodeWithText("订阅").performScrollTo().performClick()
-        compose.onNodeWithText("归档").performScrollTo().performClick()
+        compose.onNodeWithText("Subscriptions").performScrollTo().performClick()
+        compose.onNodeWithText("Archive").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("two", rule)
             assertEquals("b", destination)
         }
         compose.onNodeWithText(resource(SmsR.string.all_sims)).performScrollTo().performClick()
-        compose.onNodeWithText("取件").assertExists()
+        compose.onNodeWithText("pickup").assertExists()
     }
 
     @Test
     fun everyDestinationCanBeEditedFromDetailsEvenWithoutAnActiveSim() {
-        val other = testRoute("b", Destination("备用目标", "••••6789"), enabled = false)
+        val other = testRoute("b", Destination("Backup", "••••6789"), enabled = false)
         val state = ready.copy(cards = emptyList(), routes = ready.routes + other)
         val edited = mutableListOf<String?>()
         compose.setContent {
@@ -185,7 +190,7 @@ class HomeScreenTest {
 
     @Test
     fun slotOnlyPathIsConditionalWithoutPhoneAccess() {
-        val slot = SendRule("slot", "按卡槽", setOf("a"), setOf(2))
+        val slot = SendRule("slot", "By slot", setOf("a"), setOf(2))
         var state by
             mutableStateOf(
                 ready.copy(
@@ -205,7 +210,7 @@ class HomeScreenTest {
         hint.assertIsDisplayed()
         disconnected.assertDoesNotExist()
         compose.runOnIdle {
-            state = state.copy(rules = listOf(slot, SendRule("all", "不限", setOf("a"))))
+            state = state.copy(rules = listOf(slot, SendRule("all", "Any SIM", setOf("a"))))
         }
         hint.assertDoesNotExist()
         compose.onNodeWithText(target.maskedTarget).assertIsDisplayed()
@@ -334,7 +339,7 @@ class HomeScreenTest {
                 agreed = true,
                 enabled = true,
                 logs = listOf(LogEntry(1, saved, 122L, null, startedAt = 117L)),
-                currentSenderCards = mapOf(saved.sms.sender to Sim(2, "换卡后的运营商")),
+                currentSenderCards = mapOf(saved.sms.sender to Sim(2, "New carrier")),
                 senderDisplay = NumberDisplay.FULL,
                 receiverDisplay = NumberDisplay.FULL,
             )
@@ -359,7 +364,7 @@ class HomeScreenTest {
                 hasText("SIM 1") and
                 hasText("SIM 2")
         compose.onNode(row).performScrollTo()
-        compose.onNodeWithText("换卡后的运营商").assertDoesNotExist()
+        compose.onNodeWithText("New carrier").assertDoesNotExist()
         val inLog = hasAnyAncestor(hasClickAction() and hasAnyDescendant(hasText("138••••5678")))
         fun bounds(label: String) =
             compose
@@ -409,7 +414,7 @@ class HomeScreenTest {
                         ),
                     ),
                 numberAccess = true,
-                currentSenderCards = mapOf(local.sms.sender to Sim(1, "发件运营商")),
+                currentSenderCards = mapOf(local.sms.sender to Sim(1, "Sender Mobile")),
             )
         compose.setContent {
             AppTheme {
@@ -431,7 +436,7 @@ class HomeScreenTest {
                 localRow and
                     directions and
                     hasText("SIM 1") and
-                    hasText("发件运营商") and
+                    hasText("Sender Mobile") and
                     hasText("SIM 2"),
             )
             .performScrollTo()
@@ -440,7 +445,7 @@ class HomeScreenTest {
             .onNode(
                 hasText(resource(SmsR.string.sender_current_slot)) and
                     hasText("SIM 1") and
-                    hasText("发件运营商") and
+                    hasText("Sender Mobile") and
                     hasText(local.sms.sender),
             )
             .assertExists()
@@ -461,9 +466,9 @@ class HomeScreenTest {
     fun filterAndDetailShowTheSnapshotFromDeliveryTime() {
         val saved =
             Receipt(
-                SmsDetails("甲", sim.copy(carrier = "原运营商")),
+                SmsDetails("Alpha", sim.copy(carrier = "Previous Mobile")),
                 111L,
-                Destination("原渠道", "会话 ••••4321"),
+                Destination("Original chat", "Chat ••••4321"),
                 "a",
             )
         val logs =
@@ -471,7 +476,7 @@ class HomeScreenTest {
                 LogEntry(1, saved, 222L, null),
                 LogEntry(
                     2,
-                    saved.copy(details = saved.sms.copy(sender = "乙")),
+                    saved.copy(details = saved.sms.copy(sender = "Beta")),
                     333L,
                     Failure.Timeout,
                 ),
@@ -501,22 +506,22 @@ class HomeScreenTest {
         backFromFilters()
         val heading = compose.onNodeWithText(resource(CoreR.string.log_heading))
         heading.performClick()
-        compose.onNodeWithText("乙").assertDoesNotExist()
+        compose.onNodeWithText("Beta").assertDoesNotExist()
         heading.performClick()
-        compose.onNodeWithText("甲").assertDoesNotExist()
-        compose.onNodeWithText("乙").performScrollTo().performClick()
-        compose.onNodeWithText("原渠道").assertExists()
-        compose.onNodeWithText("会话 ••••4321").assertExists()
+        compose.onNodeWithText("Alpha").assertDoesNotExist()
+        compose.onNodeWithText("Beta").performScrollTo().performClick()
+        compose.onNodeWithText("Original chat").assertExists()
+        compose.onNodeWithText("Chat ••••4321").assertExists()
         compose
             .onNode(
                 !hasClickAction() and
                     hasText(resource(SmsR.string.sim)) and
-                    hasText(resource(SmsR.string.carrier_esim, "原运营商")),
+                    hasText(resource(SmsR.string.carrier_esim, "Previous Mobile")),
             )
             .assertExists()
         compose.onNodeWithText(resource(SmsR.string.check_destination)).assertDoesNotExist()
         compose.onNodeWithContentDescription(resource(SmsR.string.close_detail)).performClick()
-        compose.onNodeWithText("原渠道").assertDoesNotExist()
+        compose.onNodeWithText("Original chat").assertDoesNotExist()
         compose.onNodeWithText(resource(SmsR.string.reset_filters)).performClick()
     }
 
@@ -591,7 +596,7 @@ class HomeScreenTest {
             Receipt(
                 SmsDetails("10086", sim, receiver = "5550123"),
                 now,
-                Destination("工作", "••••4580"),
+                Destination("Work", "••••4580"),
                 "a",
             )
         val entries =
@@ -623,7 +628,7 @@ class HomeScreenTest {
         fun field(id: Int) =
             compose.onNode(hasSetTextAction() and hasText(resource(id))).performScrollTo()
         openFilters()
-        field(SmsR.string.keyword).performTextReplacement("工作")
+        field(SmsR.string.keyword).performTextReplacement("Work")
         field(SmsR.string.sender_number).performTextReplacement("100")
         field(SmsR.string.receiving_number).performTextReplacement("0123")
         backFromFilters()

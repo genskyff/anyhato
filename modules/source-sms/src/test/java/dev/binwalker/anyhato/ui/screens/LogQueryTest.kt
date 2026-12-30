@@ -25,7 +25,7 @@ class LogQueryTest {
         Receipt(
             SmsDetails("+1 (555) 0101", Sim(2, "Nagi", true), receiver = "+81 555-0123"),
             midnight,
-            Destination("个人", "••••1234"),
+            Destination("Personal", "••••1234"),
             "a",
             zone = ZoneId.of("Asia/Tokyo"),
         )
@@ -34,7 +34,7 @@ class LogQueryTest {
             LogEntry(
                 3,
                 receipt.copy(
-                    details = SmsDetails("商店", Sim(null, "")),
+                    details = SmsDetails("Shop", Sim(null, "")),
                     receivedAt = midnight + 86_400_000L,
                 ),
                 midnight + 86_401_000L,
@@ -53,7 +53,7 @@ class LogQueryTest {
         )
 
     private fun results(query: LogQuery, today: LocalDate = day) =
-        groupLogs(history, query, today) { "网络连接超时" }.values.flatten().map { it.id }
+        groupLogs(history, query, today) { "Connection timed out" }.values.flatten().map { it.id }
 
     @Test
     fun contentResultsIntersectOtherFiltersAndStayOutOfSavedState() {
@@ -103,10 +103,10 @@ class LogQueryTest {
         assertEquals(emptyList<Long>(), results(query.copy(slots = setOf(1))))
         assertEquals(listOf(2L), results(LogQuery(receiver = "0123")))
         assertEquals(listOf(1L), results(LogQuery(slots = setOf(1))))
-        assertEquals(listOf(3L), results(LogQuery(slots = setOf(UNKNOWN_SLOT), keyword = "商店")))
-        assertEquals(listOf(3L, 1L), results(LogQuery(LogFilter.SUCCESS, "个人")))
-        assertEquals(listOf(2L), results(LogQuery(keyword = "超时")))
+        assertEquals(listOf(3L), results(LogQuery(slots = setOf(UNKNOWN_SLOT), keyword = "Shop")))
+        assertEquals(listOf(3L, 1L), results(LogQuery(LogFilter.SUCCESS, "Personal")))
+        assertEquals(listOf(2L), results(LogQuery(keyword = "timed out")))
         assertEquals(listOf(2L, 1L), results(LogQuery(sender = "+1 55", keyword = "1234")))
-        assertEquals(emptyList<Long>(), results(LogQuery(keyword = "正文")))
+        assertEquals(emptyList<Long>(), results(LogQuery(keyword = "message body")))
     }
 }

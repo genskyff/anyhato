@@ -44,7 +44,7 @@ class SmsDeliveryTest {
         val intent =
             Intent(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
                 .putExtra("format", "3gpp")
-                .putExtra("pdus", arrayOf(segment("测试")))
+                .putExtra("pdus", arrayOf(segment("Test")))
                 .putExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, 24)
         val routes =
             listOf("all", "slot", "bound").map { testRoute(it, Destination(it, "••••1234")) }
@@ -67,10 +67,11 @@ class SmsDeliveryTest {
 
     @Test
     fun multipartBroadcastProducesOneMessageAndOneSimSnapshot() = runBlocking {
-        val cards = listOf(Subscription(22, 0, "主卡", false), Subscription(24, 1, "测试卡", true))
+        val cards =
+            listOf(Subscription(22, 0, "Primary", false), Subscription(24, 1, "Test SIM", true))
         val intent = Intent(Telephony.Sms.Intents.SMS_RECEIVED_ACTION)
         intent.putExtra("format", "3gpp")
-        intent.putExtra("pdus", arrayOf(segment("第一段"), segment("第二段")))
+        intent.putExtra("pdus", arrayOf(segment("Pickup at "), segment("Café North")))
         intent.putExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX, 24)
         val posted = mutableListOf<String>()
         val saved = mutableListOf<Receipt>()
@@ -105,15 +106,17 @@ class SmsDeliveryTest {
         Delivery(
                 log,
                 prepared,
-                listOf(Target(testRoute("one", Destination("测试渠道", "会话 ••••1133")), channel)),
+                listOf(
+                    Target(testRoute("one", Destination("Test chat", "Chat ••••1133")), channel),
+                ),
             )
             .send(1000)
         val receipt = saved.single()
         assertEquals("+15551234567", receipt.sms.sender)
-        assertEquals(Sim(2, "测试卡", true), receipt.sms.sim)
+        assertEquals(Sim(2, "Test SIM", true), receipt.sms.sim)
         assertEquals("+15551230143", receipt.sms.receiver)
-        assertTrue(posted.single().contains("SIM 2 · 测试卡"))
-        assertTrue(posted.single().endsWith("第一段第二段"))
+        assertTrue(posted.single().contains("SIM 2 · Test SIM"))
+        assertTrue(posted.single().endsWith("Pickup at Café North"))
         assertTrue(posted.single().contains("+1 555••••4567"))
         assertTrue(posted.single().contains("+1 555••••0143"))
         assertFalse(posted.single().contains("+15551230143"))
@@ -124,7 +127,7 @@ class SmsDeliveryTest {
         )
     }
 
-    // 测试头使用虚构的发件人号码和 UCS-2 编码
+    // The PDU header encodes a fictional sender and specifies UCS-2
     private fun segment(text: String): ByteArray {
         val body = text.toByteArray(Charsets.UTF_16BE)
         val header =
