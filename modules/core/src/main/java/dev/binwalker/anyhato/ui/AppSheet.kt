@@ -1,7 +1,6 @@
 package dev.binwalker.anyhato.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -9,14 +8,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -45,17 +41,10 @@ fun AppSheet(
             if (closeDescription == null) {
                 BottomSheetDefaults.DragHandle()
             } else {
-                val scope = rememberCoroutineScope()
                 Box(
-                    Modifier.fillMaxWidth()
-                        .height(48.dp)
-                        .semantics { contentDescription = closeDescription }
-                        .clickable(role = Role.Button) {
-                            scope.launch {
-                                sheet.hide()
-                                if (!sheet.isVisible) close()
-                            }
-                        },
+                    Modifier.fillMaxWidth().height(48.dp).semantics {
+                        contentDescription = closeDescription
+                    },
                     contentAlignment = Alignment.Center,
                 ) {
                     Spacer(Modifier.size(32.dp, 4.dp).background(c.outline, CircleShape))

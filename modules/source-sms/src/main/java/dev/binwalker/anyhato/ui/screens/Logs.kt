@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -424,6 +425,7 @@ private fun LogEndpoint(
         ) {
             Text(
                 stringResource(if (isSender) R.string.log_from else R.string.log_to),
+                Modifier.semantics { hideFromAccessibility() },
                 style = Type.caption,
                 color = c.onSurfaceVariant,
                 maxLines = 1,
