@@ -66,6 +66,17 @@
     <string name="guide_background_path">「アプリ情報」のバッテリー設定でバックグラウンド動作を許可します。改善しない場合は「制限なし」をお試しください</string>
     <string name="background">バックグラウンド動作</string>
     <string name="data_management">データ管理</string>
+    <string name="about">このアプリについて</string>
+    <string name="version_name">バージョン %1$s</string>
+    <string name="check_updates">アップデートを確認</string>
+    <string name="checking_updates">アップデートを確認中…</string>
+    <string name="open_release">バージョン %1$s を表示</string>
+    <string name="up_to_date">最新バージョンです</string>
+    <string name="no_releases">正式版はまだ公開されていません</string>
+    <string name="update_failed">更新を確認できませんでした。しばらくしてからもう一度お試しください</string>
+    <string name="cannot_open_link">リンクを開けませんでした</string>
+    <string name="internet_access">ネットワークへのフルアクセス</string>
+    <string name="update_network_purpose">更新を手動で確認するときに GitHub に接続します</string>
     <string name="delete_logs">すべての履歴を削除</string>
     <string name="delete_logs_hint">絞り込みで非表示の履歴を含め、完了した転送の履歴をすべて削除します。元の内容、ルール、転送先、設定は残ります。転送中の分は完了後に記録します</string>
     <string name="logs_deleted">転送履歴を削除しました</string>

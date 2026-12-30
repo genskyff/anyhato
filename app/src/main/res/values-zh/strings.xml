@@ -66,6 +66,17 @@
     <string name="guide_background_path">在应用信息的电池设置中允许后台运行。仍有延迟时，可选「完全允许」或「不受限制」</string>
     <string name="background">后台运行</string>
     <string name="data_management">数据管理</string>
+    <string name="about">关于</string>
+    <string name="version_name">版本 %1$s</string>
+    <string name="check_updates">检查更新</string>
+    <string name="checking_updates">正在检查更新…</string>
+    <string name="open_release">查看 %1$s 版本</string>
+    <string name="up_to_date">已是最新版本</string>
+    <string name="no_releases">暂无正式版本</string>
+    <string name="update_failed">检查更新失败，请稍后重试</string>
+    <string name="cannot_open_link">无法打开链接</string>
+    <string name="internet_access">拥有完全的网络访问权限</string>
+    <string name="update_network_purpose">手动检查更新时连接 GitHub</string>
     <string name="delete_logs">删除所有日志</string>
     <string name="delete_logs_hint">永久删除所有已结束的转发记录，包括筛选隐藏的记录。保留原始内容、规则、转发目标和设置。进行中的转发结束后仍会记录</string>
     <string name="logs_deleted">已删除所有转发日志</string>

@@ -10,7 +10,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import androidx.test.espresso.Espresso.pressBack
 import dev.binwalker.anyhato.channel.telegram.R as TelegramR
-import dev.binwalker.anyhato.channel.telegram.R as TgR
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.source.sms.R as SmsR
 import org.junit.Assert.assertEquals
@@ -141,6 +140,7 @@ class AnyHatoAppTest {
             R.string.background_setup,
             R.string.permissions,
             R.string.data_management,
+            R.string.about,
         )
         compose.onNodeWithText(resource(R.string.notice_permission)).assertDoesNotExist()
         compose.onNodeWithText(resource(R.string.clear_data)).assertDoesNotExist()
@@ -202,7 +202,10 @@ class AnyHatoAppTest {
         }
         compose.onNodeWithText(resource(R.string.all_permissions)).performScrollTo().performClick()
         compose
-            .onNodeWithText(resource(TgR.string.network_purpose))
+            .onNode(
+                hasText(resource(TelegramR.string.network_purpose), substring = true) and
+                    hasText(resource(R.string.update_network_purpose), substring = true),
+            )
             .performScrollTo()
             .assertIsDisplayed()
         compose
@@ -210,6 +213,21 @@ class AnyHatoAppTest {
             .performScrollTo()
             .assertIsDisplayed()
         compose.onNodeWithText(resource(CoreR.string.got_it)).performScrollTo().performClick()
+    }
+
+    @Test
+    fun aboutShowsTheInstalledVersionAndReturnsToSettings() {
+        home()
+        compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
+        compose.onNodeWithText(resource(R.string.about)).performScrollTo().performClick()
+        compose.onNodeWithText(resource(R.string.app_name)).assertIsDisplayed()
+        compose
+            .onNodeWithText(resource(R.string.version_name, BuildConfig.VERSION_NAME))
+            .assertIsDisplayed()
+        compose.onNodeWithText(resource(R.string.check_updates)).assertIsEnabled()
+        compose.onNodeWithText(resource(R.string.github_home)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithText(resource(R.string.data_management)).assertIsDisplayed()
     }
 
     @Test

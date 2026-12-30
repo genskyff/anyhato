@@ -67,6 +67,18 @@
     <string name="guide_background_path">Allow background activity in App info → Battery. If needed, try Unrestricted or Always allow</string>
     <string name="background">Background activity</string>
     <string name="data_management">Data management</string>
+    <string name="about">About</string>
+    <string name="version_name">Version %1$s</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="checking_updates">Checking for updates…</string>
+    <string name="open_release">View release %1$s</string>
+    <string name="up_to_date">You’re up to date</string>
+    <string name="no_releases">No releases published yet</string>
+    <string name="update_failed">Couldn’t check for updates. Try again later</string>
+    <string name="cannot_open_link">Couldn’t open the link</string>
+    <string name="github_home" translatable="false">GitHub</string>
+    <string name="internet_access">Full network access</string>
+    <string name="update_network_purpose">Check GitHub for updates when you ask</string>
     <string name="delete_logs">Clear forwarding history</string>
     <string name="delete_logs_hint">Permanently delete completed entries, including those hidden by filters. Original content, rules, destinations and settings stay. Pending entries appear when forwarding ends</string>
     <string name="logs_deleted">Forwarding history cleared</string>

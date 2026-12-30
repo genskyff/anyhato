@@ -647,7 +647,8 @@ class ModuleIntegrationTest {
             assertEquals(2, onDemand.purposes.size)
             val automatic =
                 groups.getValue(R.string.automatic_permissions).single { it.name == internet.name }
-            assertEquals(2, automatic.purposes.size)
+            assertEquals(3, automatic.purposes.size)
+            assertTrue(R.string.update_network_purpose in automatic.purposes)
             assertEquals(1, groups.values.flatten().count { it.name == phone.name })
         }
         val blocked =

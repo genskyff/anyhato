@@ -66,6 +66,17 @@
     <string name="guide_background_path">在應用程式資訊的電池設定中允許背景執行。若仍有延遲，可選「完全允許」或「不受限制」</string>
     <string name="background">背景執行</string>
     <string name="data_management">資料管理</string>
+    <string name="about">關於</string>
+    <string name="version_name">版本 %1$s</string>
+    <string name="check_updates">檢查更新</string>
+    <string name="checking_updates">正在檢查更新…</string>
+    <string name="open_release">查看 %1$s 版本</string>
+    <string name="up_to_date">已是最新版本</string>
+    <string name="no_releases">尚未發布正式版</string>
+    <string name="update_failed">無法檢查更新，請稍後再試</string>
+    <string name="cannot_open_link">無法開啟連結</string>
+    <string name="internet_access">完整網路存取權</string>
+    <string name="update_network_purpose">手動檢查更新時連線至 GitHub</string>
     <string name="delete_logs">刪除所有紀錄</string>
     <string name="delete_logs_hint">永久刪除所有已結束的轉傳紀錄，包含篩選後隱藏的紀錄。保留原始內容、規則、轉傳目標和設定。進行中的轉傳結束後仍會記錄</string>
     <string name="logs_deleted">已刪除所有轉傳紀錄</string>

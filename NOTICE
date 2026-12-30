@@ -17,6 +17,10 @@ Apache License 2.0 (docs/licenses/Apache-2.0.txt)
   Material Symbols, Google (https://fonts.google.com/icons)
     Icon paths adapted to Android VectorDrawable coordinates
 
+MIT License (docs/licenses/Octicons.txt)
+  GitHub mark from Octicons, GitHub Inc.
+  https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg
+
 Go license (docs/licenses/RE2J.txt)
   RE2/J, based on the Go regular expression implementation
   https://github.com/google/re2j

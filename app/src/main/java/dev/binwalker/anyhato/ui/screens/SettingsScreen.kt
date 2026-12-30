@@ -38,6 +38,7 @@ internal fun SettingsScreen(
     openTemplates: () -> Unit,
     openPermissions: () -> Unit,
     openData: () -> Unit,
+    openAbout: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     var guide by rememberSaveable { mutableStateOf(false) }
@@ -163,15 +164,22 @@ internal fun SettingsScreen(
             SettingRow(
                 stringResource(R.string.permissions),
                 icon = CoreR.drawable.ic_lock,
-                size = 2,
+                size = 3,
                 click = openPermissions,
             )
             SettingRow(
                 stringResource(R.string.data_management),
                 icon = R.drawable.ic_database,
                 index = 1,
-                size = 2,
+                size = 3,
                 click = openData,
+            )
+            SettingRow(
+                stringResource(R.string.about),
+                icon = R.drawable.ic_info,
+                index = 2,
+                size = 3,
+                click = openAbout,
             )
         }
     }

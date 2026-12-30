@@ -38,6 +38,7 @@ import dev.binwalker.anyhato.data.SettingsFailure
 import dev.binwalker.anyhato.forward.SourceUi
 import dev.binwalker.anyhato.ui.AppDialog
 import dev.binwalker.anyhato.ui.Confirm
+import dev.binwalker.anyhato.ui.screens.AboutScreen
 import dev.binwalker.anyhato.ui.screens.DataManagementScreen
 import dev.binwalker.anyhato.ui.screens.HomeScreen
 import dev.binwalker.anyhato.ui.screens.PermissionSettings
@@ -63,6 +64,8 @@ import kotlinx.serialization.Serializable
 @Serializable internal data object Permissions : NavKey
 
 @Serializable internal data object DataManagement : NavKey
+
+@Serializable internal data object About : NavKey
 
 @Serializable internal data class Channel(val id: String?, val type: String) : NavKey
 
@@ -283,6 +286,7 @@ private fun AppNavigation(
                             openTemplates = { navigate(Preferences, Templates) },
                             openPermissions = { navigate(Preferences, Permissions) },
                             openData = { navigate(Preferences, DataManagement) },
+                            openAbout = { navigate(Preferences, About) },
                             toggleChannel = model::toggleChannel,
                             setSource = { id, active ->
                                 if (active) requestSource(id) else model.accept(id, false, false)
@@ -300,6 +304,7 @@ private fun AppNavigation(
                             requestNotices = requestNotices,
                         )
                     }
+                    entry<About> { AboutScreen(back = { backFrom(About) }) }
                     entry<DataManagement> {
                         DataManagementScreen(
                             state,

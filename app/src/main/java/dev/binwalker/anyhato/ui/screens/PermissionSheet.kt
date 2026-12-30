@@ -29,6 +29,12 @@ internal fun permissionGroups(registry: Registry): List<Pair<Int, List<Disclosur
             registry.channels.values.flatMap { it.permissions } +
             listOf(
                 PermissionUse(
+                    permission.INTERNET,
+                    R.string.internet_access,
+                    R.string.update_network_purpose,
+                    PermissionKind.AUTOMATIC,
+                ),
+                PermissionUse(
                     permission.POST_NOTIFICATIONS,
                     R.string.notice_permission,
                     R.string.notice_permission_hint,

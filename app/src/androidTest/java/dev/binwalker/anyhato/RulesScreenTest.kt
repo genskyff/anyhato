@@ -74,6 +74,7 @@ class RulesScreenTest {
                         openTemplates = {},
                         openPermissions = {},
                         openData = {},
+                        openAbout = {},
                     )
                 }
             }
@@ -161,6 +162,7 @@ class RulesScreenTest {
                     openTemplates = {},
                     openPermissions = {},
                     openData = {},
+                    openAbout = {},
                 )
             }
         }

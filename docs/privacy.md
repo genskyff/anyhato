@@ -10,6 +10,7 @@ After you add a destination, review what it will receive and the risks of forwar
 - AnyHato masks both the sender’s number and the receiving SIM’s number by default. It keeps the first three and last four digits of long numbers and shows numbers of seven digits or fewer in full. Choose **None** to omit a number field. Phone numbers and verification codes in the message body remain visible.
 - Telegram stores bot messages in the cloud. Anyone with access to the chat may read them. [Bot chats lack end-to-end encryption](https://telegram.org/faq#q-how-secure-is-telegram). Spoiler formatting such as `||text||` only hides the text on screen.
 - The Telegram request URL contains your bot token. A link copied from **Help** can include it. AnyHato marks sensitive clipboard content, but you should still keep the link private and paste it only where you trust the recipient.
+- **Settings → About → Check for updates** queries GitHub for the latest public release. The version comparison happens on your phone. GitHub receives your IP address, but no messages, credentials or settings. If a newer version is available, AnyHato opens its release page.
 
 ## What stays on your phone
 
