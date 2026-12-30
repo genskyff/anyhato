@@ -50,19 +50,18 @@ jobs:
             adb shell am force-stop com.google.android.bluetooth
             sh ./gradlew :app:connectedDebugAndroidTest
 
-      - name: Verify device test results
-        if: ${{ !cancelled() && steps.device_tests.outcome != 'skipped' }}
+      - name: Check test results and prepare a redacted summary
+        if: ${{ !cancelled() }}
         shell: pwsh
-        run: |
-          $reports = 'app/build/outputs/androidTest-results/connected/debug/TEST-*.xml'
-          $executed = 0
-          foreach ($file in Get-ChildItem -Path $reports) {
-            $suite = ([xml](Get-Content -LiteralPath $file.FullName -Raw)).DocumentElement
-            $executed += [int]$suite.tests - [int]$suite.skipped
-            foreach ($failure in $suite.SelectNodes('//testcase/failure | //testcase/error')) {
-              Write-Output "$($failure.ParentNode.classname).$($failure.ParentNode.name)"
-              Write-Output $failure.InnerText
-            }
-          }
-          if ($executed -lt 1) { throw 'No device tests ran.' }
-          Write-Output "Device tests executed: $executed"
+        env:
+          DEVICE_TESTS: ${{ steps.device_tests.outcome }}
+        run: ./.github/scripts/test-report.ps1 -RequireDeviceTests:($env:DEVICE_TESTS -in 'success', 'failure')
+
+      - name: Upload test summary on failure
+        if: ${{ failure() && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-summary
+          path: ${{ runner.temp }}/test-summary.txt
+          retention-days: 7
+          if-no-files-found: ignore
