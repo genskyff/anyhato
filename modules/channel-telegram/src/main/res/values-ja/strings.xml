@@ -8,7 +8,7 @@
     <string name="token_visible">8 秒後に非表示になります</string>
     <string name="token_sample">\@BotFather が発行します。例 123456789:AAH…</string>
     <string name="chat_hint">チャットの ID です。グループでは先に Bot を追加し、ID の先頭のマイナス記号を残してください</string>
-    <string name="token_privacy">Bot Token は端末内に保存し、履歴には記録しません</string>
+    <string name="token_privacy">Bot Token は端末内に暗号化して保存し、履歴には残しません</string>
     <string name="bot_step1">Telegram で @BotFather に次のコマンドを送り、Bot を作成して Bot Token を設定画面に貼り付けます</string>
     <string name="bot_step2">作成した Bot を開き、「開始」をタップしてテストメッセージを送ります</string>
     <string name="bot_step3">下のリンクをブラウザのプライベートモードで開き、テストメッセージの message.chat.id を Chat ID に入力します</string>

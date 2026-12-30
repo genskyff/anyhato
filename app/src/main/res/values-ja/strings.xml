@@ -134,5 +134,6 @@
     <string name="confirm_all_sources">%1$s に有効なルールはありません。転送とこの転送先をオンにすると、新着メッセージがすべてここに届きます</string>
     <string name="consent_paused">許可しても転送はオフのままです</string>
     <string name="listener_unavailable">転送元が利用できません。転送をオンにして再試行してください</string>
+    <string name="settings_locked">設定を復号できないため、転送を停止しました。設定ファイルは保持されています。端末のロックを解除してから再度お試しください</string>
     <string name="dev_conflict">通常版にこの転送元の権限があるため、開発版での転送を停止しています</string>
 </resources>

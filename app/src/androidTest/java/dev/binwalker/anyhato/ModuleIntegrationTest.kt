@@ -217,7 +217,8 @@ class ModuleIntegrationTest {
         assertEquals(listOf(2, 1), pages.map { it.state.logs.size })
         assertTrue(pages.first().state.logs.all { it.receipt.details == FakeDetails("test") })
         assertEquals(receipt, pages.last().state.logs.single().receipt)
-        assertFalse(File(folder.root, "channel.json").readText().contains("PRIVATE_TEXT", true))
+        val savedText = SettingsCipher().decrypt(File(folder.root, "channel.json").readText())
+        assertFalse(savedText.contains("PRIVATE_TEXT", true))
         store.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use { rows ->
             while (rows.moveToNext()) assertFalse(rows.getString(0).contains("PRIVATE_TEXT", true))
         }
@@ -254,9 +255,8 @@ class ModuleIntegrationTest {
         assertTrue(store.settings().enabled)
         store.update { it.save(target.copy(enabled = false)) }
         assertFalse(store.settings().enabled)
-        assertFalse(
-            modules.decodeSettings(File(folder.root, "channel.json").readText()).enabled,
-        )
+        val stored = SettingsCipher().decrypt(File(folder.root, "channel.json").readText())
+        assertFalse(modules.decodeSettings(stored).enabled)
         store.update { it.copy(enabled = true) }
         assertFalse(store.settings().enabled)
         store.update { it.save(target) }
@@ -347,7 +347,8 @@ class ModuleIntegrationTest {
             listeners(1)
             controls.update { it.accept(FakeSource.id, false) }
             listeners(0)
-            val restored = registry.decodeSettings(File(folder, "channel.json").readText())
+            val content = SettingsCipher().decrypt(File(folder, "channel.json").readText())
+            val restored = registry.decodeSettings(content)
             assertEquals(other.settings(), restored)
         } finally {
             withTimeout(5000) { scope.coroutineContext.job.cancelAndJoin() }

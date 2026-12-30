@@ -23,6 +23,7 @@ internal class AppStore(
     context: Context,
     root: File = context.noBackupFilesDir,
     val registry: Registry = installed,
+    private val cipher: SettingsCipher = SettingsCipher(),
 ) {
     private val app = context.applicationContext
     private val errors = Channel<Int>(Channel.CONFLATED)
@@ -73,7 +74,7 @@ internal class AppStore(
         val saved = read()
         val current = saved.checked()
         if (current.settings !== saved) {
-            // 自动停用先在内存生效，写入失败时下次读写再试，避免恢复权限后自行重启
+            // If saving fails, keep forwarding off even if permissions return
             cached = current.settings
             pendingStop = true
             refresh()
@@ -93,16 +94,18 @@ internal class AppStore(
                 throw SettingsFailure(R.string.settings_error)
             }
         return try {
-            registry.decodeSettings(content).also { cached = it }
+            val saved = registry.decodeSettings(cipher.decrypt(content))
+            // A key error can clear the cache before the stop reaches disk
+            (if (pendingStop) saved.copy(enabled = false) else saved).also { cached = it }
         } catch (_: IllegalArgumentException) {
-            // 解析异常可能包含凭据，不能把原文带出存储层
+            // Parse errors may contain credentials
             throw SettingsFailure(R.string.settings_corrupt)
         }
     }
 
     @Synchronized
     fun update(transform: (Settings) -> Settings) {
-        // 读取失败时禁止用默认值覆盖现有配置
+        // Never write back the defaults that settings() returns on a read failure
         val current = currentSettings().settings
         val changed = transform(current).checked().settings
         write(changed)
@@ -114,7 +117,6 @@ internal class AppStore(
 
     private fun Settings.summary() = summary(app, registry, listenerFailures.value)
 
-    // 首次读取和修改设置都要检查可用性，恢复权限不能自动重启
     private fun Settings.checked(): Checked {
         if (!enabled) return Checked(this)
         val summary = summary()
@@ -125,8 +127,13 @@ internal class AppStore(
 
     private fun write(settings: Settings) {
         try {
-            file.writeText(registry.json.encodeToString(settings))
+            val content = registry.json.encodeToString(settings)
+            file.writeText(cipher.encrypt(content, create = !file.baseFile.exists()))
             pendingStop = false
+        } catch (e: SettingsFailure) {
+            cached = null
+            if (!pendingStop) refresh()
+            throw e
         } catch (_: IOException) {
             throw SettingsFailure(R.string.save_error)
         }

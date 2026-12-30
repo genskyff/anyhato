@@ -132,7 +132,7 @@ class AppStoreTest {
             val running = store.settings()
             assertTrue(running.enabled)
             val stopped = running.copy(enabled = false)
-            // 阻止 AtomicFile 创建临时文件，保留原配置可读
+            // Block AtomicFile's staging path while keeping the original file readable
             val blocked = File(root, "channel.json.new")
             assertTrue(blocked.mkdir())
             granted = false
@@ -156,6 +156,102 @@ class AppStoreTest {
             }
         } finally {
             store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun firstReleaseSettingsAndHistorySurviveAnUpdate() {
+        val context = smsContext()
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val file = File(root, "channel.json")
+        val cipher = SettingsCipher()
+        val token = "123456:" + "A".repeat(35)
+        // Keep this first-release sample independent of the current serializer
+        val baseline =
+            """{"schemaVersion":2,"acceptedSources":["sms"],"enabled":true,
+            "channels":[{"id":"t","name":"Sample","templateIds":{"sms":"m"},
+              "config":{"type":"telegram","token":"$token","chatId":"55500123"}}],
+            "rules":[{"type":"sms","id":"r","name":"SIM 1","targets":["t"],"slots":[1]}],
+            "profiles":[{"type":"sms","recordReceiver":true}],
+            "templates":[{"id":"m","sourceId":"sms","channelType":"telegram",
+              "name":"Text","pattern":"{{body}}"}]}"""
+        val store = AppStore(context, root)
+        try {
+            file.writeText(cipher.encrypt(baseline, create = true))
+            SQLiteDatabase.openOrCreateDatabase(File(root, "history.db"), null).use { db ->
+                db.execSQL(
+                    """CREATE TABLE delivery(
+                    id INTEGER PRIMARY KEY, metadata TEXT NOT NULL, received INTEGER NOT NULL,
+                    channel TEXT NOT NULL, target TEXT NOT NULL, finished INTEGER, reason TEXT,
+                    channel_id TEXT NOT NULL, zone TEXT NOT NULL, started INTEGER)""",
+                )
+                db.execSQL(
+                    """INSERT INTO delivery VALUES (1,
+                    '{"type":"sms","sender":"5550123","sim":{"number":1,"carrier":"Sample"}}',
+                    1000,'Sample','••••0123',1200,NULL,'telegram','UTC',1100)""",
+                )
+                db.version = 5
+            }
+            val current = store.settings()
+            assertTrue(current.enabled)
+            assertTrue((current.profile(SmsSource) as SmsProfile).recordReceiver)
+            assertEquals(setOf(1), (current.rules.single() as Rule).slots)
+            assertEquals("{{body}}", current.patternFor(current.channels.single(), SmsSource))
+            assertEquals(
+                "5550123",
+                (store.history.snapshot().entries.single().receipt.details as SmsDetails).sender,
+            )
+            store.update { it.copy(noticeMode = NoticeMode.OFF) }
+            assertFalse(file.readText().contains(token))
+            assertFalse(file.readText().contains("55500123"))
+            val restored = store.registry.decodeSettings(cipher.decrypt(file.readText()))
+            assertEquals(NoticeMode.OFF, restored.noticeMode)
+            assertTrue((restored.channels.single().config as TelegramConfig).token == token)
+        } finally {
+            store.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun missingKeyAndModifiedCiphertextNeverResetSettings() {
+        val context = smsContext()
+        val root = File(context.cacheDir, UUID.randomUUID().toString()).apply { mkdir() }
+        val file = File(root, "channel.json")
+        val cipher = SettingsCipher()
+        val original = """{"schemaVersion":2,"noticeMode":"OFF"}"""
+        fun blocked(content: String, reader: SettingsCipher, reason: Int) {
+            file.writeText(content)
+            val store = AppStore(context, root, cipher = reader)
+            try {
+                assertFalse(store.settings().enabled)
+                val error = assertThrows(SettingsFailure::class.java) { store.update { it } }
+                assertEquals(reason, error.reason)
+                assertEquals(content, file.readText())
+            } finally {
+                store.close()
+            }
+        }
+        try {
+            val sealed = cipher.encrypt(original, create = true)
+            assertFalse(sealed == cipher.encrypt(original, create = false))
+            blocked(
+                sealed,
+                SettingsCipher("missing-" + UUID.randomUUID()),
+                R.string.settings_locked,
+            )
+            val start = sealed.indexOf("\"ciphertext\":\"") + "\"ciphertext\":\"".length
+            val changed =
+                sealed.replaceRange(start, start + 1, if (sealed[start] == 'A') "B" else "A")
+            blocked(changed, cipher, R.string.settings_locked)
+            blocked(original, cipher, R.string.settings_corrupt)
+            blocked(
+                cipher.encrypt("""{"schemaVersion":999}""", false),
+                cipher,
+                R.string.settings_corrupt,
+            )
+        } finally {
             root.deleteRecursively()
         }
     }
@@ -410,7 +506,8 @@ class AppStoreTest {
             assertEquals("138••••5678 → SIM 2", sent["one"])
             assertTrue(sent.getValue("two").endsWith(sms.body))
             assertEquals(2, reader.history.snapshot().entries.size)
-            assertFalse(File(root, "channel.json").readText().contains(sms.body))
+            val content = SettingsCipher().decrypt(File(root, "channel.json").readText())
+            assertFalse(content.contains(sms.body))
             reader.history.readableDatabase.rawQuery("SELECT metadata FROM delivery", null).use {
                 rows ->
                 while (rows.moveToNext()) {

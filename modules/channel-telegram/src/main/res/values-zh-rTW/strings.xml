@@ -8,7 +8,7 @@
     <string name="token_visible">8 秒後自動隱藏</string>
     <string name="token_sample">由 @BotFather 產生，例如 123456789:AAH…</string>
     <string name="chat_hint">聊天室的數字 ID。使用群組時，請先將 Bot 加入群組並保留 ID 開頭的負號</string>
-    <string name="token_privacy">Bot Token 儲存在本機，不會寫入紀錄</string>
+    <string name="token_privacy">Bot Token 在本機加密儲存，不寫入紀錄</string>
     <string name="bot_step1">在 Telegram 將下方指令傳給 @BotFather，依提示建立 Bot，再將 Bot Token 貼到設定頁面</string>
     <string name="bot_step2">開啟與 Bot 的聊天室，點選「開始」，再傳送一則測試訊息</string>
     <string name="bot_step3">用瀏覽器的無痕視窗開啟下方連結，找到測試訊息的 message.chat.id，將數值填入 Chat ID</string>

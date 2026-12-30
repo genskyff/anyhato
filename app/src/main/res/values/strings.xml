@@ -135,5 +135,6 @@
     <string name="confirm_all_sources">No active rules for %1$s. When forwarding and this destination are on, all new messages from these sources go here</string>
     <string name="consent_paused">Forwarding will stay off</string>
     <string name="listener_unavailable">Source unavailable. Turn forwarding back on to retry</string>
+    <string name="settings_locked">Cannot unlock settings. Forwarding stopped and your settings are intact. Try unlocking your device and reopening the app</string>
     <string name="dev_conflict">The main app already has permission for this source. Forwarding in AnyHato Dev is disabled to avoid duplicates</string>
 </resources>

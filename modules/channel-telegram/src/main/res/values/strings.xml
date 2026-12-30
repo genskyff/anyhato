@@ -8,7 +8,7 @@
     <string name="token_visible">Hides in 8 seconds</string>
     <string name="token_sample">Issued by @BotFather, e.g. 123456789:AAH…</string>
     <string name="chat_hint">Numeric chat ID. For groups, add the bot first and keep the minus sign</string>
-    <string name="token_privacy">Bot Token is stored on this phone and never logged</string>
+    <string name="token_privacy">The Bot Token is encrypted on this device and never logged</string>
     <string name="bot_step1">Send this command to @BotFather in Telegram. Create a bot and paste its Bot Token into the form</string>
     <string name="bot_step2">Open your bot, tap Start and send a test message</string>
     <string name="bot_step3">Open this link in a private tab. Use message.chat.id from your test message as the Chat ID</string>
