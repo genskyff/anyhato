@@ -33,9 +33,6 @@ class SmsUi(
     val logs
         get() = state.logs
 
-    val today
-        get() = state.today
-
     val routes
         get() = state.routes
 

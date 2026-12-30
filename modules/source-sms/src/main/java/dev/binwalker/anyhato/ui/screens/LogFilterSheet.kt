@@ -85,6 +85,7 @@ internal fun LogFilterSheet(
     current: LogQuery,
     state: SmsUi,
     slots: List<Int>,
+    today: LocalDate,
     apply: (LogQuery) -> Unit,
 ) {
     var draft by rememberSaveable { mutableStateOf(current) }
@@ -212,7 +213,7 @@ internal fun LogFilterSheet(
             )
     }
     if (calendar) {
-        val (first, last) = draft.dates(state.today)
+        val (first, last) = draft.dates(today)
         LogCalendar(first, last?.takeIf { it != first }, { calendar = false }) { start, end ->
             draft = draft.copy(from = start, through = end, period = null)
             calendar = false

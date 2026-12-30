@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -82,7 +83,7 @@ internal fun AnyHatoContent(model: HomeViewModel, activity: ComponentActivity) {
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = c.surface, contentColor = c.onSurface) {
         state?.let { screen ->
-            ObserveClock(activity, model)
+            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh() }
             val notices = notificationPermission(activity, screen, model)
             AppNavigation(screen, model, notices)
         }

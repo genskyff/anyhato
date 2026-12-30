@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
-import java.time.LocalDate
 
 data class SetupGuide(
     @StringRes val title: Int,
@@ -23,7 +22,6 @@ data class SourceState(
     val granted: Boolean,
     val agreed: Boolean,
     val enabled: Boolean,
-    val today: LocalDate = LocalDate.now(),
 )
 
 typealias ChangeProfile = ((SourceProfile) -> SourceProfile) -> Unit

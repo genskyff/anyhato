@@ -1,6 +1,9 @@
 package dev.binwalker.anyhato.ui.screens
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -8,8 +11,34 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.binwalker.anyhato.forward.sms
 import dev.binwalker.anyhato.viewmodel.SmsUi
+import java.time.LocalDate
+
+@Composable
+private fun rememberToday(): LocalDate {
+    val context = LocalContext.current
+    var today by remember { mutableStateOf(LocalDate.now()) }
+    LifecycleResumeEffect(context) {
+        today = LocalDate.now()
+        val calendar =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    today = LocalDate.now()
+                }
+            }
+        val changes =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_DATE_CHANGED)
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        context.registerReceiver(calendar, changes, Context.RECEIVER_NOT_EXPORTED)
+        onPauseOrDispose { context.unregisterReceiver(calendar) }
+    }
+    return today
+}
 
 @Composable
 internal fun smsLogs(
@@ -22,6 +51,7 @@ internal fun smsLogs(
     configure: (String?) -> Unit,
 ): LazyListScope.() -> Unit {
     val context = LocalContext.current
+    val today = rememberToday()
     var selected by rememberSaveable { mutableStateOf<Long?>(null) }
     val filters =
         remember(context) {
@@ -41,9 +71,9 @@ internal fun smsLogs(
     val resources = LocalResources.current
     val locales = LocalConfiguration.current.locales
     val groups =
-        remember(state.logs, state.today, filter, locales, logsExpanded) {
+        remember(state.logs, today, filter, locales, logsExpanded) {
             if (!logsExpanded) emptyMap()
-            else groupLogs(state.logs, filter, state.today, resources::getString)
+            else groupLogs(state.logs, filter, today, resources::getString)
         }
     fun applyFilter(next: LogQuery) {
         val fromSheet = filtering
@@ -53,7 +83,7 @@ internal fun smsLogs(
         filters.writeQuery(next)
         resetScroll(fromSheet)
     }
-    if (filtering) LogFilterSheet(filter, state, slots, ::applyFilter)
+    if (filtering) LogFilterSheet(filter, state, slots, today, ::applyFilter)
     val search = filter.body
     if (search != null && search.ids == null && search.error == null) {
         key(search) {
@@ -93,7 +123,7 @@ internal fun smsLogs(
         if (logsExpanded && (search == null || search.ids != null))
             logRows(
                 groups,
-                state.today,
+                today,
                 logLayout,
                 state.currentSenderCards,
             ) {

@@ -206,22 +206,25 @@ internal fun HomeScreen(
                             }
                         }
                     val feed =
-                        key(sourceId) {
-                            ui.logs(
-                                maxColumn - panelWidth,
-                                stuck,
-                                logsExpanded,
-                                toggleLogs,
-                                { fromSheet ->
-                                    val header =
-                                        (if (wide) 0 else 1) + (if (setup == null) 0 else 1)
-                                    if (fromSheet || list.firstVisibleItemIndex >= header)
-                                        list.requestScrollToItem(header)
-                                },
-                            ) { id ->
-                                if (state.routes.any { it.id == id }) configure(id) else settings()
+                        if (ui.state.logs.isEmpty()) null
+                        else
+                            key(sourceId) {
+                                ui.logs(
+                                    maxColumn - panelWidth,
+                                    stuck,
+                                    logsExpanded,
+                                    toggleLogs,
+                                    { fromSheet ->
+                                        val header =
+                                            (if (wide) 0 else 1) + (if (setup == null) 0 else 1)
+                                        if (fromSheet || list.firstVisibleItemIndex >= header)
+                                            list.requestScrollToItem(header)
+                                    },
+                                ) { id ->
+                                    if (state.routes.any { it.id == id }) configure(id)
+                                    else settings()
+                                }
                             }
-                        }
                     LazyColumn(
                         Modifier.weight(1f).fillMaxHeight(),
                         state = list,
@@ -240,9 +243,7 @@ internal fun HomeScreen(
                                 )
                             }
                         }
-                        if (setup == null || ui.state.logs.isNotEmpty()) {
-                            feed()
-                        }
+                        feed?.invoke(this)
                     }
                 }
             }

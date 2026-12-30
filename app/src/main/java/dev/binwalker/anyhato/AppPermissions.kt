@@ -2,41 +2,18 @@ package dev.binwalker.anyhato
 
 import android.Manifest
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.binwalker.anyhato.control.NoticeAccess
 import dev.binwalker.anyhato.control.statusChannelId
 import dev.binwalker.anyhato.ui.screens.openAppSettings
 import dev.binwalker.anyhato.viewmodel.HomeState
 import dev.binwalker.anyhato.viewmodel.HomeViewModel
-
-@Composable
-internal fun ObserveClock(activity: ComponentActivity, model: HomeViewModel) {
-    LifecycleResumeEffect(model) {
-        model.refresh()
-        val calendar =
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) = model.refresh()
-            }
-        val changes =
-            IntentFilter().apply {
-                addAction(Intent.ACTION_DATE_CHANGED)
-                addAction(Intent.ACTION_TIME_CHANGED)
-                addAction(Intent.ACTION_TIMEZONE_CHANGED)
-            }
-        activity.registerReceiver(calendar, changes, Context.RECEIVER_NOT_EXPORTED)
-        onPauseOrDispose { activity.unregisterReceiver(calendar) }
-    }
-}
 
 @Composable
 internal fun notificationPermission(
