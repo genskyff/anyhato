@@ -14,8 +14,8 @@ class RoutingTest {
     private fun sms(slot: Int?, body: String = "Parcel ready", sender: String = "+8613512345678") =
         IncomingSms(sender, Sim(slot, "Nagi"), 12, body)
 
-    private val sim1 = Sim(1, "KDDI — China Mobile", subscriptionId = 10)
-    private val sim2 = Sim(2, "KDDI", true, 20)
+    private val sim1 = Sim(1, "Sora — Example Mobile", subscriptionId = 10)
+    private val sim2 = Sim(2, "Sora", true, 20)
     private val cards = listOf(sim1, sim2)
 
     @Test
@@ -39,7 +39,7 @@ class RoutingTest {
         val both = Rule("1", "All SIMs", setOf("a", "b", "c"))
         val local = Rule("2", "First slot", setOf("a", "b"), setOf(1))
         val bound =
-            Rule("3", "Follow subscription", setOf("a", "b"), subscriptions = mapOf(10 to "KDDI"))
+            Rule("3", "Follow subscription", setOf("a", "b"), subscriptions = mapOf(10 to "Sora"))
         val off = Rule("4", "Disabled", setOf("a"), enabled = false)
         val missing = Rule("5", "Missing SIM", setOf("b"), setOf(3))
         val routing = Routing(routes, listOf(both, local, bound, off, missing))
@@ -57,7 +57,7 @@ class RoutingTest {
     @Test
     fun replacingSwappingOrDeactivatingACardNeverEnablesFallback() {
         val slot = Rule("1", "Slot", setOf("a"), setOf(2))
-        val bound = Rule("2", "Subscriptions", setOf("b"), subscriptions = mapOf(20 to "KDDI"))
+        val bound = Rule("2", "Subscriptions", setOf("b"), subscriptions = mapOf(20 to "Sora"))
         val routing = Routing(routes, listOf(slot, bound))
         assertEquals(setOf("a"), routing.slotDependentTargets())
         val replacement = sim2.copy(subscriptionId = 30)
@@ -70,7 +70,7 @@ class RoutingTest {
         assertTrue(routing.matches(sms(1)).isEmpty())
         assertTrue(routing.matches(sms(null)).isEmpty())
         assertTrue(routing.paths(listOf(sim1)).isEmpty())
-        val multi = bound.copy(subscriptions = mapOf(10 to "Nagi", 20 to "KDDI"))
+        val multi = bound.copy(subscriptions = mapOf(10 to "Nagi", 20 to "Sora"))
         assertFalse(multi.waiting(listOf(sim1)))
         assertEquals(
             listOf(sim1),

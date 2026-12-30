@@ -46,7 +46,7 @@ class HomeScreenTest {
 
     @Test
     fun homeShowsRulesAndOnlyTheOverviewOpensFromTheRoute() {
-        val carrier = "KDDI — China Mobile"
+        val carrier = "Sora — Example Mobile"
         val state =
             ready.copy(
                 agreed = true,
