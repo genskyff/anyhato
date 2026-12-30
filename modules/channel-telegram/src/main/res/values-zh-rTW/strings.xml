@@ -29,4 +29,5 @@
     <string name="bot_sensitive">連結包含你的 Bot Token，請勿分享</string>
     <string name="network_access">完整網路存取權</string>
     <string name="network_purpose">連線至 Telegram，傳送符合條件的訊息</string>
+    <string name="telegram_disclosure">Telegram 會將機器人訊息儲存在雲端，未提供端對端加密。防劇透遮罩僅影響顯示</string>
 </resources>

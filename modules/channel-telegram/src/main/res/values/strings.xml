@@ -30,4 +30,5 @@
     <string name="telegram_title" translatable="false">Telegram Bot</string>
     <string name="network_access">Full network access</string>
     <string name="network_purpose">Connect to Telegram to send matching messages</string>
+    <string name="telegram_disclosure">Telegram stores bot messages in the cloud without end-to-end encryption. Spoilers only hide text on screen</string>
 </resources>

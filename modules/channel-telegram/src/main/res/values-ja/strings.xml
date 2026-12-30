@@ -29,4 +29,5 @@
     <string name="bot_sensitive">リンクには Bot Token が含まれます。共有しないでください</string>
     <string name="network_access">ネットワークへのフルアクセス</string>
     <string name="network_purpose">Telegram に接続して条件に一致するメッセージを送信します</string>
+    <string name="telegram_disclosure">Telegram のボット宛てのメッセージはクラウドに保存され、エンドツーエンドで暗号化されません。ネタバレ表示は画面上で内容を隠すだけです</string>
 </resources>

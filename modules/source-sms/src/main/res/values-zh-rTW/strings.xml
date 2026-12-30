@@ -153,12 +153,12 @@
     <string name="disabled_targets">已停用的轉傳目標</string>
     <string name="waiting_rules">等待 SIM 卡啟用的規則</string>
     <string name="default_path">預設轉傳</string>
-    <string name="consent_intro">下列目標會收到符合條件的新簡訊，可能包含驗證碼或個人資料。%1$s</string>
+    <string name="consent_intro">範本可包含簡訊內容、電話號碼、接收卡資訊與時間，簡訊可能含驗證碼或個人資料。%1$s</string>
     <string name="sender_hidden_hint">範本不附上寄件者號碼，本機雙卡互傳時仍顯示可辨識的卡槽和電信業者</string>
     <string name="consent_full">範本中的寄件者號碼會完整顯示</string>
     <string name="consent_mask">範本中的寄件者號碼會部分遮蔽，如 091••••6789。7 碼以下的號碼會完整顯示</string>
-    <string name="consent_no_rules">未啟用規則，所有新簡訊轉傳至每個已啟用的目標。外部服務會傳輸並儲存簡訊，可隨時停止轉傳</string>
-    <string name="consent_rules">只轉傳至符合規則且已啟用的目標。外部服務會傳輸並儲存簡訊，可隨時停止轉傳</string>
+    <string name="consent_no_rules">目前沒有啟用的規則，所有新簡訊都會傳送至每個已啟用的轉傳目標。您可隨時停止轉傳</string>
+    <string name="consent_rules">僅將符合規則的新簡訊傳送至規則中已啟用的轉傳目標。您可隨時停止轉傳</string>
     <string name="number_full">完整</string>
     <string name="number_masked">遮蔽</string>
     <string name="number_hidden">無</string>
@@ -176,4 +176,6 @@
     <string name="guide_service_hint">驗證碼或商家通知有時會透過服務訊息或 RCS 傳送。本應用程式只轉傳簡訊（SMS）</string>
     <string name="guide_protection">驗證碼防護可保持開啟。關閉服務訊息後，寄件者不一定會改傳簡訊</string>
     <string name="guide_service_path">在簡訊設定中試著關閉「服務訊息」</string>
+    <string name="phone_access_review">選用，用於辨識接收卡、卡槽與電信業者，供規則、記錄與轉傳範本使用。讀取本機號碼需另行授權</string>
+    <string name="number_access_review">選用，用於辨識本機號碼。轉傳時會套用號碼顯示設定。開啟「記錄接收卡號碼」後，會在本機記錄完整號碼</string>
 </resources>

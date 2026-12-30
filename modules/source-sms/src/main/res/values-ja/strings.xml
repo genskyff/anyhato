@@ -153,12 +153,12 @@
     <string name="disabled_targets">オフの転送先</string>
     <string name="waiting_rules">SIM の有効化を待つルール</string>
     <string name="default_path">既定の転送</string>
-    <string name="consent_intro">以下の転送先に送る新着 SMS には、認証コードや個人情報が含まれる場合があります。%1$s</string>
+    <string name="consent_intro">テンプレートに応じて、SMS 本文、電話番号、受信 SIM の情報、日時を送信します。本文には認証コードや個人情報が含まれる場合があります。%1$s</string>
     <string name="sender_hidden_hint">送信者の電話番号は表示しません。この端末から送信した場合は、わかる範囲で SIM スロットと通信事業者を表示します</string>
     <string name="consent_full">テンプレートでは送信者の電話番号をすべて表示します</string>
     <string name="consent_mask">テンプレートでは送信者の電話番号を一部隠します（例 090••••5678）。7 桁以下はすべて表示します</string>
-    <string name="consent_no_rules">有効なルールがない場合、新着 SMS は有効なすべての転送先に送られます。外部サービスで SMS が送受信・保存されます。転送はいつでも停止できます</string>
-    <string name="consent_rules">条件に一致したルールの有効な転送先にのみ送ります。外部サービスで SMS が送受信・保存されます。転送はいつでも停止できます</string>
+    <string name="consent_no_rules">有効なルールがないため、新着 SMS はすべて、有効な転送先すべてに送信されます。転送はいつでも停止できます</string>
+    <string name="consent_rules">ルールに一致した新着 SMS のみ、該当するルールの有効な転送先に送信します。転送はいつでも停止できます</string>
     <string name="number_full">すべて表示</string>
     <string name="number_masked">一部を隠す</string>
     <string name="number_hidden">なし</string>
@@ -176,4 +176,6 @@
     <string name="guide_service_hint">認証コードや企業からのお知らせは、サービスメッセージや RCS で届くことがあります。転送できるのは SMS のみです</string>
     <string name="guide_protection">認証コードの保護はオンのままで構いません。サービスメッセージをオフにしても SMS に切り替わらない場合があります</string>
     <string name="guide_service_path">メッセージアプリの設定で「サービスメッセージ」をオフにしてみてください</string>
+    <string name="phone_access_review">受信 SIM、スロット、通信事業者を識別し、ルールや履歴、転送内容に反映します。端末の電話番号の読み取りには別の権限が必要です</string>
+    <string name="number_access_review">端末の電話番号を識別し、表示設定に従って転送します。受信 SIM の番号の記録をオンにすると、端末の履歴に番号全体が保存されます</string>
 </resources>

@@ -2,10 +2,10 @@
     <string name="start">オン</string>
     <string name="open_setup">設定</string>
     <string name="first_title">3 ステップで転送を開始</string>
-    <string name="first_description">転送先を設定し、転送元を確認します</string>
+    <string name="first_description">転送先を設定し、送信内容と権限を確認してから転送を開始します</string>
     <string name="configure_title">転送先を設定</string>
     <string name="configure_hint">転送先のサービスを選びます</string>
-    <string name="permissions_title">必要な権限を確認</string>
+    <string name="permissions_title">送信内容と権限を確認</string>
     <string name="permissions_hint">追加の権限は不要です</string>
     <string name="enable_title">転送をオンにする</string>
     <string name="enable_hint">転送内容と転送先を確認してください</string>
@@ -136,4 +136,7 @@
     <string name="listener_unavailable">転送元が利用できません。転送をオンにして再試行してください</string>
     <string name="settings_locked">設定を復号できないため、転送を停止しました。設定ファイルは保持されています。端末のロックを解除してから再度お試しください</string>
     <string name="dev_conflict">通常版にこの転送元の権限があるため、開発版での転送を停止しています</string>
+    <string name="review_scope">確認して許可</string>
+    <string name="consent_grant">同意して次へ</string>
+    <string name="target_before_access">権限を許可する前に送信内容を確認できるよう、まず転送先を追加してください</string>
 </resources>

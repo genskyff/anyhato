@@ -18,6 +18,7 @@ import kotlinx.serialization.modules.subclass
 object Telegram : Channel {
     override val id = "telegram"
     override val title = R.string.telegram_title
+    override val disclosure = R.string.telegram_disclosure
     override val templateFormat = TemplateFormat(supportsBold = true, supportsSpoilers = true)
     override val permissions =
         listOf(

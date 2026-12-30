@@ -167,6 +167,24 @@ class AnyHatoAppTest {
         compose
             .onAllNodesWithText(resource(CoreR.string.allow))
             .assertCountEquals(permissions.size - allowed - locked)
+        if (!granted(Manifest.permission.RECEIVE_SMS)) {
+            compose
+                .onAllNodesWithText(resource(CoreR.string.allow))
+                .onFirst()
+                .performScrollTo()
+                .performClick()
+            compose.onNodeWithText(resource(R.string.target_before_access)).assertExists()
+            compose.onNodeWithText(resource(CoreR.string.cancel)).performScrollTo().performClick()
+        }
+        if (!granted(Manifest.permission.READ_PHONE_STATE)) {
+            compose
+                .onAllNodesWithText(resource(CoreR.string.allow))[
+                    if (granted(Manifest.permission.RECEIVE_SMS)) 0 else 1]
+                .performScrollTo()
+                .performClick()
+            compose.onNodeWithText(resource(SmsR.string.phone_access_review)).assertExists()
+            compose.onNodeWithText(resource(CoreR.string.cancel)).performScrollTo().performClick()
+        }
         compose.onNodeWithText(resource(R.string.all_permissions)).performScrollTo().performClick()
         compose
             .onNodeWithText(resource(TgR.string.network_purpose))

@@ -153,12 +153,12 @@
     <string name="disabled_targets">Disabled destinations</string>
     <string name="waiting_rules">Rules waiting for a SIM</string>
     <string name="default_path">Default forwarding</string>
-    <string name="consent_intro">Matching SMS messages go to the destinations below and may include verification codes or personal information. %1$s</string>
+    <string name="consent_intro">Depending on the template, messages can include the text, phone numbers, SIM details and timestamps. Texts may contain verification codes or personal data. %1$s</string>
     <string name="sender_hidden_hint">Templates omit the sender’s number. For messages sent from this phone, the SIM slot and carrier still appear when known</string>
     <string name="consent_full">Templates show the full sender number</string>
     <string name="consent_mask">Templates mask sender numbers, e.g. 415••••0123. Numbers of 7 digits or fewer appear in full</string>
-    <string name="consent_no_rules">With no active rules, all new texts go to every enabled destination. External services transmit and store these messages. You can stop forwarding anytime</string>
-    <string name="consent_rules">Only enabled destinations in matching rules receive SMS. External services transmit and store SMS. You can stop forwarding anytime</string>
+    <string name="consent_no_rules">No active rules. All new texts go to every enabled destination until you stop forwarding or enable a rule</string>
+    <string name="consent_rules">Only matching texts go to the enabled destinations in those rules. You can stop forwarding anytime</string>
     <string name="number_full">Full</string>
     <string name="number_masked">Masked</string>
     <string name="number_hidden">None</string>
@@ -176,4 +176,6 @@
     <string name="guide_service_hint">Verification codes and business alerts may arrive as service messages or via RCS. Only SMS messages can be forwarded</string>
     <string name="guide_protection">Verification code protection can stay on. Senders may not switch to SMS if you turn off service messages</string>
     <string name="guide_service_path">Try turning off “Service messages” in your messaging app’s settings</string>
+    <string name="phone_access_review">Optional. Identify the receiving SIM, slot and carrier for rules, logs and messages. This does not grant access to your phone number</string>
+    <string name="number_access_review">Optional. Identify this phone’s SIMs. Templates may send the receiving number according to your display setting. Logging it stores the full number on this device</string>
 </resources>

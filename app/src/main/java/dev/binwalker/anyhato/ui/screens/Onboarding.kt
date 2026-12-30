@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import dev.binwalker.anyhato.R
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.PermissionKind
+import dev.binwalker.anyhato.forward.Registry
 import dev.binwalker.anyhato.forward.SourceUi
 import dev.binwalker.anyhato.ui.Action
 import dev.binwalker.anyhato.ui.AppDialog
@@ -59,7 +60,7 @@ internal fun SetupSteps(
             stringResource(R.string.permissions_title),
             if (required.isEmpty()) stringResource(R.string.permissions_hint)
             else required.map { stringResource(it.purpose) }.joinToString("\n"),
-            stringResource(CoreR.string.allow),
+            stringResource(R.string.review_scope),
             grant,
         )
         SetupStep(
@@ -129,19 +130,44 @@ private fun SetupStep(
 @Composable
 internal fun ConsentDialog(
     ui: SourceUi,
+    registry: Registry,
     cancel: () -> Unit,
     agreeOnly: Boolean = false,
     confirm: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
+    val needsPermission = !ui.state.granted
     AppDialog(
         stringResource(R.string.consent_title, stringResource(ui.state.source.title)),
-        stringResource(if (agreeOnly) R.string.consent_source else R.string.consent_accept),
+        stringResource(
+            when {
+                needsPermission -> R.string.consent_grant
+                agreeOnly -> R.string.consent_source
+                else -> R.string.consent_accept
+            },
+        ),
         cancel,
         confirm,
         stringResource(R.string.consent_later),
     ) {
         ui.Consent()
+        val notices = ui.state.routes.mapNotNull { registry.channels[it.channelType]?.disclosure }
+        for (notice in notices.distinct()) {
+            Text(stringResource(notice), style = Type.paragraph, color = c.onSurfaceVariant)
+        }
+        if (needsPermission) {
+            for (permission in
+                ui.state.source.permissions.filter { it.kind == PermissionKind.REQUIRED }) {
+                Text(
+                    stringResource(permission.fallback) +
+                        " · " +
+                        stringResource(permission.purpose),
+                    Modifier.padding(top = 8.dp),
+                    style = Type.body,
+                    color = c.onSurface,
+                )
+            }
+        }
         Column(
             Modifier.fillMaxWidth().padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

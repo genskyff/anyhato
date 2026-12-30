@@ -3,10 +3,10 @@
     <string name="start">Start</string>
     <string name="open_setup">Set up</string>
     <string name="first_title">Start in 3 steps</string>
-    <string name="first_description">Choose a destination and confirm the source</string>
+    <string name="first_description">Set up a destination, review what will be sent and grant access before you start</string>
     <string name="configure_title">Set up a destination</string>
     <string name="configure_hint">Choose where to forward content</string>
-    <string name="permissions_title">Check permissions</string>
+    <string name="permissions_title">Review data and permissions</string>
     <string name="permissions_hint">No additional permissions needed</string>
     <string name="enable_title">Turn on forwarding</string>
     <string name="enable_hint">Check the message content and destination</string>
@@ -137,4 +137,7 @@
     <string name="listener_unavailable">Source unavailable. Turn forwarding back on to retry</string>
     <string name="settings_locked">Cannot unlock settings. Forwarding stopped and your settings are intact. Try unlocking your device and reopening the app</string>
     <string name="dev_conflict">The main app already has permission for this source. Forwarding in AnyHato Dev is disabled to avoid duplicates</string>
+    <string name="review_scope">Review and allow</string>
+    <string name="consent_grant">Agree and continue</string>
+    <string name="target_before_access">Add a destination first so you can check who will receive your messages before granting access</string>
 </resources>

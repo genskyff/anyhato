@@ -2,16 +2,16 @@
     <string name="start">開啟</string>
     <string name="open_setup">設定</string>
     <string name="first_title">三步開啟轉傳</string>
-    <string name="first_description">設定轉傳目標並確認所選來源</string>
+    <string name="first_description">先設定轉傳目標，確認傳送範圍並授權，再開啟轉傳</string>
     <string name="configure_title">設定轉傳目標</string>
     <string name="configure_hint">選擇接收轉傳內容的服務</string>
-    <string name="permissions_title">確認所需權限</string>
+    <string name="permissions_title">確認傳送範圍與權限</string>
     <string name="permissions_hint">不需額外授權</string>
     <string name="enable_title">開啟轉傳</string>
     <string name="enable_hint">開啟前請確認內容和轉傳目標</string>
     <string name="consent_title">%1$s將轉傳至外部服務</string>
     <string name="consent_accept">同意並開啟</string>
-    <string name="consent_later">暫不開啟</string>
+    <string name="consent_later">暫時不要</string>
     <string name="empty_log">尚無轉傳紀錄</string>
     <string name="empty_running">轉傳結果會顯示在這裡</string>
     <string name="empty_stopped">開啟轉傳後，結果會顯示在這裡</string>
@@ -136,4 +136,7 @@
     <string name="listener_unavailable">來源暫時無法使用，請重新開啟轉傳</string>
     <string name="settings_locked">無法解密設定，已停止轉傳並保留原檔。請解鎖裝置後再試</string>
     <string name="dev_conflict">正式版已取得此來源的權限，開發版已停用此來源以避免重複轉傳</string>
+    <string name="review_scope">查看並授權</string>
+    <string name="consent_grant">同意並繼續</string>
+    <string name="target_before_access">請先新增轉傳目標，以便在授權前確認收件者與傳送內容</string>
 </resources>

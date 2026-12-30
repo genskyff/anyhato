@@ -53,26 +53,30 @@ internal fun HomeScreen(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     val ui = state.sources.find { it.state.source.id == chosen } ?: first
     val sourceId = ui.state.source.id
+    var consent by rememberSaveable { mutableStateOf<String?>(null) }
+    var reviewed by remember(sourceId, state.routes, ui.state.rules) { mutableStateOf(false) }
     val request: () -> Unit = {
         val blocked = state.sources.firstOrNull { it.state.agreed && !it.state.granted }
-        grant(
+        consent =
             if (ui.state.agreed && !ui.state.granted) sourceId
-            else blocked?.state?.source?.id ?: sourceId,
-        )
+            else blocked?.state?.source?.id ?: sourceId
     }
     val setup = state.setupStep(ui)
     val agreeOnly = !state.enabled && (state.agreed || (setup == 3 && !ui.summary.canToggle))
-    var consent by rememberSaveable { mutableStateOf<String?>(null) }
     val activate: () -> Unit = {
-        if (!ui.state.granted) grant(sourceId) else consent = sourceId
+        if (reviewed && ui.state.granted) accept(sourceId) else consent = sourceId
     }
     val toggle: () -> Unit = {
         if (state.agreed) enable(!state.enabled) else activate()
     }
-    if (consent == sourceId && state.routes.isNotEmpty() && ui.state.granted) {
-        ConsentDialog(ui, { consent = null }, agreeOnly) {
+    consent?.let { id ->
+        val page = state.source(id)
+        ConsentDialog(page, state.registry, { consent = null }, agreeOnly) {
             consent = null
-            accept(sourceId)
+            if (!page.state.granted) {
+                reviewed = id == sourceId
+                grant(id)
+            } else accept(id)
         }
     }
 
@@ -132,7 +136,7 @@ internal fun HomeScreen(
                             stringResource(CoreR.string.allow) +
                                 " · " +
                                 stringResource(ui.state.source.title),
-                            { grant(sourceId) },
+                            { consent = sourceId },
                             Modifier.padding(horizontal = 16.dp),
                         )
                     }
@@ -238,7 +242,7 @@ internal fun HomeScreen(
                                     ui,
                                     agreeOnly,
                                     { configure(null) },
-                                    { grant(sourceId) },
+                                    { consent = sourceId },
                                     activate,
                                 )
                             }

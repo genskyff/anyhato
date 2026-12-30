@@ -176,7 +176,10 @@ internal fun SmsPermissions(state: SmsUi, requestSms: () -> Unit, actions: Sourc
         size = 4,
         icon = R.drawable.ic_sim_card,
     ) {
-        PermissionAction(state.phoneAccess, requestPhone)
+        PermissionAction(
+            state.phoneAccess,
+            reviewedRequest(Manifest.permission.READ_PHONE_STATE, requestPhone),
+        )
     }
     NumberPermissionRow(state, refreshPermissions)
     SettingRow(
@@ -229,6 +232,36 @@ private fun NumberPermissionRow(state: SmsUi, refresh: () -> Unit) {
 }
 
 @Composable
+internal fun PermissionReview(permission: String, cancel: () -> Unit, proceed: () -> Unit) {
+    val use = SmsSource.permissions.single { it.name == permission }
+    val reason =
+        when (permission) {
+            Manifest.permission.READ_SMS -> R.string.log_body_hint
+            Manifest.permission.READ_PHONE_NUMBERS -> R.string.number_access_review
+            else -> R.string.phone_access_review
+        }
+    Confirm(
+        stringResource(use.fallback),
+        stringResource(reason),
+        stringResource(CoreR.string.ok),
+        cancel,
+        confirm = proceed,
+    )
+}
+
+@Composable
+internal fun reviewedRequest(permission: String, request: () -> Unit): () -> Unit {
+    var review by rememberSaveable { mutableStateOf(false) }
+    if (review) {
+        PermissionReview(permission, { review = false }) {
+            review = false
+            request()
+        }
+    }
+    return { review = true }
+}
+
+@Composable
 private fun OptionalPermissionAction(permission: String, granted: Boolean, refresh: () -> Unit) {
     val context = LocalContext.current
     var denied by rememberSaveable(granted) { mutableStateOf(false) }
@@ -237,11 +270,15 @@ private fun OptionalPermissionAction(permission: String, granted: Boolean, refre
             denied = !it
             refresh()
         }
+    val explain =
+        reviewedRequest(permission) {
+            if (denied) context.openAppSettings() else request.launch(permission)
+        }
     if (!granted && denied) {
-        TextButton(onClick = context::openAppSettings) {
+        TextButton(onClick = explain) {
             Text(stringResource(CoreR.string.settings), style = Type.label)
         }
     } else {
-        PermissionAction(granted) { request.launch(permission) }
+        PermissionAction(granted, explain)
     }
 }

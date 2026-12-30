@@ -16,7 +16,7 @@ import dev.binwalker.anyhato.viewmodel.HomeState
 @Composable
 internal fun PermissionSettings(
     state: HomeState,
-    grants: Map<String, () -> Unit>,
+    grant: (String) -> Unit,
     actions: Map<String, dev.binwalker.anyhato.forward.SourceActions>,
     requestNotices: () -> Unit,
 ) {
@@ -33,7 +33,7 @@ internal fun PermissionSettings(
         key(ui.state.source.id) {
             if (state.multi) SectionLabel(stringResource(ui.state.source.title))
             ui.Permissions(
-                grants.getValue(ui.state.source.id),
+                { grant(ui.state.source.id) },
                 actions.getValue(ui.state.source.id),
             )
         }

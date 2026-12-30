@@ -74,8 +74,18 @@ internal fun SearchBody(term: String, logs: List<LogEntry>, done: (BodyMatch) ->
         rememberLauncherForActivityResult(RequestPermission()) { granted ->
             if (granted) search() else done(BodyMatch(term, error = R.string.log_body_denied))
         }
-    LaunchedEffect(Unit) {
-        if (context.canReadInbox()) search() else request.launch(Manifest.permission.READ_SMS)
+    val granted = remember { context.canReadInbox() }
+    var requested by rememberSaveable { mutableStateOf(false) }
+    if (granted) {
+        LaunchedEffect(Unit) { search() }
+    } else if (!requested) {
+        PermissionReview(
+            Manifest.permission.READ_SMS,
+            { done(BodyMatch(term, error = R.string.log_body_denied)) },
+        ) {
+            requested = true
+            request.launch(Manifest.permission.READ_SMS)
+        }
     }
 }
 
@@ -184,7 +194,9 @@ internal fun LogFilterSheet(
         FilterInput(stringResource(R.string.message_body), body) { body = it }
         Hint(stringResource(problem ?: R.string.log_body_hint), error = problem != null)
         if (problem == R.string.log_body_denied)
-            TextButton(onClick = context::openAppSettings) {
+            TextButton(
+                onClick = reviewedRequest(Manifest.permission.READ_SMS, context::openAppSettings),
+            ) {
                 Text(stringResource(R.string.open_system_settings))
             }
         FilterInput(

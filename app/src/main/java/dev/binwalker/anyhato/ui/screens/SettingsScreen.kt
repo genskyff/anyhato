@@ -50,9 +50,32 @@ internal fun SettingsScreen(
     val only = state.registry.channels.values.singleOrNull()
     var consentId by rememberSaveable { mutableStateOf<String?>(null) }
     consentId?.let { id ->
-        ConsentDialog(state.source(id), { consentId = null }, agreeOnly = !state.enabled) {
-            consentId = null
-            setSource(id, true)
+        val ui = state.source(id)
+        val blocked = ui.state.blockedReason
+        val dismiss = { consentId = null }
+        when {
+            blocked != null ->
+                Confirm(
+                    stringResource(ui.state.source.title),
+                    stringResource(blocked),
+                    stringResource(CoreR.string.got_it),
+                    dismiss,
+                )
+            state.routes.isEmpty() ->
+                Confirm(
+                    stringResource(R.string.configure_title),
+                    stringResource(R.string.target_before_access),
+                    stringResource(R.string.open_setup),
+                    dismiss,
+                ) {
+                    dismiss()
+                    configure(null)
+                }
+            else ->
+                ConsentDialog(ui, state.registry, dismiss, agreeOnly = !state.enabled) {
+                    dismiss()
+                    if (ui.state.granted) setSource(id, true) else grants.getValue(id)()
+                }
         }
     }
     Column(
@@ -120,11 +143,7 @@ internal fun SettingsScreen(
                                 page.agreed,
                                 state.routes.isNotEmpty(),
                                 {
-                                    when {
-                                        page.agreed -> setSource(id, false)
-                                        !page.granted -> grants.getValue(id)()
-                                        else -> consentId = id
-                                    }
+                                    if (page.agreed) setSource(id, false) else consentId = id
                                 },
                                 stringResource(source.title),
                             )
@@ -176,7 +195,7 @@ internal fun SettingsScreen(
                 click = { guide = true },
             )
             LanguageSetting()
-            PermissionSettings(state, grants, actions, requestNotices)
+            PermissionSettings(state, { consentId = it }, actions, requestNotices)
 
             SectionLabel(stringResource(R.string.data_management))
             state.configuredSources.forEach { ui ->

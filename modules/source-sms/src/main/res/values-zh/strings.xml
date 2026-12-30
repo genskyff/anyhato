@@ -153,12 +153,12 @@
     <string name="disabled_targets">已关闭的转发目标</string>
     <string name="waiting_rules">等待 SIM 卡启用的规则</string>
     <string name="default_path">默认转发</string>
-    <string name="consent_intro">以下目标会收到符合条件的新短信，可能包含验证码或个人信息。%1$s</string>
+    <string name="consent_intro">模板可包含短信正文、号码、接收卡信息和时间，正文可能含验证码或个人信息。%1$s</string>
     <string name="sender_hidden_hint">模板不附带发件人号码，本机互发时仍显示可识别的卡槽和运营商</string>
     <string name="consent_full">模板中的发件人号码会完整显示</string>
     <string name="consent_mask">模板中的发件人号码会脱敏，如 138••••5678。7 位及以下的号码完整显示</string>
-    <string name="consent_no_rules">未开启规则，所有新短信发往每个已开启的目标。外部服务会传输并保存短信，可随时停止转发</string>
-    <string name="consent_rules">仅转发到匹配规则中已开启的目标。外部服务会传输并保存短信，可随时停止转发</string>
+    <string name="consent_no_rules">当前没有启用的规则，所有新短信都会发往每个已开启的转发目标。可随时停止转发</string>
+    <string name="consent_rules">仅将符合规则的新短信发往规则中已开启的转发目标。可随时停止转发</string>
     <string name="number_full">完整</string>
     <string name="number_masked">脱敏</string>
     <string name="number_hidden">无</string>
@@ -176,4 +176,6 @@
     <string name="guide_service_hint">验证码或商家通知有时会通过服务信息或 RCS 送达。应用仅转发短信（SMS）</string>
     <string name="guide_protection">验证码保护可保持开启。关闭服务信息后，发件人不一定会改发短信</string>
     <string name="guide_service_path">在短信设置中尝试关闭「服务信息」</string>
+    <string name="phone_access_review">可选，用于识别接收卡、卡槽和运营商，供规则、日志和转发模板使用。读取本机号码需另行授权</string>
+    <string name="number_access_review">可选，用于识别本机号码。转发时按号码显示设置处理，开启「记录接收卡号码」后，日志会在本机保存完整号码</string>
 </resources>

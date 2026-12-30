@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import dev.binwalker.anyhato.channel.telegram.R as TgR
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.Destination
 import dev.binwalker.anyhato.forward.Failure
@@ -230,10 +231,50 @@ class HomeScreenTest {
             .onNodeWithText(resource(CoreR.string.missing_access))
             .assertIsDisplayed()
             .performClick()
+        assertEquals(null, requested)
+        compose.onNodeWithText(resource(R.string.consent_grant)).performScrollTo().performClick()
         assertEquals("sms", requested)
         compose.runOnIdle { state = state.copy(granted = true, enabled = false) }
         toggle.assertIsOff().assertIsEnabled()
         compose.onNodeWithText(resource(CoreR.string.ready_to_start)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aPermissionRequestNeedsConsentAndDoesNotStartForwarding() {
+        var state by mutableStateOf(ready.copy(granted = false, phoneAccess = false))
+        var requests = 0
+        compose.setContent {
+            AppTheme {
+                Surface {
+                    HomeScreen(
+                        state.home,
+                        {},
+                        {},
+                        {
+                            requests++
+                            state = state.copy(granted = true)
+                        },
+                        {},
+                        {},
+                    ) {
+                        state = state.copy(agreed = true, enabled = true)
+                    }
+                }
+            }
+        }
+        val review = compose.onNodeWithText(resource(R.string.review_scope))
+        review.performScrollTo().performClick()
+        compose.onNodeWithText(resource(TgR.string.telegram_disclosure)).assertExists()
+        compose.onNodeWithText(resource(SmsR.string.consent_no_rules)).assertExists()
+        compose.onNodeWithText(resource(R.string.consent_later)).performScrollTo().performClick()
+        assertEquals(0, requests)
+        review.performScrollTo().performClick()
+        compose.onNodeWithText(resource(R.string.consent_grant)).performScrollTo().performClick()
+        val toggle = compose.onNodeWithContentDescription(resource(CoreR.string.forwarding))
+        toggle.assertIsOff()
+        assertEquals(1, requests)
+        compose.onNodeWithText(resource(R.string.start)).performScrollTo().performClick()
+        toggle.assertIsOn()
     }
 
     @Test

@@ -19,6 +19,10 @@ import kotlinx.serialization.modules.SerializersModuleBuilder
 interface Channel {
     val id: String
     @get:StringRes val title: Int
+    @get:StringRes
+    val disclosure: Int?
+        get() = null
+
     val templateFormat: TemplateFormat
         get() = TemplateFormat.Plain
 
