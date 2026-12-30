@@ -194,7 +194,9 @@ class TemplateScreenTest {
         openDropdown()
         option(last.name).assertIsSelected().assertIsDisplayed()
         option(builtin).assertIsNotDisplayed()
+        compose.awaitInputFocus()
         pressBack()
+        compose.onNode(isPopup()).assertDoesNotExist()
         compose.runOnIdle { assertEquals(configured.templateIds, draft.templateIds) }
         openDropdown()
         val first = options.first()

@@ -48,6 +48,8 @@ jobs:
           script: |
             adb shell cmd bluetooth_manager disable
             adb shell am force-stop com.google.android.bluetooth
+            adb shell wm dismiss-keyguard
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
             sh ./gradlew :app:connectedDebugAndroidTest
 
       - name: Check test results and prepare a redacted summary

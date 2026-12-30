@@ -37,6 +37,7 @@ class AnyHatoAppTest {
         compose.onNodeWithText(resource(SmsR.string.forward_paths)).assertIsDisplayed()
         compose.onNodeWithText(resource(CoreR.string.add_target)).performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
+        compose.awaitInputFocus()
         pressBack()
         compose.onNodeWithText(resource(SmsR.string.forward_paths)).assertIsDisplayed()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
@@ -101,6 +102,7 @@ class AnyHatoAppTest {
         val address = "https://api.telegram.org/bot<token>/getUpdates"
         compose.onNodeWithText(address).performScrollTo().performTouchInput { longClick() }
         compose.onNodeWithText(resource(TelegramR.string.bot_copied)).assertExists()
+        compose.awaitInputFocus()
         val clipboard =
             checkNotNull(compose.activity.getSystemService(ClipboardManager::class.java))
         assertEquals(address, clipboard.primaryClip?.getItemAt(0)?.text?.toString())
@@ -234,6 +236,7 @@ class AnyHatoAppTest {
         compose.onNodeWithText("Telegram Bot").performScrollTo().performClick()
         compose.onNodeWithText(resource(CoreR.string.save)).assertExists()
         compose.onNodeWithContentDescription("Chat ID").performTextInput("-5550001234")
+        compose.awaitInputFocus()
         closeSoftKeyboard()
         compose.activityRule.scenario.recreate()
         compose.waitUntil(5000) {
@@ -245,6 +248,7 @@ class AnyHatoAppTest {
         compose.onNodeWithContentDescription("Chat ID").assertTextContains("-5550001234")
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithText(resource(R.string.permissions)).performScrollTo().assertIsDisplayed()
+        compose.awaitInputFocus()
         pressBack()
         home()
     }
