@@ -3,6 +3,7 @@ package dev.binwalker.anyhato.ui.screens
 import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.core.content.edit
+import dev.binwalker.anyhato.data.phoneKey
 import dev.binwalker.anyhato.forward.LogEntry
 import dev.binwalker.anyhato.forward.sms
 import dev.binwalker.anyhato.source.sms.R
@@ -77,8 +78,6 @@ internal fun SharedPreferences.writeQuery(query: LogQuery) = edit {
     putString("from", query.from?.toString())
     putString("through", query.through?.toString())
 }
-
-private fun String.phoneKey() = filterNot { it.isWhitespace() || it in "+()-." }
 
 internal fun groupLogs(
     logs: List<LogEntry>,

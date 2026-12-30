@@ -13,8 +13,10 @@ import kotlinx.coroutines.withContext
 
 private const val ARRIVAL_WINDOW_MS = 10_000L
 
+internal fun String.phoneKey() = filterNot { it.isWhitespace() || it in "+()-." }
+
 private fun String.addressKey(): String {
-    val phone = filterNot { it.isWhitespace() || it in "+()-." }
+    val phone = phoneKey()
     return if (phone.all(Char::isDigit)) phone else trim().lowercase()
 }
 
