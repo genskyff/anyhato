@@ -127,26 +127,23 @@ class AnyHatoAppTest {
             compose.activity.checkSelfPermission(permission) == PERMISSION_GRANTED
         val allowed = permissions.count(::granted)
         compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
-        val sections =
-            listOf(
-                R.string.notice_option,
-                R.string.background_setup,
-                R.string.permissions,
-                SmsR.string.sms,
-                SmsR.string.phone,
-                SmsR.string.read_numbers,
-                SmsR.string.search_inbox,
-                R.string.notice_permission,
-                R.string.data_management,
-                SmsR.string.record_receiver,
-            )
-        for (id in sections) {
-            compose.onNodeWithText(resource(id)).performScrollTo().assertIsDisplayed()
+        fun checkOrder(vararg ids: Int) {
+            for (id in ids) {
+                compose.onNodeWithText(resource(id)).performScrollTo().assertIsDisplayed()
+            }
+            val positions = ids.map {
+                compose.onNodeWithText(resource(it)).getUnclippedBoundsInRoot().top
+            }
+            check(positions.zipWithNext().all { (above, below) -> above < below })
         }
-        val positions = sections.map {
-            compose.onNodeWithText(resource(it)).getUnclippedBoundsInRoot().top
-        }
-        check(positions.zipWithNext().all { (above, below) -> above < below })
+        checkOrder(
+            R.string.notice_option,
+            R.string.background_setup,
+            R.string.permissions,
+            R.string.data_management,
+        )
+        compose.onNodeWithText(resource(R.string.notice_permission)).assertDoesNotExist()
+        compose.onNodeWithText(resource(R.string.clear_data)).assertDoesNotExist()
         val mode = resource(R.string.notice_shade_only)
         val subtitle =
             if (granted(Manifest.permission.POST_NOTIFICATIONS)) mode
@@ -165,8 +162,20 @@ class AnyHatoAppTest {
         compose
             .onNode(hasText(resource(SmsR.string.receiving_number)) and hasText(receiver))
             .assertExists()
+        compose.onNodeWithText(resource(R.string.data_management)).performScrollTo().performClick()
         val record = compose.onNodeWithContentDescription(resource(SmsR.string.record_receiver))
         record.assertIsEnabled().assertIsOff()
+        compose.onNodeWithText(resource(R.string.delete_logs)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
+        compose.onNodeWithText(resource(R.string.permissions)).performScrollTo().performClick()
+        checkOrder(
+            SmsR.string.sms,
+            SmsR.string.phone,
+            SmsR.string.read_numbers,
+            SmsR.string.search_inbox,
+            R.string.notice_permission,
+        )
+        record.assertDoesNotExist()
         val locked = if (!phone && !numbers) 1 else 0
         compose.onAllNodesWithText(resource(SmsR.string.not_granted)).assertCountEquals(locked)
         compose.onAllNodesWithText(resource(CoreR.string.granted)).assertCountEquals(allowed)

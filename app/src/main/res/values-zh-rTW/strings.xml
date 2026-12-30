@@ -18,7 +18,7 @@
     <string name="target_switch">轉傳目標開關，%1$s</string>
     <string name="save_error">無法儲存，請檢查剩餘空間</string>
     <string name="settings_error">無法讀取設定，已暫停轉傳並保留設定</string>
-    <string name="settings_corrupt">設定檔已損毀，轉傳已暫停。可至設定選擇「清除所有資料」重設</string>
+    <string name="settings_corrupt">設定檔已損毀，轉傳已暫停。可至「設定 → 資料管理」清除所有資料以重設</string>
     <string name="history_error">部分紀錄無法讀取或儲存</string>
     <string name="saved">已儲存設定</string>
     <string name="target_deleted">已刪除轉傳目標</string>

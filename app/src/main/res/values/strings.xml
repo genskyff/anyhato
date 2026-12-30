@@ -19,7 +19,7 @@
     <string name="target_switch">Toggle destination %1$s</string>
     <string name="save_error">Could not save. Check free space</string>
     <string name="settings_error">Cannot read settings. Forwarding paused, settings kept</string>
-    <string name="settings_corrupt">Corrupt settings. Forwarding paused. To reset, use Settings → Clear all app data</string>
+    <string name="settings_corrupt">Corrupt settings. Forwarding paused. To reset, use Settings → Data management → Clear all app data</string>
     <string name="history_error">Some history entries could not be read or saved</string>
     <string name="saved">Settings saved</string>
     <string name="target_deleted">Destination deleted</string>

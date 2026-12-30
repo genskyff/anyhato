@@ -2,7 +2,6 @@ package dev.binwalker.anyhato.ui.screens
 
 import android.app.LocaleManager
 import android.os.LocaleList
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -12,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,48 +34,16 @@ internal fun SettingsScreen(
     toggleChannel: (String) -> Unit,
     setSource: (String, Boolean) -> Unit,
     setNoticeMode: (NoticeMode) -> Unit,
-    requestNotices: () -> Unit,
-    grants: Map<String, () -> Unit>,
     actions: Map<String, SourceActions>,
-    deleteLogs: () -> Unit,
-    clearAppData: () -> Unit,
     openTemplates: () -> Unit,
+    openPermissions: () -> Unit,
+    openData: () -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
     var guide by rememberSaveable { mutableStateOf(false) }
     if (guide)
         GuideSheet(state.configuredSources.mapNotNull { it.state.source.guide }) { guide = false }
     val only = state.registry.channels.values.singleOrNull()
-    var consentId by rememberSaveable { mutableStateOf<String?>(null) }
-    consentId?.let { id ->
-        val ui = state.source(id)
-        val blocked = ui.state.blockedReason
-        val dismiss = { consentId = null }
-        when {
-            blocked != null ->
-                Confirm(
-                    stringResource(ui.state.source.title),
-                    stringResource(blocked),
-                    stringResource(CoreR.string.got_it),
-                    dismiss,
-                )
-            state.routes.isEmpty() ->
-                Confirm(
-                    stringResource(R.string.configure_title),
-                    stringResource(R.string.target_before_access),
-                    stringResource(R.string.open_setup),
-                    dismiss,
-                ) {
-                    dismiss()
-                    configure(null)
-                }
-            else ->
-                ConsentDialog(ui, state.registry, dismiss, agreeOnly = !state.enabled) {
-                    dismiss()
-                    if (ui.state.granted) setSource(id, true) else grants.getValue(id)()
-                }
-        }
-    }
     Column(
         Modifier.fillMaxSize().statusBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -142,9 +108,7 @@ internal fun SettingsScreen(
                             ForwardSwitch(
                                 page.agreed,
                                 state.routes.isNotEmpty(),
-                                {
-                                    if (page.agreed) setSource(id, false) else consentId = id
-                                },
+                                { setSource(id, !page.agreed) },
                                 stringResource(source.title),
                             )
                         }
@@ -195,68 +159,20 @@ internal fun SettingsScreen(
                 click = { guide = true },
             )
             LanguageSetting()
-            PermissionSettings(state, { consentId = it }, actions, requestNotices)
-
-            SectionLabel(stringResource(R.string.data_management))
-            state.configuredSources.forEach { ui ->
-                key(ui.state.source.id) {
-                    ui.LogOptions(actions.getValue(ui.state.source.id).change)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            CleanupButton(
-                R.string.delete_logs,
-                R.string.delete_logs_hint,
-                CoreR.string.delete,
-                c.primary,
-                enabled = state.hasLogs,
-                onConfirm = deleteLogs,
+            Spacer(Modifier.height(24.dp))
+            SettingRow(
+                stringResource(R.string.permissions),
+                icon = CoreR.drawable.ic_lock,
+                size = 2,
+                click = openPermissions,
             )
-            Spacer(Modifier.height(8.dp))
-            CleanupButton(
-                R.string.clear_data,
-                R.string.clear_data_hint,
-                R.string.clear_and_exit,
-                c.error,
-                onConfirm = clearAppData,
+            SettingRow(
+                stringResource(R.string.data_management),
+                icon = R.drawable.ic_database,
+                index = 1,
+                size = 2,
+                click = openData,
             )
-        }
-    }
-}
-
-@Composable
-private fun CleanupButton(
-    label: Int,
-    hint: Int,
-    action: Int,
-    color: Color,
-    enabled: Boolean = true,
-    onConfirm: () -> Unit,
-) {
-    var confirming by remember { mutableStateOf(false) }
-    val title = stringResource(label)
-    FilledTonalButton(
-        onClick = { confirming = true },
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        enabled = enabled,
-        colors =
-            ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = color,
-            ),
-    ) {
-        Text(title, style = Type.label)
-    }
-    if (confirming) {
-        Confirm(
-            title,
-            stringResource(hint),
-            stringResource(action),
-            { confirming = false },
-            destructive = true,
-        ) {
-            confirming = false
-            onConfirm()
         }
     }
 }

@@ -223,6 +223,7 @@ class ModuleIntegrationTest {
         compose.onNode(hasSetTextAction() and hasText("local")).assertExists()
         compose.onNodeWithContentDescription(resource(CoreR.string.back)).performClick()
         compose.onNodeWithContentDescription(resource(CoreR.string.settings)).performClick()
+        compose.onNodeWithText(resource(R.string.data_management)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.delete_logs)).performScrollTo().assertIsEnabled()
     }
 

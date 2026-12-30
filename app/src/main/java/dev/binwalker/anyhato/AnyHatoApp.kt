@@ -38,11 +38,14 @@ import dev.binwalker.anyhato.data.SettingsFailure
 import dev.binwalker.anyhato.forward.SourceUi
 import dev.binwalker.anyhato.ui.AppDialog
 import dev.binwalker.anyhato.ui.Confirm
+import dev.binwalker.anyhato.ui.screens.DataManagementScreen
 import dev.binwalker.anyhato.ui.screens.HomeScreen
+import dev.binwalker.anyhato.ui.screens.PermissionSettings
 import dev.binwalker.anyhato.ui.screens.SettingRow
 import dev.binwalker.anyhato.ui.screens.SettingsScreen
 import dev.binwalker.anyhato.ui.screens.TemplateEditor
 import dev.binwalker.anyhato.ui.screens.TemplatesScreen
+import dev.binwalker.anyhato.ui.screens.rememberSettingsGrant
 import dev.binwalker.anyhato.ui.theme.Type
 import dev.binwalker.anyhato.viewmodel.HomeState
 import dev.binwalker.anyhato.viewmodel.HomeViewModel
@@ -56,6 +59,10 @@ import kotlinx.serialization.Serializable
 @Serializable internal data class ForwardPaths(val sourceId: String) : NavKey
 
 @Serializable internal data object Preferences : NavKey
+
+@Serializable internal data object Permissions : NavKey
+
+@Serializable internal data object DataManagement : NavKey
 
 @Serializable internal data class Channel(val id: String?, val type: String) : NavKey
 
@@ -171,6 +178,8 @@ private fun AppNavigation(
             if (type != null) stack.add(Channel(id, type)) else if (id == null) choosing = true
         }
     }
+    val requestSource =
+        rememberSettingsGrant(state, configure, { model.accept(it, true, false) }, grants)
     if (choosing) {
         AppDialog(
             stringResource(CoreR.string.add_target),
@@ -272,11 +281,29 @@ private fun AppNavigation(
                             configure = configure,
                             openRules = { navigate(Preferences, Rules(it)) },
                             openTemplates = { navigate(Preferences, Templates) },
+                            openPermissions = { navigate(Preferences, Permissions) },
+                            openData = { navigate(Preferences, DataManagement) },
                             toggleChannel = model::toggleChannel,
-                            setSource = { id, active -> model.accept(id, active, false) },
+                            setSource = { id, active ->
+                                if (active) requestSource(id) else model.accept(id, false, false)
+                            },
                             setNoticeMode = model::setNoticeMode,
+                            actions = actions,
+                        )
+                    }
+                    entry<Permissions> {
+                        PermissionSettings(
+                            state,
+                            back = { backFrom(Permissions) },
+                            grant = requestSource,
+                            actions = actions,
                             requestNotices = requestNotices,
-                            grants = grants,
+                        )
+                    }
+                    entry<DataManagement> {
+                        DataManagementScreen(
+                            state,
+                            back = { backFrom(DataManagement) },
                             actions = actions,
                             deleteLogs = {
                                 scope.launch {

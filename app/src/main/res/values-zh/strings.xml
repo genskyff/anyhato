@@ -18,7 +18,7 @@
     <string name="target_switch">转发目标开关，%1$s</string>
     <string name="save_error">保存失败，请检查剩余空间</string>
     <string name="settings_error">无法读取设置，已暂停转发并保留设置</string>
-    <string name="settings_corrupt">设置已损坏，转发已暂停。可在设置中选择「清除所有数据」重置</string>
+    <string name="settings_corrupt">设置已损坏，转发已暂停。可在「设置 → 数据管理」中清除所有数据以重置</string>
     <string name="history_error">部分日志无法读取或保存</string>
     <string name="saved">配置已保存</string>
     <string name="target_deleted">转发目标已删除</string>

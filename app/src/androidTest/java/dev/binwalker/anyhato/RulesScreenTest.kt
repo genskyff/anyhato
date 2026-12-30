@@ -10,6 +10,8 @@ import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.*
 import dev.binwalker.anyhato.forward.Rule as ForwardRule
 import dev.binwalker.anyhato.source.sms.R as SmsR
+import dev.binwalker.anyhato.ui.screens.DataManagementScreen
+import dev.binwalker.anyhato.ui.screens.PermissionSettings
 import dev.binwalker.anyhato.ui.screens.RuleEditor
 import dev.binwalker.anyhato.ui.screens.SettingsScreen
 import dev.binwalker.anyhato.ui.theme.AppTheme
@@ -68,12 +70,10 @@ class RulesScreenTest {
                         },
                         { _, _ -> },
                         { model = model.copy(noticeMode = it) },
-                        {},
-                        mapOf("sms" to { error("Unexpected SIM permission request") }),
                         model.actions { model = it },
-                        deleteLogs = {},
-                        clearAppData = {},
                         openTemplates = {},
+                        openPermissions = {},
+                        openData = {},
                     )
                 }
             }
@@ -87,11 +87,9 @@ class RulesScreenTest {
             .performClick()
         compose.runOnIdle { check(opened) }
         toggle(resource(R.string.target_switch, "Personal")).assertIsOn()
-        toggle(resource(SmsR.string.record_receiver)).assertIsOff().performClick().assertIsOn()
-        check(
-            !resource(SmsR.string.record_receiver_hint).endsWith(".") &&
-                !resource(SmsR.string.record_receiver_hint).endsWith("。"),
-        )
+        compose
+            .onNodeWithContentDescription(resource(SmsR.string.record_receiver))
+            .assertDoesNotExist()
         val guide =
             compose.onNodeWithText(resource(R.string.background_setup), useUnmergedTree = true)
         val background = compose.onNodeWithText(resource(R.string.background))
@@ -131,8 +129,6 @@ class RulesScreenTest {
         chooseOption(SmsR.string.number_hidden)
         row(SmsR.string.receiving_number, SmsR.string.number_hidden).assertExists()
         row(SmsR.string.sender_number, SmsR.string.number_masked).assertExists()
-        toggle(resource(SmsR.string.record_receiver)).assertIsOn().performClick().assertIsOff()
-        row(SmsR.string.receiving_number, SmsR.string.number_hidden).assertExists()
         compose.onNodeWithText(resource(R.string.guide_title)).assertDoesNotExist()
         compose.onNodeWithText(resource(R.string.help_link)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.guide_background_hint)).assertExists()
@@ -161,12 +157,10 @@ class RulesScreenTest {
                     {},
                     { _, _ -> },
                     { model = model.copy(noticeMode = it) },
-                    {},
-                    mapOf("sms" to { error("Unexpected SIM permission request") }),
                     model.actions { model = it },
-                    deleteLogs = {},
-                    clearAppData = {},
                     openTemplates = {},
+                    openPermissions = {},
+                    openData = {},
                 )
             }
         }
@@ -180,6 +174,57 @@ class RulesScreenTest {
         receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
         chooseOption(SmsR.string.number_full)
         receiver(SmsR.string.number_full, inactive = true).assertExists()
+        compose.runOnIdle { model = model.copy(numberAccess = false) }
+        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                resource(
+                    SmsR.string.receiver_pending,
+                    resource(SmsR.string.receiver_consent_full),
+                    resource(SmsR.string.number_needs_both),
+                ),
+            )
+            .assertExists()
+        chooseOption(SmsR.string.number_masked)
+        receiver(SmsR.string.number_masked, inactive = true).assertExists()
+        compose.runOnIdle { model = model.copy(phoneAccess = true) }
+        receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
+        compose
+            .onNodeWithText(
+                resource(
+                    SmsR.string.receiver_pending,
+                    resource(SmsR.string.receiver_consent_mask),
+                    resource(SmsR.string.number_needs_read),
+                ),
+            )
+            .assertExists()
+        chooseOption(SmsR.string.number_full)
+        receiver(SmsR.string.number_full, inactive = true).assertExists()
+        compose.runOnIdle { model = model.copy(numberAccess = true) }
+        receiver(SmsR.string.number_full).assertExists()
+        compose.runOnIdle { model = model.copy(numberAccess = false) }
+        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
+        chooseOption(SmsR.string.number_hidden)
+        receiver(SmsR.string.number_hidden).assertExists()
+        compose.runOnIdle { model = model.copy(numberAccess = true) }
+        receiver(SmsR.string.number_hidden).assertExists()
+        compose.runOnIdle { check(model.recordReceiver) }
+    }
+
+    @Test
+    fun numberPermissionShowsWhenItCannotBeUsed() {
+        var model by mutableStateOf(state.copy(phoneAccess = false, numberAccess = true))
+        compose.setContent {
+            AppTheme {
+                PermissionSettings(
+                    model.home,
+                    back = {},
+                    grant = { error("Unexpected SIM permission request") },
+                    actions = model.actions { model = it },
+                    requestNotices = {},
+                )
+            }
+        }
         val numbers = hasText(resource(SmsR.string.read_numbers))
         compose
             .onNode(
@@ -194,57 +239,61 @@ class RulesScreenTest {
             )
             .performScrollTo()
             .performClick()
+        compose.runOnIdle { model = model.copy(numberAccess = false) }
+        compose.onNode(numbers and hasText(resource(SmsR.string.not_granted))).assertExists()
+    }
+
+    @Test
+    fun loggingRemainsIndependentWhilePermissionsChange() {
+        var model by
+            mutableStateOf(
+                state.copy(
+                    phoneAccess = false,
+                    numberAccess = true,
+                    receiverDisplay = NumberDisplay.HIDDEN,
+                ),
+            )
+        compose.setContent {
+            AppTheme {
+                DataManagementScreen(
+                    model.home,
+                    back = {},
+                    actions = model.actions { model = it },
+                    deleteLogs = {},
+                    clearAppData = {},
+                )
+            }
+        }
+        fun toggle(name: String) = compose.onNodeWithContentDescription(name).performScrollTo()
+        toggle(resource(SmsR.string.record_receiver)).assertIsOff().performClick().assertIsOn()
+        check(
+            !resource(SmsR.string.record_receiver_hint).endsWith(".") &&
+                !resource(SmsR.string.record_receiver_hint).endsWith("。"),
+        )
         val record = compose.onNodeWithContentDescription(resource(SmsR.string.record_receiver))
         record.performScrollTo().assertIsEnabled().assertIsOn().performClick().assertIsOff()
         compose.onNodeWithText(resource(SmsR.string.record_receiver_hint)).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = false) }
-        compose.onNode(numbers and hasText(resource(SmsR.string.not_granted))).assertExists()
         record.performScrollTo().performClick().assertIsOn()
         compose
             .onNodeWithText(
                 resource(SmsR.string.number_inactive, resource(SmsR.string.number_needs_both)),
             )
             .assertExists()
-        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
-        compose
-            .onNodeWithText(
-                resource(
-                    SmsR.string.receiver_pending,
-                    resource(SmsR.string.receiver_consent_full),
-                    resource(SmsR.string.number_needs_both),
-                ),
-            )
-            .assertExists()
-        chooseOption(SmsR.string.number_masked)
-        receiver(SmsR.string.number_masked, inactive = true).assertExists()
         compose.runOnIdle { model = model.copy(phoneAccess = true) }
         compose
             .onNodeWithText(resource(SmsR.string.number_needs_read), substring = true)
             .assertExists()
         record.assertIsEnabled().assertIsOn()
-        receiver(SmsR.string.number_masked, inactive = true).performScrollTo().performClick()
-        compose
-            .onNodeWithText(
-                resource(
-                    SmsR.string.receiver_pending,
-                    resource(SmsR.string.receiver_consent_mask),
-                    resource(SmsR.string.number_needs_read),
-                ),
-            )
-            .assertExists()
-        chooseOption(SmsR.string.number_full)
-        receiver(SmsR.string.number_full, inactive = true).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = true) }
         record.assertIsEnabled().assertIsOn()
         compose.onNodeWithText(resource(SmsR.string.record_receiver_hint)).assertExists()
-        receiver(SmsR.string.number_full).assertExists()
         compose.runOnIdle { model = model.copy(numberAccess = false) }
         record.performScrollTo().assertIsOn().performClick().assertIsOff()
-        receiver(SmsR.string.number_full, inactive = true).performScrollTo().performClick()
-        chooseOption(SmsR.string.number_hidden)
-        receiver(SmsR.string.number_hidden).assertExists()
-        compose.runOnIdle { model = model.copy(numberAccess = true) }
-        receiver(SmsR.string.number_hidden).assertExists()
+        compose.runOnIdle {
+            assertEquals(NumberDisplay.HIDDEN, model.receiverDisplay)
+            model = model.copy(numberAccess = true)
+        }
         record.assertIsOff()
     }
 
@@ -261,20 +310,12 @@ class RulesScreenTest {
         var resets = 0
         compose.setContent {
             AppTheme {
-                SettingsScreen(
+                DataManagementScreen(
                     model.home,
-                    {},
-                    {},
-                    {},
-                    {},
-                    { _, _ -> },
-                    { model = model.copy(noticeMode = it) },
-                    {},
-                    mapOf("sms" to { error("Unexpected SIM permission request") }),
-                    model.actions { model = it },
+                    back = {},
+                    actions = model.actions { model = it },
                     deleteLogs = { model = model.copy(logs = emptyList()) },
                     clearAppData = { resets++ },
-                    openTemplates = {},
                 )
             }
         }

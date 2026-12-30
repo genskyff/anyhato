@@ -18,7 +18,7 @@ After you add a destination, review what it will receive and the risks of forwar
 - **Body searches.** AnyHato does not save incoming SMS bodies. When you search by content, it queries the system inbox. Deleted or restricted messages may no longer match. The search term stays in memory. Other history filters are saved locally.
 - **Backups and previews.** Settings, history, and filters are excluded from cloud backups and device transfers. Screenshots and Android's Recents previews can include anything visible on screen.
 
-In **Settings**, choose **Clear forwarding history** to remove local records or **Clear all app data** to reset AnyHato. Both options leave messages in the system inbox and Telegram chats untouched.
+In **Settings → Data management**, choose **Clear forwarding history** to remove local records or **Clear all app data** to reset AnyHato. Both options leave messages in the system inbox and Telegram chats untouched.
 
 ## Runtime permissions
 
@@ -30,7 +30,7 @@ In **Settings**, choose **Clear forwarding history** to remove local records or 
 | Read SMS (`READ_SMS`) | Optional. Used only when you search the inbox by message content. |
 | Notifications (`POST_NOTIFICATIONS`) | Optional. Shows forwarding status and temporary delivery notifications. |
 
-AnyHato also uses network access, connectivity information, boot broadcasts, short-lived foreground services, and a wake lock during delivery. The app’s settings list all permissions.
+AnyHato also uses network access, connectivity information, boot broadcasts, short-lived foreground services, and a wake lock during delivery. See **Settings → Permissions and access → All permissions** for the complete list.
 
 Without phone state access, subscription-specific rules pause. Slot-based rules can still match if Android supplies a slot. When the slot is unknown, only rules that accept any SIM can match.
 

@@ -98,7 +98,7 @@ private fun ChoiceOption(label: String, selected: Boolean, choose: () -> Unit) {
 @Composable
 fun SettingRow(
     title: String,
-    subtitle: String,
+    subtitle: String? = null,
     index: Int = 0,
     size: Int = 1,
     icon: Int,
@@ -129,7 +129,7 @@ fun SettingRow(
         Row(
             Modifier.weight(1f)
                 .then(if (disabledReason == null) Modifier else Modifier.alpha(.68f))
-                .heightIn(min = 72.dp)
+                .heightIn(min = if (subtitle == null) 56.dp else 72.dp)
                 .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -137,12 +137,13 @@ fun SettingRow(
             Symbol(icon, 24, c.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
                 Text(title, style = Type.heading.copy(lineBreak = Type.shortText.lineBreak))
-                Text(
-                    subtitle,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = Type.description.digits,
-                    color = c.onSurfaceVariant,
-                )
+                if (subtitle != null)
+                    Text(
+                        subtitle,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = Type.description.digits,
+                        color = c.onSurfaceVariant,
+                    )
             }
             if (click != null) Symbol(R.drawable.ic_chevron_right, 20, c.onSurfaceVariant)
         }
