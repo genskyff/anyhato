@@ -24,7 +24,12 @@ foreach ($file in Get-ChildItem -Path $paths -File -ErrorAction Ignore) {
         $failed++
         $id = "$($case.classname).$($case.name)"
         if ($id -cmatch '^dev\.binwalker\.anyhato(\.[a-zA-Z_][a-zA-Z_0-9]*)+Test\.[a-zA-Z_][a-zA-Z_0-9]*$' -and $id -notmatch '\d{4}') {
-            $lines.Add("Failed $kind test: $id")
+            # Keep the test call site without exposing assertion messages or UI content
+            $trace = $case.SelectSingleNode('failure|error').InnerText
+            $location = if ($trace -cmatch "(?m)^\s*at $([regex]::Escape($id))\(\w+\.kt:([1-9][0-9]{0,3})\)\r?$") {
+                " (line $($Matches[1]))"
+            }
+            $lines.Add("Failed $kind test: $id$location")
         }
     }
 }
