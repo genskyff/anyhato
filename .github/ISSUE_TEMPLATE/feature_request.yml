@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest a feature or improvement and explain how you would use it
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use fictional examples. Never share real messages, phone numbers, account details, credentials, or screenshots of your settings.
+  - type: textarea
+    id: scenario
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: How would you like it to work?
+      description: If the feature needs permissions or sends data off your device, explain what you want to control.
+    validations:
+      required: true

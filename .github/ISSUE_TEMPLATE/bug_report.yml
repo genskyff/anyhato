@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a problem you can reproduce
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue will be public.** Use sample data only. Never post real messages, phone numbers, verification codes, bot tokens, chat IDs, API URLs, or raw logs.
+
+        Report vulnerabilities privately using our [security policy](https://github.com/genskyff/anyhato/security/policy).
+  - type: input
+    id: environment
+    attributes:
+      label: App version, Android version, and device model
+      placeholder: AnyHato 1.0.0, Android 15, Pixel 6a
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Use fictional destinations, rules, and messages.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
