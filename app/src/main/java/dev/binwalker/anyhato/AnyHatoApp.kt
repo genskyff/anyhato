@@ -2,6 +2,7 @@ package dev.binwalker.anyhato
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.ReportDrawn
 import androidx.compose.animation.*
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
@@ -81,14 +82,13 @@ internal fun AnyHatoApp() {
 
 @Composable
 internal fun AnyHatoContent(model: HomeViewModel, activity: ComponentActivity) {
-    val state by model.state.collectAsStateWithLifecycle()
+    val state = model.state.collectAsStateWithLifecycle().value ?: return
+    ReportDrawn()
     val c = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxSize(), color = c.surface, contentColor = c.onSurface) {
-        state?.let { screen ->
-            LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh() }
-            val notices = notificationPermission(activity, screen, model)
-            AppNavigation(screen, model, notices)
-        }
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.refresh() }
+        val notices = notificationPermission(activity, state, model)
+        AppNavigation(state, model, notices)
     }
 }
 

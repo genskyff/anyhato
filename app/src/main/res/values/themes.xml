@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.App" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="WindowTheme" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.App" parent="WindowTheme">
+        <item name="android:colorBackground">@color/window_surface</item>
+        <item name="android:windowBackground">@drawable/window_background</item>
+        <item name="android:windowSplashScreenBackground">@color/window_surface</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_mark</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/launcher_background</item>
+        <item name="android:windowSplashScreenBehavior">icon_preferred</item>
+    </style>
+    <color name="window_surface">#DCE3EE</color>
     <color name="launcher_background">#A0B3C2</color>
 </resources>
