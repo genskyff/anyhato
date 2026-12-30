@@ -111,10 +111,11 @@ internal fun AboutScreen(
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.app_name), style = Type.brand)
             Text(
-                stringResource(R.string.version_name, BuildConfig.VERSION_NAME),
+                stringResource(R.string.version_name, BuildConfig.DISPLAY_VERSION),
                 Modifier.padding(top = 4.dp),
                 style = Type.body,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(32.dp))
             val button = Modifier.fillMaxWidth().heightIn(min = 52.dp)

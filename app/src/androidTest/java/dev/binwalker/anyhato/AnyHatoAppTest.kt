@@ -222,7 +222,7 @@ class AnyHatoAppTest {
         compose.onNodeWithText(resource(R.string.about)).performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.app_name)).assertIsDisplayed()
         compose
-            .onNodeWithText(resource(R.string.version_name, BuildConfig.VERSION_NAME))
+            .onNodeWithText(resource(R.string.version_name, BuildConfig.DISPLAY_VERSION))
             .assertIsDisplayed()
         compose.onNodeWithText(resource(R.string.check_updates)).assertIsEnabled()
         compose.onNodeWithText(resource(R.string.github_home)).performScrollTo().assertIsDisplayed()

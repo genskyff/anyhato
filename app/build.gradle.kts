@@ -9,6 +9,12 @@ require(releaseVersion.matches(Regex("""(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2}
 
 require(releaseVersion != "0.0.0")
 
+val revision =
+    if (rootProject.file(".git").exists()) {
+        val head = providers.exec { commandLine("git", "rev-parse", "--verify", "HEAD") }
+        "+${head.standardOutput.asText.get().take(7)}"
+    } else ""
+
 android {
     namespace = "dev.binwalker.anyhato"
     buildFeatures.buildConfig = true
@@ -23,8 +29,12 @@ android {
     }
 
     buildTypes {
-        debug { applicationIdSuffix = ".debug" }
+        debug {
+            applicationIdSuffix = ".debug"
+            buildConfigField("String", "DISPLAY_VERSION", "\"$releaseVersion-dev$revision\"")
+        }
         release {
+            buildConfigField("String", "DISPLAY_VERSION", "\"$releaseVersion$revision\"")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
