@@ -38,12 +38,6 @@ internal fun PermissionSettings(
             )
         }
     }
-    state.routes
-        .mapNotNull { it.channelType }
-        .distinct()
-        .forEach { id ->
-            key(id) { state.registry.channels.getValue(id).Permissions() }
-        }
     Spacer(Modifier.height(4.dp))
     SettingRow(
         stringResource(R.string.notice_permission),

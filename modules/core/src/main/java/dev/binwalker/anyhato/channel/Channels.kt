@@ -29,8 +29,6 @@ interface Channel {
 
     fun granted(context: Context): Boolean = permissions.granted(context)
 
-    @Composable fun Permissions() {}
-
     @get:DrawableRes val icon: Int
     val failures: List<Failure>
 

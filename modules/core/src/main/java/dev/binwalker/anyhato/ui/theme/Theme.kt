@@ -95,8 +95,6 @@ private val ColorScheme.darkSurface
 
 val ColorScheme.success
     get() = if (darkSurface) Color(0xFFA5D2A6) else Color(0xFF426A46)
-val ColorScheme.warn
-    get() = if (darkSurface) Color(0xFFFBBB58) else Color(0xFF845800)
 val warnContainer = Color(0xFFFFC56D)
 val onWarnContainer = Color(0xFF332000)
 
