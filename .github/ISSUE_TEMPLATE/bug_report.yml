@@ -11,7 +11,7 @@ body:
     id: environment
     attributes:
       label: App version, Android version, and device model
-      placeholder: AnyHato 1.0.0, Android 15, Pixel 6a
+      placeholder: AnyHato 1.0.0, Android 15, Example Phone X
     validations:
       required: true
   - type: textarea
