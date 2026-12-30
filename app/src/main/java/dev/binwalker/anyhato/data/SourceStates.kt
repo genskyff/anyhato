@@ -1,9 +1,22 @@
 package dev.binwalker.anyhato.data
 
 import android.content.Context
+import android.content.pm.PackageManager
+import dev.binwalker.anyhato.BuildConfig
 import dev.binwalker.anyhato.R
 import dev.binwalker.anyhato.core.R as CoreR
 import dev.binwalker.anyhato.forward.*
+
+// Dev defers to the release app to prevent duplicate forwarding
+internal fun Context.reservedForRelease(source: Source): Boolean {
+    if (!BuildConfig.DEBUG) return false
+    val required = source.permissions.filter { it.kind == PermissionKind.REQUIRED }
+    val release = BuildConfig.APPLICATION_ID.removeSuffix(".debug")
+    return required.isNotEmpty() &&
+        required.all {
+            packageManager.checkPermission(it.name, release) == PackageManager.PERMISSION_GRANTED
+        }
+}
 
 private fun Settings.routes(context: Context) = channels.map {
     if (it.config.channel.granted(context)) it.route else it.route.copy(granted = false)
@@ -42,6 +55,7 @@ internal fun Settings.snapshot(
         source.granted(context),
         source.id in acceptedSources,
         enabled,
+        if (context.reservedForRelease(source)) R.string.dev_conflict else null,
     )
 
 internal fun ForwardingSummary.forSource(id: String, failures: Set<String>): ForwardingSummary =

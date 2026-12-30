@@ -39,6 +39,7 @@ fun SourceState.summary(available: (SourceRule) -> Boolean = { true }): Forwardi
         when {
             routes.isEmpty() -> R.string.setup_hint
             routes.none { it.enabled } -> R.string.no_targets_on
+            blockedReason != null -> blockedReason
             !granted -> R.string.missing_access
             !automatic && active.isEmpty() -> R.string.needs_rules
             candidates.isEmpty() -> R.string.no_routes

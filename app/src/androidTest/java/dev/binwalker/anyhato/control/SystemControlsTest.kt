@@ -121,7 +121,8 @@ class SystemControlsTest {
                         setLocale(Locale.forLanguageTag(tag))
                     },
                 )
-            assertEquals("AnyHato", ctx.getString(R.string.app_name))
+            assertEquals("dev.binwalker.anyhato.debug", ctx.packageName)
+            assertEquals("AnyHato Dev", ctx.getString(R.string.app_name))
             assertEquals(running, ctx.getString(status.title))
             val forwarded =
                 TelegramFormatter.parts(formatSms(message, ctx::getString, Telegram.templateFormat))

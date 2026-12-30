@@ -21,6 +21,7 @@ data class SourceState(
     val granted: Boolean,
     val agreed: Boolean,
     val enabled: Boolean,
+    @StringRes val blockedReason: Int? = null,
 )
 
 typealias ChangeProfile = ((SourceProfile) -> SourceProfile) -> Unit

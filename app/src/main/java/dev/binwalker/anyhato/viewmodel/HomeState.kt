@@ -54,6 +54,7 @@ internal data class HomeState(
     fun setupStep(ui: SourceUi) =
         when {
             routes.isEmpty() -> 1
+            ui.state.blockedReason != null -> null
             ui.state.agreed -> null
             !ui.state.granted -> 2
             else -> 3

@@ -134,4 +134,5 @@
     <string name="confirm_all_sources">%1$s 未啟用規則。開啟轉傳並啟用此目標後，這些來源的所有新訊息都會傳到這裡</string>
     <string name="consent_paused">同意後總開關仍維持關閉</string>
     <string name="listener_unavailable">來源暫時無法使用，請重新開啟轉傳</string>
+    <string name="dev_conflict">正式版已取得此來源的權限，開發版已停用此來源以避免重複轉傳</string>
 </resources>

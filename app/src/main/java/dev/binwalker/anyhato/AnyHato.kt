@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import dev.binwalker.anyhato.control.Controls
 import dev.binwalker.anyhato.data.AppStore
+import dev.binwalker.anyhato.data.reservedForRelease
 import dev.binwalker.anyhato.data.sourceCall
 import dev.binwalker.anyhato.data.startListeners
 import dev.binwalker.anyhato.forward.Delivery
@@ -49,7 +50,7 @@ internal class Forwarder(
         val settings = store.settings()
         if (!settings.enabled || sourceId !in settings.acceptedSources) return
         val source = store.registry.sources.getValue(sourceId)
-        if (!source.granted(context)) return
+        if (!source.granted(context) || context.reservedForRelease(source)) return
         val event = receive() ?: return
         require(event.source.id == sourceId)
         val targets = settings.deliveryTargets(context, event, source)

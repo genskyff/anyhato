@@ -11,6 +11,7 @@ require(releaseVersion != "0.0.0")
 
 android {
     namespace = "dev.binwalker.anyhato"
+    buildFeatures.buildConfig = true
 
     defaultConfig {
         applicationId = "dev.binwalker.anyhato"
@@ -22,6 +23,7 @@ android {
     }
 
     buildTypes {
+        debug { applicationIdSuffix = ".debug" }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
