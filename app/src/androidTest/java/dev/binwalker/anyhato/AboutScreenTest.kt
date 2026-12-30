@@ -52,7 +52,8 @@ class AboutScreenTest {
             when (requests) {
                 1 -> UpdateResult.Unpublished
                 2 -> UpdateResult.Current
-                3 -> UpdateResult.Failed
+                3 -> UpdateResult.Ahead
+                4 -> UpdateResult.Failed
                 else -> pending.await()
             }
         }
@@ -62,9 +63,16 @@ class AboutScreenTest {
             assertEquals(0, requests)
         }
         val check = compose.onNodeWithText(resource(R.string.check_updates))
-        for (status in listOf(R.string.no_releases, R.string.up_to_date, R.string.update_failed)) {
+        val messages =
+            listOf(
+                resource(R.string.no_releases),
+                resource(R.string.dev_same_release, BuildConfig.VERSION_NAME),
+                resource(R.string.dev_ahead),
+                resource(R.string.update_failed),
+            )
+        for (message in messages) {
             check.performScrollTo().performClick()
-            compose.onNodeWithText(resource(status)).assertExists()
+            compose.onNodeWithText(message).assertExists()
         }
         check.performScrollTo().performClick()
         compose.onNodeWithText(resource(R.string.checking_updates)).assertIsNotEnabled()
@@ -72,9 +80,9 @@ class AboutScreenTest {
             assertEquals(1, urls.size)
             pending.complete(UpdateResult.Available("1.1.0"))
         }
-        compose.onNodeWithText(resource(R.string.open_release, "1.1.0")).assertExists()
+        compose.onNodeWithText(resource(R.string.dev_open_release, "1.1.0")).assertExists()
         compose.runOnIdle {
-            assertEquals(4, requests)
+            assertEquals(5, requests)
             assertEquals("https://github.com/genskyff/anyhato/releases/tag/1.1.0", urls[1])
         }
     }
@@ -88,7 +96,7 @@ class AboutScreenTest {
         showAbout()
         compose.onNodeWithText(resource(R.string.checking_updates)).assertIsNotEnabled()
         compose.runOnIdle { pending.complete(UpdateResult.Available("1.1.0")) }
-        compose.onNodeWithText(resource(R.string.open_release, "1.1.0")).assertExists()
+        compose.onNodeWithText(resource(R.string.dev_open_release, "1.1.0")).assertExists()
         compose.runOnIdle {
             assertEquals(1, requests)
             assertEquals(emptyList<String>(), urls)
@@ -109,7 +117,7 @@ class AboutScreenTest {
             assertEquals(emptyList<String>(), urls)
         }
         scenario.moveToState(Lifecycle.State.RESUMED)
-        val release = compose.onNodeWithText(resource(R.string.open_release, "1.1.0"))
+        val release = compose.onNodeWithText(resource(R.string.dev_open_release, "1.1.0"))
         release.assertExists()
         compose.runOnIdle { assertEquals(emptyList<String>(), urls) }
         release.performScrollTo().performClick()

@@ -20,6 +20,8 @@ internal sealed interface UpdateResult {
 
     data object Current : UpdateResult
 
+    data object Ahead : UpdateResult
+
     data object Failed : UpdateResult
 
     data class Available(val version: String) : UpdateResult {
@@ -41,6 +43,7 @@ private fun compareRelease(body: String, currentCode: Int): UpdateResult {
     return when {
         code == 0 -> UpdateResult.Failed
         code > currentCode -> UpdateResult.Available(tag)
+        code < currentCode -> UpdateResult.Ahead
         else -> UpdateResult.Current
     }
 }

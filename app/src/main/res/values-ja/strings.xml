@@ -71,6 +71,9 @@
     <string name="check_updates">アップデートを確認</string>
     <string name="checking_updates">アップデートを確認中…</string>
     <string name="open_release">バージョン %1$s を表示</string>
+    <string name="dev_open_release">新しい正式版 %1$s を表示</string>
+    <string name="dev_same_release">開発版を使用中です。正式版 %1$s が公開されています</string>
+    <string name="dev_ahead">この開発版は最新の正式版よりも新しいです</string>
     <string name="up_to_date">最新バージョンです</string>
     <string name="no_releases">正式版はまだ公開されていません</string>
     <string name="update_failed">更新を確認できませんでした。しばらくしてからもう一度お試しください</string>

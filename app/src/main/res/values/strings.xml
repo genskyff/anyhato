@@ -72,6 +72,9 @@
     <string name="check_updates">Check for updates</string>
     <string name="checking_updates">Checking for updates…</string>
     <string name="open_release">View release %1$s</string>
+    <string name="dev_open_release">View new release %1$s</string>
+    <string name="dev_same_release">You’re using a development build. Version %1$s has been released</string>
+    <string name="dev_ahead">This development build is ahead of the latest release</string>
     <string name="up_to_date">You’re up to date</string>
     <string name="no_releases">No releases published yet</string>
     <string name="update_failed">Couldn’t check for updates. Try again later</string>

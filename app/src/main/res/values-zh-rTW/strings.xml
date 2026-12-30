@@ -71,6 +71,9 @@
     <string name="check_updates">檢查更新</string>
     <string name="checking_updates">正在檢查更新…</string>
     <string name="open_release">查看 %1$s 版本</string>
+    <string name="dev_open_release">查看最新正式版 %1$s</string>
+    <string name="dev_same_release">目前使用開發版，正式版 %1$s 已發布</string>
+    <string name="dev_ahead">目前的開發版比正式版新</string>
     <string name="up_to_date">已是最新版本</string>
     <string name="no_releases">尚未發布正式版</string>
     <string name="update_failed">無法檢查更新，請稍後再試</string>

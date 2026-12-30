@@ -38,7 +38,7 @@ class ReleasesTest {
         )
         assertEquals(UpdateResult.Available("1.9.3"), check("""{"tag_name":"1.9.3"}"""))
         assertEquals(UpdateResult.Current, check("""{"tag_name":"1.9.2"}"""))
-        assertEquals(UpdateResult.Current, check("""{"tag_name":"1.8.999"}"""))
+        assertEquals(UpdateResult.Ahead, check("""{"tag_name":"1.8.999"}"""))
     }
 
     @Test

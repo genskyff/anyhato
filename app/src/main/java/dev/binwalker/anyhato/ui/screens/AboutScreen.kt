@@ -64,7 +64,8 @@ internal fun AboutScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val links = LocalUriHandler.current
     val status = viewModel(rememberViewModelStoreOwner()) { UpdateCheck() }
-    val update = status.result as? UpdateResult.Available
+    val result = status.result
+    val update = result as? UpdateResult.Available
     var linkFailed by remember { mutableStateOf(false) }
     var autoOpen by remember { mutableStateOf(false) }
 
@@ -123,9 +124,10 @@ internal fun AboutScreen(
                 val label =
                     when {
                         status.checking -> stringResource(R.string.checking_updates)
-                        else ->
-                            update?.let { stringResource(R.string.open_release, it.version) }
-                                ?: stringResource(R.string.check_updates)
+                        update == null -> stringResource(R.string.check_updates)
+                        BuildConfig.DEBUG ->
+                            stringResource(R.string.dev_open_release, update.version)
+                        else -> stringResource(R.string.open_release, update.version)
                     }
                 Text(label, style = Type.heading, textAlign = TextAlign.Center)
             }
@@ -142,15 +144,20 @@ internal fun AboutScreen(
             }
             val message =
                 when {
-                    linkFailed -> R.string.cannot_open_link
-                    status.result == UpdateResult.Current -> R.string.up_to_date
-                    status.result == UpdateResult.Unpublished -> R.string.no_releases
-                    status.result == UpdateResult.Failed -> R.string.update_failed
+                    linkFailed -> stringResource(R.string.cannot_open_link)
+                    result == UpdateResult.Unpublished -> stringResource(R.string.no_releases)
+                    result == UpdateResult.Failed -> stringResource(R.string.update_failed)
+                    BuildConfig.DEBUG && result == UpdateResult.Current ->
+                        stringResource(R.string.dev_same_release, BuildConfig.VERSION_NAME)
+                    BuildConfig.DEBUG && result == UpdateResult.Ahead ->
+                        stringResource(R.string.dev_ahead)
+                    result == UpdateResult.Current || result == UpdateResult.Ahead ->
+                        stringResource(R.string.up_to_date)
                     else -> null
                 }
             message?.let {
                 Text(
-                    stringResource(it),
+                    it,
                     modifier =
                         Modifier.padding(top = 16.dp).semantics {
                             liveRegion = LiveRegionMode.Polite
