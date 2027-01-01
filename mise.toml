@@ -4,6 +4,7 @@ disable_tools = ["java"]
 
 [vars]
 gradlew = '{% if os() == "windows" %}.\gradlew.bat{% else %}sh ./gradlew{% endif %}'
+dependency_tasks = 'check :build-logic:check :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest'
 
 [env]
 JAVA_HOME = '{% if os() == "windows" %}{{env.ProgramFiles}}\Android\Android Studio\jbr{% else %}{{env.JAVA_HOME}}{% endif %}'
@@ -23,4 +24,5 @@ test = '{{vars.gradlew}} testDebugUnitTest'
 test-device = '{{vars.gradlew}} :app:connectedDebugAndroidTest'
 build = '{{vars.gradlew}} :app:assembleDebug'
 check = '{{vars.gradlew}} check :build-logic:check :app:assembleDebug'
-deps-lock = '{{vars.gradlew}} check :build-logic:check :app:assembleDebug :app:assembleRelease :app:assembleDebugAndroidTest --write-locks --write-verification-metadata sha256 --no-configuration-cache --refresh-dependencies'
+deps-lock = '{{vars.gradlew}} {{vars.dependency_tasks}} --write-locks --write-verification-metadata sha256 --no-configuration-cache --refresh-dependencies'
+deps-clean = 'java gradle/DepsClean.java {{vars.dependency_tasks}}'

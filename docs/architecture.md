@@ -14,7 +14,9 @@ Use `./gradlew :app:installDebug` to install AnyHato Dev. For device tests, conn
 
 AnyHato Dev (`dev.binwalker.anyhato.debug`) and AnyHato (`dev.binwalker.anyhato`) can coexist. Each has its own data and permissions. To prevent duplicate deliveries, the debug app stops handling SMS whenever the release app has permission to receive it, even if forwarding is paused there.
 
-After dependency updates, regenerate and review the lockfiles and `gradle/verification-metadata.xml`. When upgrading the Android Gradle plugin, check the AAPT2 artifacts for both Windows and Linux.
+After dependency updates, run `mise run deps-lock` and review the lockfiles and `gradle/verification-metadata.xml`. When upgrading the Android Gradle plugin, check the AAPT2 artifacts for both Windows and Linux.
+
+To prune unused versions, run `mise run deps-clean` in a Git checkout. It keeps all platform variants of active versions and replaces the checksum file only after a strict build passes in a temporary copy.
 
 ## Modules
 
